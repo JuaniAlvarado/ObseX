@@ -44,7 +44,7 @@ def main():
     print("  Voz a texto             :", f"REAL ({config.modelo_stt()})" if t == "real" else "SIN CLAVE (falta ELEVENLABS_API_KEY): solo anda escribiendo el relato")
     print("  PIN del revisor         :", "sí" if config.clave("PIN_REVISOR") else "no (panel abierto)")
     print(f"\n  En esta computadora : http://localhost:{a.puerto}   (revisor: /revisor.html · equipos y QR: /equipos.html)")
-    print(f"  En la misma red     : http://{ip_local()}:{a.puerto}   (el celular necesita https para grabar: ver LEEME)\n")
+    print(f"  En la misma red     : http://{ip_local()}:{a.puerto}   (el celular necesita https para grabar: ver docs/GUIA.md)\n")
     uvicorn.run("app.main:app", host="0.0.0.0", port=a.puerto, log_level="warning")
 
 

@@ -1,0 +1,219 @@
+# Guía técnica de ObseX
+
+Esta guía cubre la instalación, la configuración, el uso de cada pantalla, el funcionamiento interno y los límites conocidos de ObseX. Para una presentación general del proyecto, ver el [README](../README.md).
+
+## Contenido
+
+1. [Requisitos e instalación](#1-requisitos-e-instalación)
+2. [Configuración](#2-configuración)
+3. [Uso desde el celular (https)](#3-uso-desde-el-celular-https)
+4. [Códigos QR por equipo](#4-códigos-qr-por-equipo)
+5. [Pantallas](#5-pantallas)
+6. [Funcionamiento del servidor](#6-funcionamiento-del-servidor)
+7. [Personalización](#7-personalización)
+8. [Pruebas y estado de validación](#8-pruebas-y-estado-de-validación)
+9. [Datos y privacidad](#9-datos-y-privacidad)
+10. [Límites conocidos](#10-límites-conocidos)
+11. [Solución de problemas](#11-solución-de-problemas)
+
+---
+
+## 1. Requisitos e instalación
+
+- Python 3.10 o superior.
+- Navegador moderno en el celular (Chrome en Android, Safari en iPhone).
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env        # en Windows: copy .env.example .env
+python iniciar.py
+```
+
+| Pantalla | Dirección |
+|---|---|
+| Registro (celular) | `http://localhost:8000` |
+| Revisor | `http://localhost:8000/revisor.html` |
+| Equipos y hoja de QR | `http://localhost:8000/equipos.html` |
+
+Opciones de `iniciar.py`:
+
+| Opción | Efecto |
+|---|---|
+| `--puerto N` | Puerto del servidor (por defecto, 8000). |
+| `--limpiar` | Borra los datos guardados (registros, audios, fotos y equipos agregados) antes de arrancar. Útil para empezar una presentación desde cero. |
+
+### Modo de prueba
+
+Si no hay claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla (aviso amarillo y etiqueta "simulado" en cada registro). En este modo:
+
+- La estructuración del relato se hace con reglas por palabras clave, no con un modelo de lenguaje.
+- El audio no se transcribe: el relato se carga escribiendo.
+
+Sirve para recorrer el flujo completo sin depender de servicios externos.
+
+## 2. Configuración
+
+La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.env.example`).
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Para IA real | Clave de la API de Anthropic (consola de Anthropic). Se factura aparte de Claude.ai. |
+| `ANTHROPIC_MODEL` | No | Modelo a usar. Por defecto `claude-sonnet-5-5`. Si la latencia es alta, `claude-haiku-5-5` es más rápido. |
+| `ELEVENLABS_API_KEY` | Para voz | Clave de ElevenLabs para transcripción de audio. |
+| `ELEVENLABS_STT_MODEL` | No | Modelo de transcripción. Por defecto `scribe_v3`. |
+| `ELEVENLABS_STT_LANG` | No | Idioma de transcripción. Por defecto `spa`. |
+| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos. Si queda vacío, el panel está abierto. |
+| `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
+| `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
+
+Las claves se guardan solo en el servidor. El celular nunca tiene acceso a ellas.
+
+Para verificar las claves:
+
+```bash
+python tests/prueba_claves.py                    # prueba ambas claves e informa la latencia
+python tests/prueba_claves.py grabacion.webm     # además transcribe un audio de ejemplo
+```
+
+## 3. Uso desde el celular (https)
+
+Para grabar con el micrófono y funcionar sin conexión, el navegador exige que la página se abra por **https**.
+
+**Túnel con `cloudflared` (recomendado; funciona en iPhone y Android).**
+
+```bash
+# Instalación: Windows → winget install --id Cloudflare.cloudflared · Mac → brew install cloudflared
+cloudflared tunnel --url http://localhost:8000
+```
+
+Abrir en el celular la dirección `https://….trycloudflare.com` que muestra el comando.
+
+**Android en la misma red, sin túnel.** En Chrome del celular, abrir `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, agregar `http://IP-DE-LA-COMPUTADORA:8000` (la IP la muestra `iniciar.py`), activar la opción y reiniciar Chrome.
+
+Para un despliegue estable conviene un servidor con dominio propio y certificado https.
+
+## 4. Códigos QR por equipo
+
+1. Abrir `/equipos.html` desde la dirección pública (o completar el campo de dirección de esa página, o `URL_PUBLICA` en `.env`). La página avisa si la dirección no es accesible desde un celular.
+2. Usar **Imprimir hoja de QR**. Cada etiqueta lleva el código QR y el nombre del equipo.
+3. Al escanear el QR con la cámara del celular se abre ObseX con el equipo ya seleccionado. No hace falta una aplicación lectora de QR.
+
+> **Importante:** cada QR contiene la dirección pública de la aplicación. Con `cloudflared` en modo rápido, la dirección cambia cada vez que se reinicia el túnel y los QR impresos dejan de funcionar. Imprimir los QR una vez fijada la dirección definitiva.
+
+**Uso sin señal.** Basta con abrir la aplicación una vez con conexión en cada celular: se guarda la lista de equipos y se instala el service worker. Desde ese momento, sin conexión, el QR abre la aplicación, reconoce el equipo y permite registrar.
+
+**iPhone.** La aplicación instalada en la pantalla de inicio y Safari guardan sus datos por separado. Para escanear QR, usar siempre Safari.
+
+Los equipos incluidos son datos de ejemplo. Se agregan o corrigen desde la misma página (pide el PIN si está configurado).
+
+## 5. Pantallas
+
+### Registro (`/` y `/e/CÓDIGO`)
+
+- Grabación de voz (hasta 90 s), con alternativa de escritura si el micrófono no está disponible.
+- Foto opcional, reducida a 1280 px antes de enviarse.
+- Equipo y nombre de quien registra, ambos opcionales.
+- Todo se guarda primero en el celular (IndexedDB) y se envía cuando hay conexión. Cada registro tiene un identificador único, por lo que los reintentos nunca generan duplicados. Se reintenta al volver la conexión, al abrir la aplicación, con el botón de envío y periódicamente.
+- Tras el envío se muestra el estado, la prioridad sugerida, el aviso **Avisar ya** si hay peligro inmediato y la repregunta, que se responde por voz o por escrito.
+
+Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
+
+| Pestaña | Contenido |
+|---|---|
+| **Registrar** | El registro queda asociado al equipo, y la ubicación se toma del equipo. Si el modelo deja el lugar vacío, el servidor lo completa. |
+| **Informe** | Condiciones registradas en el equipo (abiertas, en revisión y resueltas), sin nombres de personas. Sin conexión, muestra la última versión consultada. |
+| **Instructivo** | Modelo 3D tipo holograma de una bomba, con cinco puntos de inspección numerados y una explicación de su funcionamiento. Al tocar un punto se resalta la parte correspondiente. Los equipos que no son bombas muestran solo la lista de puntos de inspección. |
+
+### Revisor (`/revisor.html`)
+
+- Bandeja ordenada por urgencia y prioridad (urgentes, alta, media, baja), con el equipo de cada registro.
+- Todos los campos son editables. Los marcados **inferido por la IA** no fueron dichos explícitamente sino deducidos; los faltantes se muestran en rojo.
+- Aprobar sin cambios deja el registro como "aprobada"; con cambios, como "corregida". Un registro aprobado se puede **marcar como resuelto** y reabrir.
+- Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF").
+
+### Equipos (`/equipos.html`)
+
+Alta y edición de equipos, y generación de la hoja de QR imprimible.
+
+## 6. Funcionamiento del servidor
+
+1. Recibe el registro y guarda audio y foto en `datos/`.
+2. Transcribe el audio con ElevenLabs.
+3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
+4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
+5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado.
+
+Componentes en `app/`:
+
+| Archivo | Responsabilidad |
+|---|---|
+| `main.py` | Rutas de la API, exportación CSV y servicio de archivos estáticos. |
+| `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
+| `db.py` | Esquema SQLite y equipos de ejemplo. |
+| `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
+| `config.py` | Lectura de `.env` y carpetas de datos. |
+
+## 7. Personalización
+
+- **Diseño:** `static/estilos.css`. Colores y medidas en el bloque `:root` del principio. No usa fuentes externas para poder funcionar sin conexión. Íconos en `static/icons/`; nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
+- **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
+- **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/main.py`, y `observacion_manual` en `app/ia.py`.
+
+Los criterios de prioridad y el contenido del instructivo son ejemplos definidos por el equipo de ObseX. No constituyen una norma ni un procedimiento; en una implementación real los define cada operadora.
+
+## 8. Pruebas y estado de validación
+
+El proyecto incluye tres conjuntos de pruebas automáticas, que se ejecutan en GitHub Actions con cada cambio.
+
+```bash
+python iniciar.py                                          # en otra terminal
+python tests/prueba_api.py http://localhost:8000           # API (41 chequeos)
+python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (18 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (52 chequeos)
+```
+
+Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwright install chromium`.
+
+| Conjunto | Qué cubre |
+|---|---|
+| API | Alta sin duplicados, urgencias, audio sin clave, bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
+| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos y pase a "a mano". |
+| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque) y hoja de QR verificada con un lector de QR real. |
+
+**Pendiente de validar en condiciones reales:**
+
+- Llamadas a ElevenLabs y Claude con claves de producción (verificables con `tests/prueba_claves.py`).
+- Cumplimiento por parte del modelo de la regla del equipo leído por QR (si no la cumple, el servidor completa la ubicación igualmente).
+- Dispositivos físicos (iPhone/Safari y Android), escaneo de QR impresos, `cloudflared`, redes inestables y uso concurrente.
+- Rendimiento del holograma en celulares de gama baja.
+
+## 9. Datos y privacidad
+
+- **Datos que ingresan:** audio, foto, texto del relato, código del equipo y nombre opcional de quien registra.
+- **Terceros:** el audio se envía a ElevenLabs para su transcripción; el texto y la foto, a la API de Anthropic (Claude). Las condiciones de retención y uso de datos de cada proveedor deben revisarse y acordarse con la organización antes de un piloto.
+- **Almacenamiento:** `datos/` (base SQLite, audios y fotos), sin cifrar.
+- **Acceso:** el panel del revisor se protege con `PIN_REVISOR`. La captura no requiere inicio de sesión, y el informe de un equipo es visible para quien tenga su QR o su dirección (muestra resumen, prioridad, estado y fecha; no muestra nombres, audio ni fotos).
+
+Para un piloto en una organización se recomienda agregar autenticación por usuario o por dispositivo y cifrado de los datos almacenados.
+
+## 10. Límites conocidos
+
+- Se admite una sola respuesta a la repregunta por registro, y solo antes de que el revisor lo modifique.
+- Un relato con más de 4 condiciones se limita a las primeras 4.
+- El envío ocurre con la aplicación abierta (Safari no admite envío en segundo plano).
+- Un QR con un código que no figura en la lista permite registrar igual; el revisor lo ve como "no figura en la lista de equipos".
+- El escaneo se hace con la cámara del celular; la aplicación no incluye un lector de QR propio.
+
+## 11. Solución de problemas
+
+| Síntoma | Causa probable y solución |
+|---|---|
+| El celular no permite grabar | La página no se abrió por https. Usar un túnel o la opción de Chrome (sección 3). Mientras tanto, usar "Prefiero escribir". |
+| El QR no abre la aplicación | La dirección del QR es antigua (el túnel cambió) o es `localhost`. Volver a imprimir desde `/equipos.html`. |
+| El QR abre pero indica "sin datos en este celular" | Ese celular nunca abrió la aplicación con conexión. Abrirla una vez con señal. |
+| "Sin clave de transcripción" en un registro de voz | Falta `ELEVENLABS_API_KEY`. Escribir el relato, o configurar la clave y reiniciar. |
+| Registros "a mano" con HTTP 401 | La clave de Anthropic es incorrecta o no tiene crédito. |
+| Registros "a mano" con HTTP 404 o 400 | Revisar `ANTHROPIC_MODEL`. |
+| Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
+| Se ve una versión anterior de la página | Recargar una vez con conexión. |

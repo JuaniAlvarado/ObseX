@@ -1,4 +1,26 @@
+# Configuración local y secretos
 .env
+.env.*
+!.env.example
+
+# Datos generados por la aplicación
 datos/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Capturas temporales de las pruebas
+/capturas/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

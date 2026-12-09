@@ -5,7 +5,7 @@ la forma de las respuestas de ElevenLabs y de la API de Claude.
 QUÉ PRUEBA: que la aplicación arma bien los pedidos HTTP (cabeceras, multipart, herramienta obligatoria,
 imagen en base64), lee bien las respuestas, reintenta cuando el modelo devuelve algo inválido o falla,
 y deja "a mano" lo que no pudo procesar.
-QUÉ NO PRUEBA: los servicios reales. Eso solo se prueba con las claves de verdad (ver LEEME).
+QUÉ NO PRUEBA: los servicios reales. Eso solo se prueba con las claves de verdad (ver docs/GUIA.md).
 
   python tests/prueba_llamadas_externas.py
 """

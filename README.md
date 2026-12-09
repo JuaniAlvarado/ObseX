@@ -1,16 +1,95 @@
-# ObseX
+<h1 align="center">ObseX</h1>
 
-Registro de condiciones observadas en campo (HSE, ficha H02), pensado para el celular y para funcionar sin señal.
+<p align="center">
+  <strong>Registro de condiciones de seguridad en campo, por voz, desde el celular y sin necesidad de señal.</strong>
+</p>
 
-La persona escanea el QR de un equipo y cuenta lo que ve con la voz (o escribiendo) y una foto. El registro se guarda en el celular y se envía cuando vuelve la conexión. En el servidor, ElevenLabs pasa el audio a texto y Claude lo ordena en los campos del registro, marca lo que falta, hace una repregunta y sugiere una prioridad. Un revisor aprueba, corrige o descarta cada registro y después lo marca resuelto. El mismo QR muestra el informe del equipo y un instructivo en 3D.
+<p align="center">
+  <a href="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml"><img src="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/PWA-funciona%20sin%20conexi%C3%B3n-5A0FC8" alt="PWA sin conexión">
+  <img src="https://img.shields.io/badge/licencia-derechos%20reservados-lightgrey" alt="Licencia">
+</p>
 
-**Tecnología:** Python (FastAPI) + SQLite en el servidor; HTML, CSS y JavaScript sin frameworks en las pantallas (PWA con service worker e IndexedDB).
+---
 
-## Arranque rápido
+## El problema
 
-Requiere Python 3.10 o más.
+En plantas industriales, las condiciones inseguras (fugas, guardas sueltas, tableros abiertos) se registran en planillas o fichas que se completan tarde, de forma incompleta o directamente no se completan. En campo, quien detecta la condición suele tener las manos ocupadas, no tiene señal y no tiene tiempo de llenar un formulario.
+
+## La solución
+
+ObseX permite registrar una condición observada **en pocos pasos y con la voz**:
+
+1. La persona escanea el **código QR del equipo** con la cámara del celular.
+2. **Cuenta lo que ve con la voz** (o lo escribe) y, si quiere, agrega una foto.
+3. El registro se guarda en el celular y **se envía solo cuando vuelve la conexión**.
+4. En el servidor, la **IA transcribe el audio y ordena el relato** en los campos de la ficha HSE (H02): tipo de condición, lugar, descripción, prioridad sugerida y su motivo. Además marca los datos faltantes y hace una sola repregunta para completarlos.
+5. Un **revisor** aprueba, corrige o descarta cada registro y luego lo marca como resuelto.
+
+El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resueltas) y a un **instructivo 3D** con los puntos de inspección.
+
+## Capturas
+
+| Registro por voz | Informe del equipo | Instructivo 3D |
+|:---:|:---:|:---:|
+| <img src="docs/capturas/registro-celular.png" width="240" alt="Pantalla de registro en el celular"> | <img src="docs/capturas/informe-equipo.png" width="240" alt="Informe de condiciones del equipo"> | <img src="docs/capturas/instructivo-holograma.png" width="240" alt="Instructivo 3D tipo holograma"> |
+
+**Panel del revisor**
+
+<img src="docs/capturas/panel-revisor.png" alt="Panel del revisor con bandeja priorizada y campos editables">
+
+**Equipos y hoja de QR imprimible**
+
+<img src="docs/capturas/equipos-qr.png" alt="Gestión de equipos y hoja de códigos QR">
+
+<sub>Capturas tomadas en modo de prueba, con datos y equipos de ejemplo. En este modo la estructuración del relato usa reglas simples en lugar del modelo de lenguaje.</sub>
+
+## Funcionalidades
+
+- **Captura por voz o texto**, con foto opcional, pensada para usar con una mano y en pocos segundos.
+- **Funciona sin conexión** (PWA con service worker e IndexedDB). Los envíos se reintentan automáticamente y nunca se duplican.
+- **QR por equipo**: identifica el equipo y su ubicación sin que la persona tenga que describirlos.
+- **Estructuración con IA**: transcripción con ElevenLabs y estructuración con Claude (Anthropic), con salida validada contra un esquema JSON y un reintento automático. Si la IA falla, el registro pasa a carga manual con el motivo visible; **nunca se inventan datos**.
+- **Prioridad sugerida y alerta de peligro inmediato**, siempre con su justificación.
+- **Revisión humana**: bandeja priorizada, campos editables, distinción entre lo dicho y lo inferido por la IA, estados aprobada, corregida, descartada y resuelta.
+- **Exportación** a CSV e impresión o PDF de cada registro.
+- **Instructivo 3D interactivo** con puntos de inspección numerados.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Celular["Celular (PWA)"]
+        QR[Escaneo de QR] --> Captura[Voz, texto y foto]
+        Captura --> IDB[(IndexedDB<br/>cola sin conexión)]
+    end
+    IDB -- "envío al reconectar" --> API
+    subgraph Servidor["Servidor (FastAPI)"]
+        API[API REST] --> STT[ElevenLabs<br/>voz a texto]
+        STT --> LLM[Claude<br/>estructuración]
+        LLM --> Val[Validación<br/>con esquema JSON]
+        Val --> DB[(SQLite)]
+    end
+    DB --> Revisor[Panel del revisor]
+    DB --> Informe[Informe por equipo]
+```
+
+| Capa | Tecnología |
+|---|---|
+| Servidor | Python 3.10+, FastAPI, Uvicorn, SQLite |
+| Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA |
+| IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
+| Calidad | 111 pruebas automáticas (API, integraciones e interfaz con Playwright) en GitHub Actions |
+
+## Inicio rápido
+
+Requiere Python 3.10 o superior.
 
 ```bash
+git clone https://github.com/JuaniAlvarado/ObseX.git
+cd ObseX
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
 python iniciar.py
@@ -18,41 +97,50 @@ python iniciar.py
 
 | Pantalla | Dirección |
 |---|---|
-| Celular (registro) | http://localhost:8000 |
+| Registro (celular) | http://localhost:8000 |
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
 
-Sin claves en `.env` funciona en **modo de prueba** (la IA se simula con reglas y el audio no se transcribe) y lo avisa en pantalla. Para usar los servicios reales, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY`.
+Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
 
-`python iniciar.py --limpiar` borra los datos guardados antes de arrancar.
-
-## Estructura
+## Estructura del proyecto
 
 ```
-app/        servidor: rutas (main.py), transcripción y modelo (ia.py), base de datos (db.py),
-            validación (validar.py) y configuración (config.py)
-static/     pantallas, estilos, service worker, íconos, holograma.js
-  icons/    íconos de la aplicación instalable
-  vendor/   qrcode.js (Kazuhiko Arase, licencia MIT)
-prompts/    instrucciones y esquema de respuesta de la IA
-tests/      pruebas automáticas
-datos/      lo que se va guardando (se crea solo, no se versiona)
-iniciar.py  arranque
+app/            servidor: rutas, IA, base de datos, validación y configuración
+static/         interfaz: pantallas, estilos, service worker, íconos y modelo 3D
+prompts/        instrucciones y esquema de respuesta de la IA
+tests/          pruebas automáticas
+scripts/        utilidades (generación de capturas)
+docs/           guía técnica y capturas
+iniciar.py      punto de entrada
 ```
 
 ## Pruebas
 
-Con el servidor corriendo:
-
 ```bash
-python tests/prueba_api.py http://localhost:8000              # servidor (41 chequeos)
-python tests/prueba_llamadas_externas.py                      # ElevenLabs y Claude contra servidores falsos (18)
-python tests/prueba_navegador.py http://localhost:8000        # pantallas en Chromium (52)
-python tests/prueba_claves.py                                 # prueba las claves reales
+pip install -r requirements-dev.txt && playwright install chromium
+python iniciar.py                                          # en otra terminal
+python tests/prueba_api.py http://localhost:8000           # API: 41 chequeos
+python tests/prueba_llamadas_externas.py                   # integraciones: 18 chequeos
+python tests/prueba_navegador.py http://localhost:8000     # interfaz: 52 chequeos
 ```
 
-`prueba_navegador.py` necesita `pip install playwright pillow zxing-cpp` y `playwright install chromium`.
+El detalle de qué cubre cada conjunto y qué falta validar en condiciones reales está en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
-## Documentación completa
+## Documentación
 
-Todo el detalle está en [LEEME.md](LEEME.md): cómo probarlo en el celular por https (túnel con `cloudflared`), QR por equipo, qué hace cada pantalla, dónde cambiar diseño, textos o comportamiento de la IA, qué datos se envían a cada proveedor, límites conocidos y solución de problemas.
+La [guía técnica](docs/GUIA.md) cubre la configuración, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
+
+## Equipo
+
+| Integrante | Rol |
+|---|---|
+| **Juan Alvarado** | Desarrollador Backend |
+| **Lautaro Kidyba** | Analista de Datos |
+| **Santiago Cheuqueta** | Diseñador Gráfico |
+
+## Licencia
+
+© 2026 Juan Alvarado, Lautaro Kidyba y Santiago Cheuqueta. Todos los derechos reservados. Ver [LICENSE](LICENSE).
+
+Incluye [QR Code Generator for JavaScript](static/vendor/qrcode.js) de Kazuhiko Arase, bajo licencia MIT.
