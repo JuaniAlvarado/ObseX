@@ -49,4 +49,4 @@ jobs:
 
       - name: Registro del servidor
         if: failure()
-        run: cat servidor.log
+        run: cat servidor.log || true
