@@ -44,6 +44,13 @@ function toast(msg) {
 const fechaHora = (iso) => (iso ? new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 
 /* ---------------------------------------------------------------- acceso con PIN opcional */
+let requiereSesion = false;
+const EN_APP = new URLSearchParams(location.search).get('app') === '1';
+if (EN_APP) document.documentElement.classList.add('en-app');
+function pedirSesion() {   // la sesión venció o se cerró: se vuelve a pedir
+  if (EN_APP && window.top !== window) { try { window.top.location.reload(); } catch (e) { /* otra página */ } return; }
+  if (window.ObsexAcceso) window.ObsexAcceso.exigir({ rol: 'revisor' }).then((s) => { if (s) location.reload(); });
+}
 let pin = '';
 try { pin = sessionStorage.getItem('obsex.pin') || ''; } catch (e) { /* ignorar */ }
 const conPin = (url) => (pin ? url + (url.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin) : url);
@@ -51,7 +58,7 @@ async function api(url, opciones) {
   const o = Object.assign({ cache: 'no-store' }, opciones);
   o.headers = Object.assign({}, o.headers, pin ? { 'X-Pin': pin } : {});
   const r = await fetch(url, o);
-  if (r.status === 401) { mostrarPin(true); throw new Error('PIN'); }
+  if (r.status === 401) { if (requiereSesion) pedirSesion(); else mostrarPin(true); throw new Error('PIN'); }
   if (!r.ok) {
     let det = 'HTTP ' + r.status;
     try { det = (await r.json()).detail || det; } catch (e) { /* sin cuerpo */ }
@@ -258,5 +265,9 @@ try { $('revisor-nombre').value = localStorage.getItem('obsex.revisor') || ''; }
 $('revisor-nombre').addEventListener('change', () => { try { localStorage.setItem('obsex.revisor', $('revisor-nombre').value.trim()); } catch (e) { /* ignorar */ } });
 $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
 window.addEventListener('beforeunload', (e) => { if (sucio) { e.preventDefault(); e.returnValue = ''; } });
-fetch('/api/estado').then((r) => r.json()).then((e) => { if (e.requiere_pin && !pin) mostrarPin(false); else cargarLista(); }).catch(() => cargarLista());
+fetch('/api/estado').then((r) => r.json()).then(async (e) => {
+  requiereSesion = !!e.requiere_sesion;
+  if (requiereSesion && !EN_APP && window.ObsexAcceso) await window.ObsexAcceso.exigir({ rol: 'revisor' });
+  if (e.requiere_pin && !pin) mostrarPin(false); else cargarLista();
+}).catch(() => cargarLista());
 setInterval(() => { if ($('pin-caja').hidden) cargarLista(); }, 4000);

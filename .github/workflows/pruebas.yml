@@ -50,6 +50,17 @@ jobs:
       - name: Interfaz (Chromium)
         run: python tests/prueba_navegador.py http://127.0.0.1:8000
 
+      - name: Inicio de sesión (aplicación de escritorio, datos nuevos)
+        env:
+          OBSEX_DATOS: ${{ github.workspace }}/datos-acceso
+        run: |
+          python obsex_pc.py --sin-tunel --puerto 8030 > escritorio.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8030/ > /dev/null && break
+            sleep 1
+          done
+          python tests/prueba_acceso.py http://127.0.0.1:8030
+
       - name: Registro del servidor
         if: failure()
-        run: cat servidor.log || true
+        run: cat servidor.log escritorio.log || true

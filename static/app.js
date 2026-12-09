@@ -66,7 +66,7 @@ let redOk = navigator.onLine;
 function pintarRed() {
   const on = navigator.onLine && redOk;
   const c = $('red');
-  c.textContent = on ? 'Con conexión' : 'Sin conexión: queda guardado';
+  c.textContent = on ? 'Conectado' : 'Sin conexión: queda guardado';
   c.className = 'chip red ' + (on ? 'on' : 'off');
 }
 addEventListener('online', () => { redOk = true; pintarRed(); sincronizar(); });
@@ -558,6 +558,12 @@ function iniciar() {
   try { $('reportante').value = localStorage.getItem('obsex.nombre') || ''; } catch (e) { /* ignorar */ }
   const saludar = () => { const n = $('reportante').value.trim(); $('saludo').textContent = n ? 'Hola, ' + n : 'Hola'; };
   $('reportante').addEventListener('input', saludar); saludar();
+  // inicio de sesión: si está configurado, la pantalla de ingreso aparece antes de usar la aplicación
+  $('btn-salir').addEventListener('click', async () => { await window.ObsexAcceso.salir(); location.reload(); });
+  if (window.ObsexAcceso) window.ObsexAcceso.exigir({}).then((s) => {
+    if (!s) return;
+    $('reportante').value = s.nombre; $('fila-nombre').hidden = true; $('btn-salir').hidden = false; saludar();
+  }).catch(() => {});
   pintarCaptura(); pintarRed();
   leerRuta(); cargarEquiposGuardados(); pintarEquipo(); refrescarEquipos();
   $('equipo').addEventListener('change', (e) => elegirEquipo(e.target.value, 'registrar'));

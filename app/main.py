@@ -20,11 +20,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, ia
+from . import acceso, config, db, ia
 from . import pc as pc_app
 from .validar import validar
 
-VERSION = "2.3"
+VERSION = "2.4"
 ESTATICOS = config.RAIZ / "static"
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
@@ -73,8 +73,26 @@ def _es_local(request: Request):
     return True
 
 
+def _token(request: Request):
+    aut = request.headers.get("authorization") or ""
+    if aut.lower().startswith("bearer "):
+        return aut[7:].strip()
+    return request.cookies.get("obsex_sesion") or ""
+
+
+def _sesion(request: Request):
+    """La sesión iniciada (correo, nombre, rol) o None."""
+    return acceso.sesion(_token(request))
+
+
 def exigir_pin(request: Request):
-    """El panel del revisor pide PIN desde afuera. Desde esta misma computadora no hace falta."""
+    """Todo lo del revisor. Con el inicio de sesión configurado hace falta una sesión de revisor.
+    Sin configurar, vale lo anterior: abre directo desde esta computadora y pide PIN desde afuera."""
+    if acceso.configurado():
+        s = _sesion(request)
+        if s and s["rol"] == "revisor":
+            return
+        raise HTTPException(401, "Hace falta iniciar sesión como revisor")
     pin = config.clave("PIN_REVISOR")
     if not pin or _es_local(request):
         return
@@ -251,7 +269,8 @@ def estado(request: Request):
             "modo_transcripcion": config.modo_transcripcion(),
             "modelo": config.modelo_anthropic() if config.modo_estructura() == "real" else None,
             "stt_modelo": config.modelo_stt() if config.modo_transcripcion() == "real" else None,
-            "requiere_pin": bool(config.clave("PIN_REVISOR")) and not _es_local(request),
+            "requiere_pin": (not acceso.configurado()) and bool(config.clave("PIN_REVISOR")) and not _es_local(request),
+            "requiere_sesion": acceso.configurado(),
             "url_publica": config.url_publica() or None,
             "procesando": n("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')"),
             "pendientes": n("SELECT COUNT(*) FROM observaciones WHERE estado='pendiente'"),
@@ -263,11 +282,14 @@ def estado(request: Request):
 
 
 @app.post("/api/registros")
-async def crear_registro(bg: BackgroundTasks, id: str = Form(...), creado: str = Form(""),
+async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(...), creado: str = Form(""),
                          reportante: str = Form(""), texto: str = Form(""), equipo: str = Form(""),
                          audio: UploadFile | None = File(None), foto: UploadFile | None = File(None)):
     if not ID_OK.match(id):
         raise HTTPException(400, "id inválido")
+    quien = _sesion(request)
+    if quien:
+        reportante = quien["nombre"]          # con sesión, el registro queda a nombre de quien la inició
     audio_datos = await audio.read() if audio is not None else b""
     foto_datos = await foto.read() if foto is not None else b""
     texto = (texto or "").strip()[:4000]
@@ -365,6 +387,72 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
                   "respuesta_tipo=? WHERE id=?", (texto or None, nombre, tipo, rid))
     bg.add_task(reprocesar_con_respuesta, rid)
     return JSONResponse({"id": rid, "duplicado": False}, status_code=201)
+
+
+# ------------------------------------------------------------------ inicio de sesión
+
+def _origen(request: Request):
+    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+
+
+def _respuesta_sesion(request: Request, token, usuario):
+    resp = JSONResponse({"ok": True, "token": token, "email": usuario["email"], "nombre": usuario["nombre"], "rol": usuario["rol"]})
+    seguro = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    resp.set_cookie("obsex_sesion", token, max_age=acceso.DURACION_S, httponly=True, samesite="lax", secure=seguro, path="/")
+    return resp
+
+
+@app.get("/api/acceso/estado")
+def acceso_estado(request: Request):
+    s = _sesion(request)
+    local = _es_local(request)
+    out = {"configurado": acceso.configurado(), "puede_configurar": local and not acceso.configurado(),
+           "sesion": {"email": s["email"], "nombre": s["nombre"], "rol": s["rol"]} if s else None}
+    if local:   # la lista de correos habilitados solo se muestra en la propia computadora
+        out["usuarios"] = list(acceso.usuarios().values())
+    return out
+
+
+@app.post("/api/acceso/definir")
+async def acceso_definir(request: Request):
+    """Primera vez: define la contraseña de acceso. Solo desde la propia computadora."""
+    _solo_local(request)
+    if acceso.configurado():
+        s = _sesion(request)
+        if not s or s["rol"] != "revisor":
+            raise HTTPException(401, "Para cambiar la contraseña hay que iniciar sesión como revisor")
+    cuerpo = await request.json()
+    clave = str(cuerpo.get("clave") or "")
+    if len(clave) < 6:
+        raise HTTPException(400, "La contraseña tiene que tener al menos 6 caracteres")
+    acceso.definir(clave)
+    revisores = [u for u in acceso.usuarios().values() if u["rol"] == "revisor"] or list(acceso.usuarios().values())
+    if not revisores:
+        raise HTTPException(500, "No hay correos habilitados (USUARIOS en el archivo .env)")
+    return _respuesta_sesion(request, acceso.abrir_sesion(revisores[0]), revisores[0])
+
+
+@app.post("/api/acceso/entrar")
+async def acceso_entrar(request: Request):
+    if not acceso.configurado():
+        raise HTTPException(409, "El inicio de sesión todavía no está configurado en esta instalación")
+    origen = _origen(request)
+    espera = acceso.bloqueado(origen)
+    if espera:
+        raise HTTPException(429, f"Demasiados intentos. Probá de nuevo en {espera} segundos.")
+    cuerpo = await request.json()
+    token, usuario = acceso.entrar(str(cuerpo.get("email") or ""), str(cuerpo.get("clave") or ""), origen)
+    if not token:
+        raise HTTPException(401, "Correo o contraseña incorrectos")
+    return _respuesta_sesion(request, token, usuario)
+
+
+@app.post("/api/acceso/salir")
+def acceso_salir(request: Request):
+    acceso.salir(_token(request))
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie("obsex_sesion", path="/")
+    return resp
 
 
 # ------------------------------------------------------------------ equipos y QR
@@ -629,6 +717,66 @@ def pc_recargar_claves(request: Request):
     _solo_local(request)
     config.cargar_env(pisar=True)
     return {"ok": True, "modo_estructura": config.modo_estructura(), "modo_transcripcion": config.modo_transcripcion()}
+
+
+# ------------------------------------------------------------------ foto de fondo
+
+MAX_PORTADA = 6 * 1024 * 1024
+
+
+def _tipo_foto(cab: bytes):
+    if cab.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if cab.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if cab[:4] == b"RIFF" and cab[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _portada():
+    """La foto de fondo: la elegida desde la aplicación (carpeta datos) o, si no, static/portada.jpg."""
+    for ruta in (config.datos_dir() / "portada.img", ESTATICOS / "portada.jpg"):
+        if ruta.is_file():
+            with open(ruta, "rb") as f:
+                tipo = _tipo_foto(f.read(16))
+            if tipo:
+                return ruta, tipo
+    return None, None
+
+
+@app.get("/portada.jpg")
+def portada():
+    ruta, tipo = _portada()
+    if not ruta:
+        raise HTTPException(404, "Sin foto de fondo: se usa el dibujo")
+    return FileResponse(ruta, media_type=tipo, headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/pc/portada")
+async def pc_portada(request: Request):
+    """Cambia la foto de fondo. Solo desde esta computadora (con sesión de revisor si el ingreso está activado)."""
+    _solo_local(request)
+    exigir_pin(request)
+    datos = await request.body()
+    if not datos or len(datos) > MAX_PORTADA:
+        raise HTTPException(413, "La imagen tiene que pesar menos de 6 MB")
+    if not _tipo_foto(datos[:16]):
+        raise HTTPException(415, "Tiene que ser una imagen JPG, PNG o WebP")
+    destino = config.datos_dir() / "portada.img"
+    tmp = destino.with_name("portada.tmp")
+    tmp.write_bytes(datos)
+    tmp.replace(destino)
+    return {"ok": True, "bytes": len(datos)}
+
+
+@app.delete("/api/pc/portada")
+def pc_portada_quitar(request: Request):
+    """Vuelve al dibujo propio."""
+    _solo_local(request)
+    exigir_pin(request)
+    (config.datos_dir() / "portada.img").unlink(missing_ok=True)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------------ páginas

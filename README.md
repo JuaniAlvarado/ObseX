@@ -44,6 +44,10 @@ El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resuelta
 
 <img src="docs/capturas/aplicacion-pc.png" alt="Aplicación de escritorio con la bandeja del revisor, prioridades y campos editables">
 
+**Inicio de sesión**
+
+<img src="docs/capturas/inicio-sesion.png" alt="Pantalla de inicio de sesión de la aplicación de escritorio">
+
 **Equipos y hoja de QR imprimible**
 
 <img src="docs/capturas/equipos-qr.png" alt="Gestión de equipos y hoja de códigos QR">
@@ -61,6 +65,7 @@ El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resuelta
 - **Exportación** a CSV e impresión o PDF de cada registro.
 - **Instructivo 3D interactivo** con puntos de inspección numerados.
 - **Aplicación de escritorio para Windows** (`ObseX.exe`): arranca el servidor, abre un túnel https para los celulares y muestra la bandeja, los equipos y el QR de conexión en una ventana propia. No requiere instalar Python.
+- **Inicio de sesión** con correos habilitados y roles (operador y revisor), contraseña guardada con PBKDF2 y bloqueo ante intentos fallidos.
 - **Interfaz desacoplada**: un cliente JavaScript listo para conectar interfaces externas (por ejemplo, una hecha con v0 de Vercel) al mismo servidor.
 
 ## Arquitectura
@@ -88,7 +93,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | 111 pruebas automáticas (API, integraciones e interfaz con Playwright) en GitHub Actions |
+| Calidad | 146 pruebas automáticas (API, integraciones, interfaz e inicio de sesión, con Playwright) en GitHub Actions |
 
 ## Inicio rápido
 
@@ -145,13 +150,14 @@ python iniciar.py                                          # en otra terminal
 python tests/prueba_api.py http://localhost:8000           # API: 41 chequeos
 python tests/prueba_llamadas_externas.py                   # integraciones: 18 chequeos
 python tests/prueba_navegador.py http://localhost:8000     # interfaz: 52 chequeos
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión: 35 chequeos (ver la guía)
 ```
 
 El detalle de qué cubre cada conjunto y qué falta validar en condiciones reales está en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
 ## Documentación
 
-La [guía técnica](docs/GUIA.md) cubre la configuración, la aplicación de escritorio, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la integración con interfaces externas, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
+La [guía técnica](docs/GUIA.md) cubre la configuración, la aplicación de escritorio, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la integración con interfaces externas, el inicio de sesión, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
 
 ## Equipo
 

@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     pag.evaluate("navigator.serviceWorker.ready.then(() => true)")
     chequeo("la página abre y tiene botón de grabar", pag.is_visible("#btn-grabar"))
     chequeo("la barra de peligro inmediato está", "Peligro inmediato" in pag.inner_text(".peligro"))
-    chequeo("muestra 'Con conexión'", esperar(lambda: "Con conexión" in pag.inner_text("#red")) is not None, pag.inner_text("#red"))
+    chequeo("muestra 'Conectado'", esperar(lambda: "Conectado" in pag.inner_text("#red")) is not None, pag.inner_text("#red"))
     captura(pag, "01_inicio.png")
     inicial = estado()["registros"]
     aprobadas_antes = estado()["aprobadas"]

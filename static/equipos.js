@@ -75,13 +75,16 @@ $('form-eq').addEventListener('submit', async (ev) => {
   try {
     const r = await fetch('/api/equipos', { method: 'POST', headers: cab, body: JSON.stringify(cuerpo) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { $('form-msj').textContent = r.status === 401 ? 'PIN incorrecto.' : (j.detail || 'No se pudo guardar.'); return; }
+    if (!r.ok) { $('form-msj').textContent = r.status === 401 ? (requiereSesion ? 'Hace falta iniciar sesión como revisor.' : 'PIN incorrecto.') : (j.detail || 'No se pudo guardar.'); return; }
     $('form-msj').textContent = 'Guardado: ' + j.codigo;
     $('f-cod').value = ''; $('f-nom').value = ''; $('f-ubi').value = '';
     cargar();
   } catch (e) { $('form-msj').textContent = 'Sin conexión con el servidor.'; }
 });
 
+let requiereSesion = false;
+const EN_APP = new URLSearchParams(location.search).get('app') === '1';
+if (EN_APP) document.documentElement.classList.add('en-app');
 (async function iniciar() {
   let guardada = '';
   try { guardada = localStorage.getItem('obsex.base') || ''; } catch (e) { /* ignorar */ }
@@ -89,6 +92,8 @@ $('form-eq').addEventListener('submit', async (ev) => {
   try {
     const e = await (await fetch('/api/estado', { cache: 'no-store' })).json();
     publica = e.url_publica || ''; requierePin = !!e.requiere_pin;
+    requiereSesion = !!e.requiere_sesion;
+    if (requiereSesion && !EN_APP && window.ObsexAcceso) await window.ObsexAcceso.exigir({ rol: 'revisor' });
   } catch (e) { /* ignorar */ }
   $('pin-fila').hidden = !requierePin;
   // si esta página se abrió por el túnel, esa es la dirección buena; si no, la configurada o la última usada

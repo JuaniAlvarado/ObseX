@@ -44,6 +44,10 @@ with sync_playwright() as p:
     rv.locator(".item").first.click(); rv.wait_for_timeout(1500)
     rv.screenshot(path=str(OUT / "panel-revisor.png"))
     pcp = esc.new_page(); pcp.goto(BASE + "/pc.html"); pcp.wait_for_timeout(2500)
+    ahora_no = pcp.get_by_role("button", name="Ahora no")
+    if ahora_no.count() and ahora_no.first.is_visible():
+        pcp.screenshot(path=str(OUT / "inicio-sesion.png"))
+        ahora_no.first.click(); pcp.wait_for_timeout(2000)
     marco = pcp.frame_locator("#marco")
     if marco.locator(".item").count(): marco.locator(".item").nth(2).click(); pcp.wait_for_timeout(1500)
     pcp.screenshot(path=str(OUT / "aplicacion-pc.png"))

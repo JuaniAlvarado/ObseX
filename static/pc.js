@@ -111,5 +111,53 @@ $('pc-apagar').addEventListener('click', async () => {
     document.body.replaceChildren(el('p', { style: 'padding:40px;font-size:1.1rem' }, 'ObseX se apagó. Ya podés cerrar esta ventana.'));
   } catch (er) { toast(er.message); }
 });
-refrescar();
-setInterval(refrescar, 3000);
+
+/* ---------------------------------------------------------------- foto de fondo
+   Se achica a 1920 px para que el celular la cargue rápido, y se guarda en la carpeta de datos. */
+async function reducirFoto(archivo) {
+  const bmp = await createImageBitmap(archivo);
+  const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((listo) => c.toBlob(listo, 'image/jpeg', 0.84));
+}
+$('foto-elegir').addEventListener('click', () => $('foto-archivo').click());
+$('foto-archivo').addEventListener('change', async (ev) => {
+  const archivo = ev.target.files[0];
+  ev.target.value = '';
+  if (!archivo) return;
+  try {
+    let cuerpo = archivo;
+    try { cuerpo = (await reducirFoto(archivo)) || archivo; } catch (e) { /* se manda como está */ }
+    const r = await fetch('/api/pc/portada', { method: 'POST', body: cuerpo });
+    if (!r.ok) throw new Error((await r.json()).detail || 'No se pudo guardar la foto');
+    location.reload();
+  } catch (er) { toast(er.message); }
+});
+$('foto-quitar').addEventListener('click', async () => {
+  try { await fetch('/api/pc/portada', { method: 'DELETE' }); location.reload(); } catch (er) { toast('No se pudo cambiar'); }
+});
+
+/* ---------------------------------------------------------------- inicio de sesión
+   La bandeja se carga recién después de entrar. Sin contraseña definida, la aplicación abre directo
+   y ofrece activarla (la primera vez lo pregunta sola). */
+function pintarSesion(s) {
+  $('pc-usuario').hidden = !s;
+  $('pc-activar').hidden = !!s;
+  if (!s) return;
+  $('pc-avatar').textContent = (s.nombre || '?').trim()[0].toUpperCase();
+  $('pc-nombre').textContent = s.nombre;
+  $('pc-correo').textContent = s.email;
+}
+$('pc-salir').addEventListener('click', async () => { await window.ObsexAcceso.salir(); location.reload(); });
+$('pc-activar').addEventListener('click', async () => { const s = await window.ObsexAcceso.configurar(); if (s) location.reload(); });
+(async function arrancar() {
+  let s = null;
+  try { s = await window.ObsexAcceso.exigir({ rol: 'revisor', ofrecerConfigurar: true }); } catch (e) { /* sin inicio de sesión */ }
+  pintarSesion(s);
+  document.body.classList.remove('esperando');
+  $('marco').src = VISTAS.bandeja;
+  refrescar();
+  setInterval(refrescar, 3000);
+})();

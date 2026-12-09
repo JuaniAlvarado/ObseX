@@ -34,7 +34,7 @@ sys.path.insert(0, str(RAIZ))
 if not (RAIZ / ".env").exists() and (RAIZ / ".env.example").exists():
     shutil.copyfile(RAIZ / ".env.example", RAIZ / ".env")
 
-from app import config, pc  # noqa: E402
+from app import acceso, config, pc  # noqa: E402
 
 # Abierto desde ObseX.exe no hay consola: lo que se imprime va a datos/obsex.log
 SIN_CONSOLA = sys.stdout is None or sys.stderr is None
@@ -168,7 +168,7 @@ def main():
         sys.exit("Falta instalar las dependencias: pip install -r requirements.txt")
 
     # Con el túnel abierto la aplicación queda a la vista de internet: el panel del revisor pide PIN desde afuera.
-    if not config.clave("PIN_REVISOR"):
+    if not config.clave("PIN_REVISOR") and not acceso.configurado():
         os.environ["PIN_REVISOR"] = str(secrets.randbelow(900000) + 100000)
         pc.ESTADO["pin_generado"] = True
 

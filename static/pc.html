@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/estilos.css">
 <title>ObseX</title>
 </head>
-<body class="pc">
+<body class="pc esperando">
 <aside class="pc-lado">
   <div class="pc-marca"><img src="/icons/icon-192.png" alt="" width="34" height="34"><span>ObseX</span></div>
   <nav id="pc-nav" aria-label="Secciones">
@@ -16,11 +16,17 @@
     <button type="button" data-v="celular">Celular <span id="pc-alerta" class="pc-cuenta alerta" hidden>!</span></button>
   </nav>
   <div class="pc-estado" id="pc-estado" aria-live="polite"></div>
+  <div class="pc-usuario" id="pc-usuario" hidden>
+    <span class="pc-avatar" id="pc-avatar" aria-hidden="true"></span>
+    <span class="pc-usuario-txt"><strong id="pc-nombre"></strong><small id="pc-correo"></small></span>
+    <button id="pc-salir" class="pc-salir" type="button">Cerrar sesión</button>
+  </div>
+  <button id="pc-activar" class="pc-apagar" type="button" hidden>Activar inicio de sesión</button>
   <button id="pc-apagar" class="pc-apagar" type="button">Apagar ObseX</button>
   <div class="pc-pie">Desafío H02 · HSE<br>Registro de condiciones observadas en campo<br>Datos y equipos ficticios</div>
 </aside>
 <main class="pc-cuerpo">
-  <iframe id="marco" title="Bandeja del revisor" src="/revisor.html?app=1"></iframe>
+  <iframe id="marco" title="Bandeja del revisor" src="about:blank"></iframe>
   <section id="vista-celular" class="pc-celular" hidden>
     <h1>Abrir ObseX en el celular</h1>
     <div class="pc-cel-grilla">
@@ -41,12 +47,22 @@
           </ol>
         </div>
         <div class="bloque" id="claves-caja"></div>
+        <div class="bloque" id="foto-caja">
+          <h3>Foto de fondo</h3>
+          <p>Es la foto que se ve detrás, en la computadora y en el celular. Usá una foto propia o con licencia.</p>
+          <div class="pc-fila">
+            <button id="foto-elegir" class="secundario" type="button">Elegir foto</button>
+            <button id="foto-quitar" class="secundario" type="button">Volver al dibujo</button>
+          </div>
+          <input type="file" id="foto-archivo" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
         <div class="bloque" id="pin-caja2" hidden></div>
       </div>
     </div>
   </section>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="/acceso.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/pc.js"></script>
 </body>

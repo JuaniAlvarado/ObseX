@@ -17,6 +17,8 @@ Esta guía cubre la instalación, la configuración, el uso de cada pantalla, el
 11. [Solución de problemas](#11-solución-de-problemas)
 12. [Aplicación de escritorio para Windows](#12-aplicación-de-escritorio-para-windows)
 13. [Integración con interfaces externas (v0)](#13-integración-con-interfaces-externas-v0)
+14. [Inicio de sesión](#14-inicio-de-sesión)
+15. [Foto de fondo](#15-foto-de-fondo)
 
 ---
 
@@ -64,7 +66,8 @@ La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.en
 | `ELEVENLABS_API_KEY` | Para voz | Clave de ElevenLabs para transcripción de audio. |
 | `ELEVENLABS_STT_MODEL` | No | Modelo de transcripción. Por defecto `scribe_v3`. |
 | `ELEVENLABS_STT_LANG` | No | Idioma de transcripción. Por defecto `spa`. |
-| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos. Si queda vacío, el panel está abierto. |
+| `USUARIOS` | No | Correos habilitados para iniciar sesión, con el formato `correo\|Nombre\|rol` separados por coma. Roles: `operador` o `revisor`. Vacío: valen los dos de ejemplo (`martin@obsex.demo`, operador, y `hse@obsex.demo`, revisor). Ver sección 14. |
+| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Si queda vacío, el panel está abierto. |
 | `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
 | `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
 | `ORIGENES_PERMITIDOS` | No | Direcciones autorizadas a llamar a la API desde otra página (CORS), separadas por coma. Vacío permite cualquiera; para un despliegue real conviene limitarlo. |
@@ -168,7 +171,7 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye tres conjuntos de pruebas automáticas, que se ejecutan en GitHub Actions con cada cambio.
+El proyecto incluye cuatro conjuntos de pruebas automáticas (146 chequeos), que se ejecutan en GitHub Actions con cada cambio.
 
 ```bash
 python iniciar.py                                          # en otra terminal
@@ -177,12 +180,20 @@ python tests/prueba_llamadas_externas.py                   # integraciones contr
 python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (52 chequeos)
 ```
 
+La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
+
+```bash
+python obsex_pc.py --sin-tunel                             # en otra terminal, con una carpeta de datos vacía
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (35 chequeos)
+```
+
 Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwright install chromium`.
 
 | Conjunto | Qué cubre |
 |---|---|
 | API | Alta sin duplicados, urgencias, audio sin clave, bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
 | Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos y pase a "a mano". |
+| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
 | Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque) y hoja de QR verificada con un lector de QR real. |
 
 **Pendiente de validar en condiciones reales:**
@@ -210,6 +221,7 @@ Para un piloto en una organización se recomienda agregar autenticación por usu
 - El envío ocurre con la aplicación abierta (Safari no admite envío en segundo plano).
 - Un QR con un código que no figura en la lista permite registrar igual; el revisor lo ve como "no figura en la lista de equipos".
 - El escaneo se hace con la cámara del celular; la aplicación no incluye un lector de QR propio.
+- El inicio de sesión usa una sola contraseña para todos los correos habilitados y no exige sesión para enviar un registro. El bloqueo por intentos fallidos se cuenta por origen y, con `--red`, un equipo de la misma red podría eludirlo. Para un piloto se recomienda la credencial corporativa de la organización.
 
 ## 11. Solución de problemas
 
@@ -287,3 +299,20 @@ En `integraciones/v0/`:
 El servidor acepta pedidos desde otros orígenes (CORS); `ORIGENES_PERMITIDOS` limita cuáles. Las claves de los servicios quedan siempre en el servidor.
 
 Frente a la interfaz propia, una interfaz externa sin service worker no abre sin conexión si no estaba abierta antes, y no incluye el instructivo 3D (se puede sumar cargando `static/holograma.js`).
+
+## 14. Inicio de sesión
+
+ObseX puede pedir **correo habilitado y contraseña**, con una pantalla de ingreso propia.
+
+- **Activación:** la primera vez que se abre la aplicación de escritorio ofrece definir la contraseña (o más tarde, con "Activar inicio de sesión"). Solo se puede definir desde la propia computadora. Con "Ahora no", todo funciona como antes, con el PIN del revisor.
+- **Quiénes entran:** los correos de `USUARIOS` en el archivo `.env`, con el formato `correo|Nombre|rol` separados por coma. El rol es `operador` o `revisor`. Si la variable está vacía, valen los dos correos de ejemplo: `martin@obsex.demo` (operador) y `hse@obsex.demo` (revisor).
+- **Almacenamiento:** la contraseña nunca se guarda en texto. Se guarda un resumen PBKDF2-SHA256 con sal y 200.000 iteraciones en `datos/acceso.json`. Para empezar de nuevo, borrar ese archivo con ObseX cerrado.
+- **Qué protege:** con el ingreso activado, la bandeja, los audios y fotos, la exportación y el alta de equipos requieren una sesión de revisor, incluso desde la propia computadora. La sesión dura 12 horas y termina al cerrar ObseX. Tras 5 intentos fallidos, ese origen queda bloqueado 30 segundos. El mensaje de error no indica si falló el correo o la contraseña.
+- **Qué no protege en esta versión:** el envío de un registro no exige sesión, para que la cola sin conexión nunca quede trabada. Si hay sesión, el registro queda firmado con el nombre de esa persona y no con el que envía el celular.
+- **Uso rápido:** el correo queda recordado; basta con escribir la contraseña y Enter. "Cerrar sesión" vuelve a la pantalla de ingreso.
+
+## 15. Foto de fondo
+
+En la aplicación de escritorio: **Celular → Foto de fondo → "Elegir foto"**. Acepta JPG, PNG o WebP, la reduce a 1920 px y la guarda en `datos/portada.img`; se ve en la computadora y en el celular. "Volver al dibujo" la quita. Solo se puede cambiar desde la propia computadora.
+
+También se puede guardar la imagen como `static/portada.jpg`. Si no hay ninguna foto, se usa la ilustración `static/portada.svg`. Usar una foto propia o con licencia que permita su uso.
