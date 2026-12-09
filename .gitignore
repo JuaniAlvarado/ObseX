@@ -15,6 +15,14 @@ env/
 *.egg-info/
 .pytest_cache/
 
+# Paquete de Windows (se distribuye como Release, no se versiona)
+/runtime/
+/ObseX.exe
+/fuentes_lanzador/*.ico
+/fuentes_lanzador/*.pdb
+/fuentes_lanzador/*.exe
+*.log
+
 # Capturas temporales de las pruebas
 /capturas/
 

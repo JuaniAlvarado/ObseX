@@ -1,4 +1,5 @@
 'use strict';
+if (new URLSearchParams(location.search).has('app')) document.documentElement.classList.add('en-app');   // dentro de la aplicación de PC
 /* ObseX, panel del revisor: bandeja ordenada por urgencia y prioridad, detalle editable,
    aprobar / corregir / descartar, exportar CSV e imprimir (guardar como PDF desde el navegador). */
 

@@ -104,6 +104,7 @@ with sync_playwright() as pw:
     pag.fill("#reportante", "Operador de prueba")
     pag.click("#btn-enviar")
     esperar(lambda: pag.locator(".reg").count() >= 1, 8)
+    esperar(lambda: "Guardado en el celular" in pag.inner_text("#lista"), 5)
     chequeo("aparece en la lista como guardado en el celular", "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista"))
     # segundo registro, escrito
     pag.click("#btn-escribir")

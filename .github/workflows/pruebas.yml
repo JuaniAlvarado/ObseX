@@ -28,6 +28,9 @@ jobs:
           pip install -r requirements-dev.txt
           playwright install --with-deps chromium
 
+      - name: Verificar sintaxis
+        run: python -m compileall -q app obsex_pc.py iniciar.py tests scripts
+
       - name: Integraciones (servidores simulados)
         run: python tests/prueba_llamadas_externas.py
 

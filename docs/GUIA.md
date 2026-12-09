@@ -15,6 +15,8 @@ Esta guía cubre la instalación, la configuración, el uso de cada pantalla, el
 9. [Datos y privacidad](#9-datos-y-privacidad)
 10. [Límites conocidos](#10-límites-conocidos)
 11. [Solución de problemas](#11-solución-de-problemas)
+12. [Aplicación de escritorio para Windows](#12-aplicación-de-escritorio-para-windows)
+13. [Integración con interfaces externas (v0)](#13-integración-con-interfaces-externas-v0)
 
 ---
 
@@ -65,6 +67,7 @@ La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.en
 | `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos. Si queda vacío, el panel está abierto. |
 | `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
 | `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
+| `ORIGENES_PERMITIDOS` | No | Direcciones autorizadas a llamar a la API desde otra página (CORS), separadas por coma. Vacío permite cualquiera; para un despliegue real conviene limitarlo. |
 
 Las claves se guardan solo en el servidor. El celular nunca tiene acceso a ellas.
 
@@ -155,7 +158,8 @@ Componentes en `app/`:
 
 ## 7. Personalización
 
-- **Diseño:** `static/estilos.css`. Colores y medidas en el bloque `:root` del principio. No usa fuentes externas para poder funcionar sin conexión. Íconos en `static/icons/`; nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Diseño:** tema oscuro con tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en el bloque `:root` de `static/estilos.css` (marca `--acento`, fondo `--papel`, texto `--tinta`). El rojo se reserva para peligro. Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se muestra automáticamente con un velo oscuro encima.
 - **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
 - **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
 - **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/main.py`, y `observacion_manual` en `app/ia.py`.
@@ -187,6 +191,8 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 - Cumplimiento por parte del modelo de la regla del equipo leído por QR (si no la cumple, el servidor completa la ubicación igualmente).
 - Dispositivos físicos (iPhone/Safari y Android), escaneo de QR impresos, `cloudflared`, redes inestables y uso concurrente.
 - Rendimiento del holograma en celulares de gama baja.
+- Aplicación de escritorio en un Windows real: se verificó en un entorno de emulación (Wine) y en Linux, pero falta confirmar la ventana de la aplicación, el aviso de Windows y un `cloudflared` real en un equipo con Windows.
+- Interfaz de v0 dentro de un proyecto real de Next.js o publicada en Vercel (el cliente se probó desde otro origen contra el servidor).
 
 ## 9. Datos y privacidad
 
@@ -217,3 +223,67 @@ Para un piloto en una organización se recomienda agregar autenticación por usu
 | Registros "a mano" con HTTP 404 o 400 | Revisar `ANTHROPIC_MODEL`. |
 | Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
 | Se ve una versión anterior de la página | Recargar una vez con conexión. |
+
+## 12. Aplicación de escritorio para Windows
+
+En la computadora del responsable, ObseX se usa como una aplicación de escritorio: se descomprime el paquete `ObseX-Windows.zip` (publicado en **Releases**) y se abre **`ObseX.exe`**. El paquete incluye su propio Python, por lo que no hace falta instalar nada. En el celular, ObseX sigue siendo una página web.
+
+Al abrirse:
+
+1. Arranca el servidor en la computadora.
+2. Si está instalado `cloudflared`, abre un túnel https y muestra la dirección en la pestaña **Celular**, junto con un QR para abrirla desde el teléfono. Si no está instalado, la misma pestaña indica cómo hacerlo (`winget install --id Cloudflare.cloudflared`).
+3. Abre la ventana de la aplicación (con Chrome o, si no está, con Edge), con las secciones **Bandeja**, **Equipos y QR** y **Celular**.
+
+Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
+
+**Claves.** Se cargan desde la pestaña Celular: "Abrir el archivo de claves", completar cada valor, guardar y "Ya las guardé: recargar". No hace falta reiniciar.
+
+**Seguridad con el túnel abierto.** Con el túnel activo la aplicación es accesible desde internet. Por eso el panel del revisor abre sin PIN solo en la propia computadora; desde cualquier otro equipo pide un PIN. Si `PIN_REVISOR` no está configurado, se genera uno al arrancar y se muestra en la pestaña Celular. Registrar, ver equipos y ver el informe de un equipo no requieren PIN. La información de estado de la aplicación (incluido el PIN) solo se entrega a pedidos de la misma computadora.
+
+**Dirección para el celular.** Con un túnel rápido de `cloudflared`, la dirección cambia en cada apertura. Imprimir los QR de los equipos después de la última apertura.
+
+**Archivos del paquete.**
+
+| Archivo | Uso |
+|---|---|
+| `ObseX.exe` | Lanzador sin ventana de consola. Abre `obsex_pc.py` con el Python de `runtime/`. |
+| `Abrir ObseX.bat` | Hace lo mismo mostrando el registro en una consola. Sirve para diagnosticar errores. Si no existe `runtime/`, usa el Python instalado e instala las dependencias la primera vez. |
+| `Crear acceso directo en el escritorio.bat` | Crea un acceso directo "ObseX" en el escritorio. |
+| `runtime/` | Python 3.12 (python-build-standalone) con FastAPI, Uvicorn y sus dependencias. No se versiona en el repositorio. |
+| `datos/obsex.log` | Registro de la aplicación cuando se abre desde `ObseX.exe`. |
+
+**Notas.**
+
+- Hay que descomprimir la carpeta completa antes de abrir. Si se abre `ObseX.exe` desde adentro del `.zip`, avisa que faltan archivos.
+- La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**.
+- En macOS o Linux: `pip install -r requirements.txt` y `python3 obsex_pc.py`. Opciones: `--puerto`, `--sin-tunel`, `--red` (acepta conexiones de la red local) y `--limpiar`.
+
+**Compilar el lanzador.** El código fuente está en `fuentes_lanzador/` (`lanzador.c` y `lanzador.rc`). Desde Linux o macOS, con Zig instalado (`pip install ziglang`):
+
+```bash
+cd fuentes_lanzador
+sh construir.sh        # genera ObseX.exe
+```
+
+**Armar el paquete.** Carpeta del repositorio + `ObseX.exe` + `runtime/` (Python 3.12 embebible para Windows x64 con las dependencias de `requirements.txt` instaladas en `runtime/Lib/site-packages`), comprimida como `ObseX-Windows.zip`.
+
+## 13. Integración con interfaces externas (v0)
+
+El servidor puede atender a una interfaz construida por separado, por ejemplo con v0 de Vercel, sin reprogramar la lógica: la interfaz se ocupa de la presentación y el servidor de ObseX, del procesamiento.
+
+```
+celular ──> interfaz externa (Vercel) ──> servidor ObseX (https) ──> ElevenLabs y Claude
+```
+
+En `integraciones/v0/`:
+
+| Archivo | Contenido |
+|---|---|
+| `obsex-cliente.js` | Cliente JavaScript con la cola sin conexión (IndexedDB), los reintentos y todas las llamadas a la API. |
+| `PROMPT_V0.md` | Instrucciones para generar la interfaz en v0 usando el cliente. |
+| `ejemplo.html` | Interfaz mínima de prueba: `ejemplo.html?api=https://DIRECCION-DEL-SERVIDOR`. |
+| `README.md` | Pasos de configuración y publicación. |
+
+El servidor acepta pedidos desde otros orígenes (CORS); `ORIGENES_PERMITIDOS` limita cuáles. Las claves de los servicios quedan siempre en el servidor.
+
+Frente a la interfaz propia, una interfaz externa sin service worker no abre sin conexión si no estaba abierta antes, y no incluye el instructivo 3D (se puede sumar cargando `static/holograma.js`).

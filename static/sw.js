@@ -1,8 +1,9 @@
 // Service worker: guarda la cáscara de la aplicación para que abra sin conexión.
 // Primero la red (así siempre se ve la última versión) y, si no hay, lo guardado.
 // Nunca toca /api/: los datos no se guardan acá, se guardan en IndexedDB.
-const NOMBRE = 'obsex-v2';
-const BASE = ['/', '/index.html', '/app.js', '/holograma.js', '/estilos.css', '/manifest.webmanifest', '/icons/icon-192.png'];
+const NOMBRE = 'obsex-v3';
+const BASE = ['/', '/index.html', '/app.js', '/holograma.js', '/estilos.css', '/manifest.webmanifest', '/icons/icon-192.png',
+  '/portada.svg', '/fonts/pjs-400.woff2', '/fonts/pjs-600.woff2', '/fonts/pjs-700.woff2', '/fonts/pjs-800.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(NOMBRE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));

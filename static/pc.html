@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/estilos.css">
+<title>ObseX</title>
+</head>
+<body class="pc">
+<aside class="pc-lado">
+  <div class="pc-marca"><img src="/icons/icon-192.png" alt="" width="34" height="34"><span>ObseX</span></div>
+  <nav id="pc-nav" aria-label="Secciones">
+    <button type="button" data-v="bandeja" class="act">Bandeja <span id="pc-pend" class="pc-cuenta" hidden></span></button>
+    <button type="button" data-v="equipos">Equipos y QR</button>
+    <button type="button" data-v="celular">Celular <span id="pc-alerta" class="pc-cuenta alerta" hidden>!</span></button>
+  </nav>
+  <div class="pc-estado" id="pc-estado" aria-live="polite"></div>
+  <button id="pc-apagar" class="pc-apagar" type="button">Apagar ObseX</button>
+  <div class="pc-pie">Desafío H02 · HSE<br>Registro de condiciones observadas en campo<br>Datos y equipos ficticios</div>
+</aside>
+<main class="pc-cuerpo">
+  <iframe id="marco" title="Bandeja del revisor" src="/revisor.html?app=1"></iframe>
+  <section id="vista-celular" class="pc-celular" hidden>
+    <h1>Abrir ObseX en el celular</h1>
+    <div class="pc-cel-grilla">
+      <div class="bloque pc-qr">
+        <div id="qr-cel"></div>
+        <p id="url-cel" class="pc-url"></p>
+        <button id="copiar-url" class="secundario" type="button">Copiar dirección</button>
+      </div>
+      <div>
+        <div class="bloque" id="tunel-caja"></div>
+        <div class="bloque">
+          <h3>En el iPhone o en Android</h3>
+          <ol class="pc-pasos">
+            <li>Abrí la cámara y apuntá al código.</li>
+            <li>Tocá el aviso para abrirlo en el navegador (en iPhone, Safari).</li>
+            <li>Tocá <strong>Grabar</strong> y aceptá el permiso del micrófono.</li>
+            <li>Opcional: en el menú Compartir, <strong>Agregar a inicio</strong>.</li>
+          </ol>
+        </div>
+        <div class="bloque" id="claves-caja"></div>
+        <div class="bloque" id="pin-caja2" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/vendor/qrcode.js"></script>
+<script src="/pc.js"></script>
+</body>
+</html>

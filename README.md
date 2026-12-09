@@ -5,6 +5,10 @@
 </p>
 
 <p align="center">
+  Desarrollado en el hackathon <strong>Vaca Muerta Build</strong> (Neuquén, diciembre de 2026) · Vertical HSE · Desafío H02
+</p>
+
+<p align="center">
   <a href="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml"><img src="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
@@ -36,9 +40,9 @@ El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resuelta
 |:---:|:---:|:---:|
 | <img src="docs/capturas/registro-celular.png" width="240" alt="Pantalla de registro en el celular"> | <img src="docs/capturas/informe-equipo.png" width="240" alt="Informe de condiciones del equipo"> | <img src="docs/capturas/instructivo-holograma.png" width="240" alt="Instructivo 3D tipo holograma"> |
 
-**Panel del revisor**
+**Aplicación de escritorio: bandeja del revisor**
 
-<img src="docs/capturas/panel-revisor.png" alt="Panel del revisor con bandeja priorizada y campos editables">
+<img src="docs/capturas/aplicacion-pc.png" alt="Aplicación de escritorio con la bandeja del revisor, prioridades y campos editables">
 
 **Equipos y hoja de QR imprimible**
 
@@ -56,6 +60,8 @@ El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resuelta
 - **Revisión humana**: bandeja priorizada, campos editables, distinción entre lo dicho y lo inferido por la IA, estados aprobada, corregida, descartada y resuelta.
 - **Exportación** a CSV e impresión o PDF de cada registro.
 - **Instructivo 3D interactivo** con puntos de inspección numerados.
+- **Aplicación de escritorio para Windows** (`ObseX.exe`): arranca el servidor, abre un túnel https para los celulares y muestra la bandeja, los equipos y el QR de conexión en una ventana propia. No requiere instalar Python.
+- **Interfaz desacoplada**: un cliente JavaScript listo para conectar interfaces externas (por ejemplo, una hecha con v0 de Vercel) al mismo servidor.
 
 ## Arquitectura
 
@@ -79,11 +85,22 @@ flowchart LR
 | Capa | Tecnología |
 |---|---|
 | Servidor | Python 3.10+, FastAPI, Uvicorn, SQLite |
-| Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA |
+| Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
+| Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
 | Calidad | 111 pruebas automáticas (API, integraciones e interfaz con Playwright) en GitHub Actions |
 
 ## Inicio rápido
+
+### Windows (sin instalar nada)
+
+1. Descargar el paquete `ObseX-Windows.zip` desde la sección **Releases** del repositorio.
+2. Descomprimir la carpeta completa y abrir **`ObseX.exe`**.
+3. Opcional: `Crear acceso directo en el escritorio.bat` deja un ícono de ObseX en el escritorio.
+
+La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**. Desde el código fuente, en Windows, `Abrir ObseX.bat` hace lo mismo usando el Python instalado.
+
+### Desde el código fuente (Windows, macOS o Linux)
 
 Requiere Python 3.10 o superior.
 
@@ -101,18 +118,23 @@ python iniciar.py
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
 
+Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
+
 Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
 
 ## Estructura del proyecto
 
 ```
-app/            servidor: rutas, IA, base de datos, validación y configuración
-static/         interfaz: pantallas, estilos, service worker, íconos y modelo 3D
-prompts/        instrucciones y esquema de respuesta de la IA
-tests/          pruebas automáticas
-scripts/        utilidades (generación de capturas)
-docs/           guía técnica y capturas
-iniciar.py      punto de entrada
+app/              servidor: rutas, IA, base de datos, validación y configuración
+static/           interfaz: pantallas, estilos, tipografía, service worker, íconos y modelo 3D
+prompts/          instrucciones y esquema de respuesta de la IA
+integraciones/v0/ cliente JavaScript y guía para conectar una interfaz hecha en v0
+fuentes_lanzador/ código fuente del lanzador ObseX.exe
+tests/            pruebas automáticas
+scripts/          utilidades (generación de capturas)
+docs/             guía técnica y capturas
+iniciar.py        arranque del servidor
+obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y ventana)
 ```
 
 ## Pruebas
@@ -129,7 +151,7 @@ El detalle de qué cubre cada conjunto y qué falta validar en condiciones reale
 
 ## Documentación
 
-La [guía técnica](docs/GUIA.md) cubre la configuración, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
+La [guía técnica](docs/GUIA.md) cubre la configuración, la aplicación de escritorio, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la integración con interfaces externas, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
 
 ## Equipo
 
@@ -143,4 +165,4 @@ La [guía técnica](docs/GUIA.md) cubre la configuración, el uso desde el celul
 
 © 2026 Juan Alvarado, Lautaro Kidyba y Santiago Cheuqueta. Todos los derechos reservados. Ver [LICENSE](LICENSE).
 
-Incluye [QR Code Generator for JavaScript](static/vendor/qrcode.js) de Kazuhiko Arase, bajo licencia MIT.
+Incluye [QR Code Generator for JavaScript](static/vendor/qrcode.js) de Kazuhiko Arase (licencia MIT) y la tipografía [Plus Jakarta Sans](static/fonts/OFL.txt) (SIL Open Font License 1.1).

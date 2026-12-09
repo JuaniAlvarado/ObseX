@@ -10,6 +10,11 @@ Componentes de terceros incluidos, que conservan su propia licencia:
 
 - static/vendor/qrcode.js — QR Code Generator for JavaScript,
   Copyright (c) 2009 Kazuhiko Arase. Licencia MIT (ver el encabezado del archivo).
+- static/fonts/ — Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans
+  Project Authors. SIL Open Font License 1.1 (ver static/fonts/OFL.txt).
+- Paquete para Windows (no incluido en este repositorio): Python 3.12 de
+  python-build-standalone y sus dependencias, cada uno con su licencia en la
+  carpeta runtime/ del paquete.
 
 ---
 

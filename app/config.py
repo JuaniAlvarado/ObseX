@@ -5,17 +5,26 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 
 
-def cargar_env():
-    """Lee RAIZ/.env (líneas CLAVE=valor). No pisa variables que ya estén definidas."""
+RECARGABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ELEVENLABS_API_KEY", "ELEVENLABS_STT_MODEL",
+               "ELEVENLABS_STT_LANG", "MODO")
+
+
+def cargar_env(pisar=False):
+    """Lee RAIZ/.env (líneas CLAVE=valor). Por defecto no pisa variables que ya estén definidas.
+    Con pisar=True vuelve a leer las claves y los modelos (para cargarlas sin reiniciar)."""
     ruta = RAIZ / ".env"
     if not ruta.exists():
         return
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
+    for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
         linea = linea.strip()
         if not linea or linea.startswith("#") or "=" not in linea:
             continue
         k, v = linea.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if pisar and k in RECARGABLES:
+            os.environ[k] = v
+        else:
+            os.environ.setdefault(k, v)
 
 
 cargar_env()

@@ -8,17 +8,23 @@ import hmac
 import io
 import json
 import re
+import shutil
 import sqlite3
+import subprocess
+import sys
 import time
+from urllib.parse import urlparse
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, ia
+from . import pc as pc_app
 from .validar import validar
 
-VERSION = "2.0"
+VERSION = "2.3"
 ESTATICOS = config.RAIZ / "static"
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
@@ -32,6 +38,12 @@ EXT_AUDIO = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audi
 app = FastAPI(title="ObseX", version=VERSION)
 db.iniciar()
 
+# Permite que una interfaz servida desde otra dirección (por ejemplo, la hecha en v0 y publicada en Vercel)
+# llame a esta API. Para la demostración se acepta cualquier origen; para un piloto, poner la lista en
+# ORIGENES_PERMITIDOS (separados por coma).
+_origenes = [o.strip() for o in config.clave("ORIGENES_PERMITIDOS").split(",") if o.strip()] or ["*"]
+app.add_middleware(CORSMiddleware, allow_origins=_origenes, allow_methods=["*"], allow_headers=["*"])
+
 
 @app.middleware("http")
 async def sin_cache(request: Request, call_next):
@@ -43,9 +55,28 @@ async def sin_cache(request: Request, call_next):
 
 # ------------------------------------------------------------------ utilidades
 
+_LOCALES = ("127.0.0.1", "::1", "localhost")
+
+
+def _es_local(request: Request):
+    """True si el pedido viene de esta misma computadora: no de la red, no por el túnel
+    (que agrega sus cabeceras) y no desde una página de otro sitio abierta en el navegador."""
+    cli = request.client.host if request.client else ""
+    if cli not in _LOCALES:
+        return False
+    h = request.headers
+    if h.get("cf-connecting-ip") or h.get("x-forwarded-for") or h.get("forwarded") or h.get("x-real-ip"):
+        return False
+    origen = h.get("origin")
+    if origen and (urlparse(origen).hostname or "") not in _LOCALES:
+        return False
+    return True
+
+
 def exigir_pin(request: Request):
+    """El panel del revisor pide PIN desde afuera. Desde esta misma computadora no hace falta."""
     pin = config.clave("PIN_REVISOR")
-    if not pin:
+    if not pin or _es_local(request):
         return
     dado = request.headers.get("x-pin") or request.query_params.get("pin") or ""
     if not hmac.compare_digest(dado, pin):
@@ -210,7 +241,7 @@ def reprocesar_con_respuesta(rid):
 # ------------------------------------------------------------------ API pública (celular)
 
 @app.get("/api/estado")
-def estado():
+def estado(request: Request):
     with db.conexion() as c:
         def n(sql, *a):
             return c.execute(sql, a).fetchone()[0]
@@ -220,7 +251,7 @@ def estado():
             "modo_transcripcion": config.modo_transcripcion(),
             "modelo": config.modelo_anthropic() if config.modo_estructura() == "real" else None,
             "stt_modelo": config.modelo_stt() if config.modo_transcripcion() == "real" else None,
-            "requiere_pin": bool(config.clave("PIN_REVISOR")),
+            "requiere_pin": bool(config.clave("PIN_REVISOR")) and not _es_local(request),
             "url_publica": config.url_publica() or None,
             "procesando": n("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')"),
             "pendientes": n("SELECT COUNT(*) FROM observaciones WHERE estado='pendiente'"),
@@ -539,6 +570,65 @@ def exportar(request: Request, filtro: str = "aprobadas"):
     cuerpo = "﻿" + sal.getvalue()
     return Response(cuerpo, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="observaciones.csv"'})
+
+
+# ------------------------------------------------------------------ aplicación de PC (solo desde esta computadora)
+
+def _solo_local(request: Request):
+    if not _es_local(request):
+        raise HTTPException(403, "Solo desde esta computadora")
+
+
+@app.get("/api/pc/estado")
+def pc_estado(request: Request):
+    _solo_local(request)
+    e = pc_app.ESTADO
+    return {
+        "version": VERSION, "gestionado": e["gestionado"], "puerto": e.get("puerto"), "tunel": e["tunel"],
+        "url_publica": config.url_publica() or None,
+        "pin": config.clave("PIN_REVISOR") or None, "pin_generado": bool(e.get("pin_generado")),
+        "carpeta": str(config.RAIZ), "archivo_claves": str(config.RAIZ / ".env"),
+        "modo_estructura": config.modo_estructura(), "modo_transcripcion": config.modo_transcripcion(),
+        "modelo": config.modelo_anthropic(), "stt_modelo": config.modelo_stt(),
+    }
+
+
+@app.post("/api/pc/abrir-claves")
+def pc_abrir_claves(request: Request):
+    """Abre el archivo .env en el editor de texto de esta computadora, para pegar las claves."""
+    _solo_local(request)
+    ruta = config.RAIZ / ".env"
+    if not ruta.exists() and (config.RAIZ / ".env.example").exists():
+        shutil.copyfile(config.RAIZ / ".env.example", ruta)
+    try:
+        if sys.platform == "win32":
+            subprocess.Popen(["notepad.exe", str(ruta)])
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", "-t", str(ruta)])
+        else:
+            subprocess.Popen(["xdg-open", str(ruta)])
+    except OSError as e:
+        raise HTTPException(500, f"No se pudo abrir el editor: {e}. El archivo es {ruta}")
+    return {"ok": True, "archivo": str(ruta)}
+
+
+@app.post("/api/pc/apagar")
+def pc_apagar(request: Request):
+    """Apaga la aplicación de PC (servidor, túnel y ventana)."""
+    _solo_local(request)
+    ev = pc_app.ESTADO.get("apagar")
+    if ev is None:
+        raise HTTPException(409, "Este servidor no se abrió como aplicación de PC: cerralo desde su consola.")
+    ev.set()
+    return {"ok": True}
+
+
+@app.post("/api/pc/recargar-claves")
+def pc_recargar_claves(request: Request):
+    """Vuelve a leer las claves del .env sin reiniciar (reiniciar cambiaría la dirección del túnel)."""
+    _solo_local(request)
+    config.cargar_env(pisar=True)
+    return {"ok": True, "modo_estructura": config.modo_estructura(), "modo_transcripcion": config.modo_transcripcion()}
 
 
 # ------------------------------------------------------------------ páginas

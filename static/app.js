@@ -66,7 +66,7 @@ let redOk = navigator.onLine;
 function pintarRed() {
   const on = navigator.onLine && redOk;
   const c = $('red');
-  c.textContent = on ? 'Con conexión' : 'Sin conexión: se guarda en el celular';
+  c.textContent = on ? 'Con conexión' : 'Sin conexión: queda guardado';
   c.className = 'chip red ' + (on ? 'on' : 'off');
 }
 addEventListener('online', () => { redOk = true; pintarRed(); sincronizar(); });
@@ -556,6 +556,8 @@ function iniciar() {
   $('btn-enviar').addEventListener('click', guardarYEnviar);
   $('btn-sync').addEventListener('click', () => { sincronizar(true); consultarEstados(); });
   try { $('reportante').value = localStorage.getItem('obsex.nombre') || ''; } catch (e) { /* ignorar */ }
+  const saludar = () => { const n = $('reportante').value.trim(); $('saludo').textContent = n ? 'Hola, ' + n : 'Hola'; };
+  $('reportante').addEventListener('input', saludar); saludar();
   pintarCaptura(); pintarRed();
   leerRuta(); cargarEquiposGuardados(); pintarEquipo(); refrescarEquipos();
   $('equipo').addEventListener('change', (e) => elegirEquipo(e.target.value, 'registrar'));

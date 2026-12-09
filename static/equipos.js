@@ -1,4 +1,5 @@
 'use strict';
+if (new URLSearchParams(location.search).has('app')) document.documentElement.classList.add('en-app');   // dentro de la aplicación de PC
 /* ObseX, equipos y hoja de QR. El QR se genera acá, en el navegador (vendor/qrcode.js, licencia MIT),
    así no hace falta instalar nada en el servidor y la hoja usa la dirección que se le indique. */
 const $ = (id) => document.getElementById(id);
