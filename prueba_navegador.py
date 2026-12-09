@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""Prueba de la pantalla del celular y del revisor en un Chromium de verdad (Playwright).
+
+  python tests/prueba_navegador.py http://127.0.0.1:8000 [carpeta_capturas]
+
+Usa un micrófono falso (un tono), corta la conexión, graba, vuelve la conexión y mira que
+llegue una sola vez. Prueba lo que se pueda probar sin celular: no reemplaza probar en el celular real.
+"""
+import io
+import json
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+base = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+capturas = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+if capturas:
+    capturas.mkdir(parents=True, exist_ok=True)
+ok = fallos = 0
+
+
+def chequeo(nombre, cond, detalle=""):
+    global ok, fallos
+    if cond:
+        ok += 1
+        print("  ok   ", nombre)
+    else:
+        fallos += 1
+        print("  FALLA", nombre, detalle)
+
+
+def estado():
+    with urllib.request.urlopen(base + "/api/estado", timeout=10) as r:
+        return json.loads(r.read())
+
+
+def foto_jpeg():
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (2400, 1800), "#7a8b99")
+    d = ImageDraw.Draw(im)
+    d.rectangle([600, 500, 1800, 1300], fill="#d4a017")
+    d.text((700, 800), "FOTO DE PRUEBA", fill="black")
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=92)
+    return b.getvalue()
+
+
+def captura(pag, nombre):
+    if capturas:
+        pag.screenshot(path=str(capturas / nombre), full_page=True)
+
+
+def esperar(cond, seg=25, paso=0.4):
+    t0 = time.time()
+    while time.time() - t0 < seg:
+        try:
+            v = cond()
+            if v:
+                return v
+        except Exception:
+            pass
+        time.sleep(paso)
+    return None
+
+
+with sync_playwright() as pw:
+    nav = pw.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    ctx = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, permissions=["microphone"],
+                          locale="es-AR", is_mobile=True, has_touch=True)
+    pag = ctx.new_page()
+    errores = []
+    pag.on("pageerror", lambda e: errores.append("pageerror: " + str(e)))
+    pag.on("console", lambda m: errores.append("console.error: " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text else None)
+
+    print("Carga y service worker")
+    pag.goto(base + "/")
+    pag.wait_for_selector("#btn-grabar")
+    pag.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    chequeo("la página abre y tiene botón de grabar", pag.is_visible("#btn-grabar"))
+    chequeo("la barra de peligro inmediato está", "Peligro inmediato" in pag.inner_text(".peligro"))
+    chequeo("muestra 'Con conexión'", esperar(lambda: "Con conexión" in pag.inner_text("#red")) is not None, pag.inner_text("#red"))
+    captura(pag, "01_inicio.png")
+    inicial = estado()["registros"]
+    aprobadas_antes = estado()["aprobadas"]
+
+    print("Sin conexión: grabar y guardar")
+    ctx.set_offline(True)
+    esperar(lambda: "Sin conexión" in pag.inner_text("#red"), 8)
+    chequeo("avisa 'Sin conexión: se guarda en el celular'", "Sin conexión" in pag.inner_text("#red"), pag.inner_text("#red"))
+    pag.click("#btn-grabar")
+    pag.wait_for_selector("#btn-grabar.grabando", timeout=5000)
+    chequeo("el botón pasa a 'grabando'", pag.is_visible("#btn-grabar.grabando"))
+    time.sleep(3.2)
+    pag.click("#btn-grabar")
+    pag.wait_for_selector("#vista-listo:not([hidden])", timeout=8000)
+    chequeo("queda 'Relato grabado' con duración", "Relato grabado" in pag.inner_text("#vista-listo"), pag.inner_text("#vista-listo"))
+    pag.set_input_files("#foto", files=[{"name": "foto.jpg", "mimeType": "image/jpeg", "buffer": foto_jpeg()}])
+    esperar(lambda: pag.is_visible("#miniatura"), 8)
+    chequeo("la foto se adjunta y se ve la miniatura", pag.is_visible("#miniatura"))
+    captura(pag, "02_relato_listo.png")
+    pag.fill("#reportante", "Operador de prueba")
+    pag.click("#btn-enviar")
+    esperar(lambda: pag.locator(".reg").count() >= 1, 8)
+    chequeo("aparece en la lista como guardado en el celular", "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista"))
+    # segundo registro, escrito
+    pag.click("#btn-escribir")
+    pag.fill("#texto", "Hay una pérdida en una manguera.")
+    pag.click("#btn-enviar")
+    esperar(lambda: pag.locator(".reg").count() >= 2, 8)
+    chequeo("dos registros guardados sin conexión", pag.locator(".reg").count() == 2, pag.locator(".reg").count())
+    chequeo("el contador dice '2 sin enviar'", "2 sin enviar" in pag.inner_text("#cuenta"), pag.inner_text("#cuenta"))
+    captura(pag, "03_sin_conexion_cola.png")
+    chequeo("el servidor no recibió nada todavía", estado()["registros"] == inicial)
+
+    print("Recargar sin conexión")
+    pag.reload()
+    pag.wait_for_selector("#btn-grabar", timeout=8000)
+    chequeo("la aplicación abre sin conexión (service worker)", pag.is_visible("#btn-grabar"))
+    chequeo("la cola sobrevive a la recarga", pag.locator(".reg").count() == 2, pag.locator(".reg").count())
+
+    print("Vuelve la conexión")
+    ctx.set_offline(False)
+    pag.evaluate("window.dispatchEvent(new Event('online'))")
+    llegaron = esperar(lambda: estado()["registros"] == inicial + 2, 30)
+    chequeo("llegan los 2 registros, una sola vez cada uno", bool(llegaron), estado())
+    time.sleep(8)  # espera un par de latidos para ver que no se reenvíe
+    chequeo("no se duplican con los reintentos", estado()["registros"] == inicial + 2, estado())
+    esperar(lambda: "sin enviar" not in pag.inner_text("#cuenta"), 10)
+    chequeo("el contador de pendientes se vacía", "sin enviar" not in pag.inner_text("#cuenta"), pag.inner_text("#cuenta"))
+    chequeo("se ve 'Prioridad' ya ordenada por el servidor", esperar(lambda: "Prioridad" in pag.inner_text("#lista"), 25) is not None, pag.inner_text("#lista"))
+
+    print("Repregunta")
+    esperar(lambda: pag.locator(".pregunta").count() >= 1, 20)
+    chequeo("aparece la pregunta para completar un dato", pag.locator(".pregunta").count() >= 1, pag.inner_text("#lista"))
+    captura(pag, "04_con_repregunta.png")
+    if pag.locator(".pregunta").count():
+        pag.locator(".pregunta button.enlace").first.click()
+        pag.locator(".pregunta textarea").first.fill("Es una manguera hidráulica en el pad 3, sin nadie cerca.")
+        pag.locator(".pregunta button.secundario").last.click()
+        esperar(lambda: pag.locator(".pregunta").count() == 0, 15)
+        chequeo("al responder, desaparece la pregunta", pag.locator(".pregunta").count() == 0)
+        esperar(lambda: "pad 3" in json.dumps(json.loads(urllib.request.urlopen(base + "/api/bandeja?filtro=todas").read())), 20)
+
+    print("Urgente en pantalla")
+    pag.click("#btn-escribir")
+    pag.fill("#texto", "Siento olor a gas fuerte cerca del separador y hay dos personas al lado.")
+    pag.click("#btn-enviar")
+    chequeo("se muestra 'Avisar ya' en rojo", esperar(lambda: pag.locator(".avisar").count() >= 1, 25) is not None)
+    captura(pag, "05_avisar_ya.png")
+
+    print("Panel del revisor")
+    rev = ctx.new_page()
+    rev.on("pageerror", lambda e: errores.append("pageerror revisor: " + str(e)))
+    rev.set_viewport_size({"width": 1280, "height": 900})
+    rev.goto(base + "/revisor.html")
+    esperar(lambda: rev.locator(".item").count() >= 3, 15)
+    chequeo("la bandeja lista las observaciones", rev.locator(".item").count() >= 3, rev.locator(".item").count())
+    chequeo("lo urgente aparece primero", "AVISAR YA" in rev.locator(".item").first.inner_text(), rev.locator(".item").first.inner_text())
+    rev.locator(".item").first.click()
+    rev.wait_for_selector("#f-resumen", timeout=8000)
+    captura(rev, "06_revisor_detalle.png")
+    chequeo("el detalle trae audio/relato y campos editables", rev.is_visible("#f-descripcion"))
+    rev.fill("#f-lugar", "Pad 3, separador")
+    chequeo("al editar, el botón pasa a 'Corregir y aprobar'", "Corregir" in rev.inner_text(".rev-acciones .primario"), rev.inner_text(".rev-acciones .primario"))
+    rev.click(".rev-acciones .primario")
+    chequeo("queda corregida", esperar(lambda: "corregida" in rev.inner_text("#detalle"), 8) is not None, rev.inner_text("#detalle")[:200])
+    n_apr = estado()["aprobadas"]
+    chequeo("el servidor cuenta 1 aprobada más", n_apr == aprobadas_antes + 1, (aprobadas_antes, n_apr))
+    # un item con foto
+    rev.click('#tabs button[data-f="pendientes"]')
+    esperar(lambda: rev.locator(".item").count() >= 1, 8)
+    con_foto = [i for i in range(rev.locator(".item").count()) if "foto" in rev.locator(".item").nth(i).inner_text()]
+    if con_foto:
+        rev.locator(".item").nth(con_foto[0]).click()
+        rev.wait_for_selector("#detalle img.foto", timeout=8000)
+        rev.wait_for_function("document.querySelector('#detalle img.foto').complete && document.querySelector('#detalle img.foto').naturalWidth > 0", timeout=8000)
+        chequeo("la foto se ve en el detalle", True)
+        captura(rev, "07_revisor_con_foto.png")
+    else:
+        chequeo("hay un registro con foto en la bandeja", False)
+    csv = urllib.request.urlopen(base + "/api/export.csv?filtro=todas").read().decode("utf-8-sig")
+    chequeo("exporta CSV con filas", len(csv.strip().splitlines()) >= 4, csv[:200])
+
+    print("Equipo por QR: abrir, registrar sin conexión, informe")
+    pag.goto(base + "/e/P-101")
+    pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)
+    chequeo("la dirección del QR abre el equipo con su nombre", "Bomba centrífuga de transferencia P-101" in pag.inner_text("#equipo-cab"), pag.inner_text("#equipo-cab"))
+    chequeo("muestra las pestañas Registrar, Informe e Instructivo", pag.locator("#eq-tabs button").count() == 3)
+    ctx.set_offline(True)
+    pag.goto(base + "/e/P-102")          # un QR que este celular nunca abrió, sin conexión
+    pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)
+    chequeo("sin conexión, otro QR igual abre y conoce el equipo (lista guardada)", "Bomba centrífuga de reserva P-102" in pag.inner_text("#equipo-cab"), pag.inner_text("#equipo-cab"))
+    pag.click("#btn-escribir")
+    pag.fill("#texto", "Hay una pérdida de aceite debajo del sello y el operador está limpiando al lado.")
+    pag.click("#btn-enviar")
+    esperar(lambda: "P-102" in pag.inner_text("#lista"), 8)
+    chequeo("el registro queda en la cola con el código del equipo", "P-102" in pag.inner_text("#lista") and "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista")[:200])
+    captura(pag, "08_equipo_sin_conexion.png")
+    pag.click('#eq-tabs button[data-t="informe"]')
+    esperar(lambda: "sin enviar" in pag.inner_text("#informe"), 8)
+    chequeo("el informe, sin conexión, avisa que hay un registro propio sin enviar", "sin enviar" in pag.inner_text("#informe"), pag.inner_text("#informe"))
+    ctx.set_offline(False)
+    pag.evaluate("window.dispatchEvent(new Event('online'))")
+
+    def en_bandeja():
+        b = json.loads(urllib.request.urlopen(base + "/api/bandeja?filtro=todas").read())
+        return [i for i in b["items"] if i.get("equipo") == "P-102"]
+    chequeo("al volver la conexión llega ligado al equipo", esperar(lambda: en_bandeja(), 30) is not None)
+    it = (en_bandeja() or [{}])[0]
+    chequeo("el lugar del registro sale del QR", "P-102" in (it.get("lugar") or ""), it)
+    chequeo("el informe muestra la condición 'En revisión'", esperar(lambda: "En revisión" in pag.inner_text("#informe") and "Prioridad" in pag.inner_text("#informe"), 20) is not None, pag.inner_text("#informe"))
+    captura(pag, "09_informe.png")
+
+    print("Instructivo tipo holograma")
+    pag.click('#eq-tabs button[data-t="instructivo"]')
+    pag.wait_for_selector("#holo", state="visible", timeout=8000)
+    time.sleep(1.2)
+    MEDIR = """() => { const c = document.getElementById('holo'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let claros = 0, ambar = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] + d[i+1] + d[i+2] > 260) claros++; if (d[i] > 190 && d[i+1] > 130 && d[i+2] < 150 && d[i] > d[i+2] + 60) ambar++; }
+      return { claros, ambar, w: c.width, h: c.height }; }"""
+    m1 = pag.evaluate(MEDIR)
+    chequeo("el modelo 3D se dibuja", m1["claros"] > 3000, m1)
+    a1 = pag.evaluate("document.getElementById('holo').toDataURL().length")
+    time.sleep(0.6)
+    a2 = pag.evaluate("document.getElementById('holo').toDataURL().length")
+    chequeo("y se mueve (dos cuadros distintos)", a1 != a2, (a1, a2))
+    chequeo("arranca en 'Cómo funciona'", "impulsor" in pag.inner_text("#paso-detalle"), pag.inner_text("#paso-detalle"))
+    pag.screenshot(path=str(capturas / "10_instructivo.png")) if capturas else None
+    pag.locator(".paso", has_text="Guarda del acople").click()
+    time.sleep(1.5)
+    m2 = pag.evaluate(MEDIR)
+    chequeo("al elegir un paso cambia el texto", "colocada y firme" in pag.inner_text("#paso-detalle"), pag.inner_text("#paso-detalle"))
+    chequeo("y la parte se resalta en ámbar", m2["ambar"] > m1["ambar"] + 150, (m1, m2))
+    pag.screenshot(path=str(capturas / "11_instructivo_guarda.png")) if capturas else None
+    # tocar un punto numerado en el dibujo (el 5, motor)
+    p5 = pag.evaluate("(() => { const r = document.getElementById('holo').getBoundingClientRect(); return [r.left + holo.pp[4][0], r.top + holo.pp[4][1]]; })()")
+    pag.mouse.click(p5[0], p5[1])
+    chequeo("tocar un punto del dibujo abre su paso", esperar(lambda: "Ruido distinto" in pag.inner_text("#paso-detalle"), 5) is not None, pag.inner_text("#paso-detalle"))
+    pag.goto(base + "/e/TE-401")
+    pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)
+    pag.click('#eq-tabs button[data-t="instructivo"]')
+    esperar(lambda: pag.locator(".paso").count() >= 3, 5)
+    chequeo("un equipo sin modelo 3D muestra la lista de qué mirar y lo aclara", pag.is_hidden("#holo-caja") and "todavía no tiene modelo 3D" in pag.inner_text("#nota-inst"), pag.inner_text("#nota-inst"))
+
+    print("Hoja de QR")
+    rev.goto(base + "/equipos.html")
+    esperar(lambda: rev.locator(".etiqueta-qr svg").count() >= 5, 10)
+    chequeo("hay un QR por equipo", rev.locator(".etiqueta-qr svg").count() >= 5, rev.locator(".etiqueta-qr svg").count())
+    chequeo("avisa que 127.0.0.1 no sirve para un celular", rev.is_visible("#aviso-base"), rev.inner_text("#aviso-base"))
+    rev.fill("#base", "https://demo-obsex.trycloudflare.com/")
+    esperar(lambda: rev.is_hidden("#aviso-base"), 5)
+    chequeo("con una dirección https el aviso desaparece", rev.is_hidden("#aviso-base"))
+    url_esperada = rev.locator('.etiqueta-qr[data-codigo="P-101"]').get_attribute("data-url")
+    chequeo("la etiqueta apunta a la dirección indicada", url_esperada == "https://demo-obsex.trycloudflare.com/e/P-101", url_esperada)
+    try:
+        import zxingcpp
+        from PIL import Image
+        png = rev.locator('.etiqueta-qr[data-codigo="P-101"] svg').screenshot()
+        leidos = zxingcpp.read_barcodes(Image.open(io.BytesIO(png)))
+        chequeo("el QR, leído con un lector de verdad, dice esa dirección", bool(leidos) and leidos[0].text == url_esperada, [x.text for x in leidos])
+    except ImportError:
+        print("   (sin zxing-cpp: no se verificó la lectura del QR)")
+    captura(rev, "12_hoja_qr.png")
+
+    print("Revisor: equipo y resuelta")
+    rev.goto(base + "/revisor.html")
+    esperar(lambda: rev.locator(".item", has_text="P-102").count() >= 1, 15)
+    chequeo("la bandeja marca el equipo", rev.locator(".item", has_text="P-102").count() >= 1)
+    rev.locator(".item", has_text="P-102").first.click()
+    rev.wait_for_selector("#f-resumen", timeout=8000)
+    chequeo("el detalle muestra el equipo leído del QR", "Bomba centrífuga de reserva P-102" in rev.inner_text("#detalle"), rev.inner_text("#detalle")[:300])
+    rev.click(".rev-acciones .primario")
+    esperar(lambda: rev.locator(".rev-acciones button", has_text="Marcar resuelta").count() == 1, 8)
+    rev.locator(".rev-acciones button", has_text="Marcar resuelta").click()
+    def inf102():
+        return json.loads(urllib.request.urlopen(base + "/api/equipos/P-102/informe").read())
+    chequeo("al marcar resuelta, el informe del equipo lo refleja", esperar(lambda: inf102()["totales"]["resueltas"] == 1, 8) is not None, inf102()["totales"])
+    captura(rev, "13_revisor_equipo.png")
+
+    print("Errores de consola")
+    chequeo("sin errores de JavaScript", not errores, errores)
+    nav.close()
+
+print(f"\n{ok} chequeos bien, {fallos} con falla")
+sys.exit(1 if fallos else 0)

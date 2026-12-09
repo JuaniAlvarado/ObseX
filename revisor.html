@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/estilos.css">
+<title>ObseX, revisor</title>
+</head>
+<body class="revisor">
+<header class="rev-cab">
+  <div class="izq">
+    <h1>ObseX · Revisor</h1>
+    <span id="modo" class="chip neutro" hidden></span>
+    <span id="proc" class="chip neutro" hidden></span>
+  </div>
+  <div class="der">
+    <div class="tabs" id="tabs" role="tablist">
+      <button type="button" data-f="pendientes" class="act">Pendientes <span id="n-pend"></span></button>
+      <button type="button" data-f="aprobadas">Aprobadas <span id="n-apr"></span></button>
+      <button type="button" data-f="todas">Todas</button>
+    </div>
+    <input id="revisor-nombre" type="text" maxlength="60" placeholder="Tu nombre" style="width:150px" aria-label="Nombre del revisor">
+    <a id="exportar" class="enlace" href="/api/export.csv">Exportar CSV</a>
+    <a class="enlace" href="/equipos.html">Equipos y QR</a>
+    <a class="enlace" href="/">Pantalla del celular</a>
+  </div>
+</header>
+
+<div id="pin-caja" class="bloque" style="max-width:360px;margin:40px auto" hidden>
+  <h3>Acceso del revisor</h3>
+  <label class="etiqueta" for="pin">PIN</label>
+  <input id="pin" type="text" inputmode="numeric" autocomplete="off">
+  <button id="pin-ok" class="primario" type="button">Entrar</button>
+  <p id="pin-error" class="error" hidden>PIN incorrecto.</p>
+</div>
+
+<div class="rev-cuerpo" id="cuerpo">
+  <aside class="rev-lista" id="lista" aria-label="Bandeja"></aside>
+  <section class="rev-detalle" id="detalle" aria-live="polite">
+    <p class="vacio-det">Elegí una observación de la lista.</p>
+  </section>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/revisor.js"></script>
+</body>
+</html>

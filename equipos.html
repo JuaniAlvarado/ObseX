@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/estilos.css">
+<title>ObseX, equipos y QR</title>
+</head>
+<body class="revisor">
+<header class="rev-cab">
+  <div class="izq"><h1>ObseX · Equipos y QR</h1></div>
+  <div class="der">
+    <button id="imprimir" class="secundario" type="button">Imprimir hoja de QR</button>
+    <a class="enlace" href="/revisor.html">Revisor</a>
+    <a class="enlace" href="/">Pantalla del celular</a>
+  </div>
+</header>
+<main class="eq-pag">
+  <section class="bloque no-imprimir">
+    <h3>Dirección que llevan los QR</h3>
+    <input id="base" type="text" inputmode="url" autocomplete="off" aria-label="Dirección pública de la aplicación">
+    <p id="aviso-base" class="error" style="margin:8px 0 0" hidden></p>
+    <p class="suave" style="margin:8px 0 0;font-size:.85rem">Cada QR abre esta dirección seguida de <code>/e/CÓDIGO</code>. Si cambia la dirección (por ejemplo, al reiniciar el túnel), hay que volver a imprimir.</p>
+  </section>
+
+  <section id="hoja" class="hoja-qr" aria-label="Etiquetas con QR"></section>
+
+  <section class="bloque no-imprimir">
+    <h3>Agregar o corregir un equipo</h3>
+    <form id="form-eq" class="fila-form">
+      <div><label for="f-cod">Código</label><input id="f-cod" type="text" maxlength="24" placeholder="P-103" required></div>
+      <div><label for="f-nom">Nombre</label><input id="f-nom" type="text" maxlength="90" placeholder="Bomba centrífuga P-103" required></div>
+      <div><label for="f-tipo">Tipo</label>
+        <select id="f-tipo">
+          <option value="bomba_centrifuga">Bomba centrífuga</option>
+          <option value="compresor">Compresor</option>
+          <option value="tanque">Tanque</option>
+          <option value="tablero">Tablero</option>
+          <option value="otro">Otro</option>
+        </select></div>
+      <div><label for="f-ubi">Ubicación</label><input id="f-ubi" type="text" maxlength="90" placeholder="Sala de bombas"></div>
+      <button class="primario" type="submit">Guardar</button>
+    </form>
+    <p id="pin-fila" style="margin:10px 0 0" hidden><label class="etiqueta" for="f-pin" style="font-size:.82rem">PIN del revisor</label><input id="f-pin" type="text" inputmode="numeric" autocomplete="off" style="max-width:160px"></p>
+    <p id="form-msj" class="suave" style="margin:10px 0 0"></p>
+    <p class="suave" style="margin:10px 0 0;font-size:.85rem">Con el mismo código se corrige el equipo que ya existe. Los equipos de la lista son ficticios, para la demostración.</p>
+  </section>
+</main>
+<script src="/vendor/qrcode.js"></script>
+<script src="/equipos.js"></script>
+</body>
+</html>

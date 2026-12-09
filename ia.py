@@ -1,0 +1,271 @@
+"""Transcripción (ElevenLabs) y estructuración (Claude). Solo biblioteca estándar.
+
+Reglas:
+- Nada de esto se inventa: si falla una llamada, se dice y el registro pasa a "revisar a mano".
+- El modo simulado existe para probar sin claves y se marca en cada registro; no se hace pasar por real.
+"""
+import base64
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+from . import config
+from .validar import validar
+
+
+class ErrorIA(Exception):
+    pass
+
+
+def _prompt_y_esquema():
+    sistema = (config.RAIZ / "prompts" / "sistema_estructurar.md").read_text(encoding="utf-8")
+    esquema = json.loads((config.RAIZ / "prompts" / "esquema_respuesta.json").read_text(encoding="utf-8"))
+    return sistema, esquema
+
+
+# ---------------------------------------------------------------- transcripción
+
+def _multipart(campos, archivo):
+    """archivo = (campo, nombre, bytes, tipo_mime)."""
+    borde = uuid.uuid4().hex
+    partes = []
+    for k, v in campos.items():
+        partes.append(f'--{borde}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
+    campo, nombre, datos, tipo = archivo
+    partes.append(
+        (f'--{borde}\r\nContent-Disposition: form-data; name="{campo}"; filename="{nombre}"\r\n'
+         f"Content-Type: {tipo}\r\n\r\n").encode("utf-8") + datos + b"\r\n"
+    )
+    partes.append(f"--{borde}--\r\n".encode("utf-8"))
+    return b"".join(partes), f"multipart/form-data; boundary={borde}"
+
+
+def _stt_una_vez(datos, nombre, tipo, modelo):
+    url = config.clave("ELEVENLABS_STT_URL") or "https://api.elevenlabs.io/v1/speech-to-text"
+    campos = {
+        "model_id": modelo,
+        "language_code": config.idioma_stt(),
+        "tag_audio_events": "false",
+        "diarize": "false",
+        "timestamps_granularity": "none",
+    }
+    cuerpo, ctype = _multipart(campos, ("file", nombre, datos, tipo or "application/octet-stream"))
+    req = urllib.request.Request(
+        url, data=cuerpo, method="POST",
+        headers={"xi-api-key": config.clave("ELEVENLABS_API_KEY"), "Content-Type": ctype},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise ErrorIA(f"Transcripción: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
+    except urllib.error.URLError as e:
+        raise ErrorIA(f"Transcripción: no se pudo conectar ({e.reason})") from e
+
+
+def transcribir(datos, nombre, tipo):
+    """Audio -> texto. Con 422 prueba una vez con scribe_v2. Devuelve el texto (puede ser vacío)."""
+    modelo = config.modelo_stt()
+    try:
+        resp = _stt_una_vez(datos, nombre, tipo, modelo)
+    except ErrorIA as e:
+        if "HTTP 422" in str(e) and modelo != "scribe_v2":
+            resp = _stt_una_vez(datos, nombre, tipo, "scribe_v2")
+        else:
+            raise
+    return (resp.get("text") or "").strip()
+
+
+# ---------------------------------------------------------------- estructuración (Claude)
+
+def _llamar_claude(sistema, relato, esquema, imagen=None):
+    url = config.clave("ANTHROPIC_URL") or "https://api.anthropic.com/v1/messages"
+    contenido = []
+    if imagen:
+        contenido.append({"type": "image", "source": {"type": "base64", "media_type": imagen[0], "data": imagen[1]}})
+    contenido.append({"type": "text", "text": relato})
+    esq = {k: v for k, v in esquema.items() if k != "$schema"}
+    cuerpo = {
+        "model": config.modelo_anthropic(),
+        "max_tokens": 2500,
+        "system": sistema,
+        "messages": [{"role": "user", "content": contenido}],
+        "tools": [{
+            "name": "registrar_observaciones",
+            "description": "Registra las observaciones de campo ya estructuradas.",
+            "input_schema": esq,
+        }],
+        "tool_choice": {"type": "tool", "name": "registrar_observaciones"},
+    }
+    req = urllib.request.Request(
+        url, data=json.dumps(cuerpo).encode("utf-8"), method="POST",
+        headers={"x-api-key": config.clave("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01",
+                 "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            resp = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise ErrorIA(f"Modelo: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
+    except urllib.error.URLError as e:
+        raise ErrorIA(f"Modelo: no se pudo conectar ({e.reason})") from e
+    for bloque in resp.get("content", []):
+        if bloque.get("type") == "tool_use":
+            return bloque["input"]
+    raise ErrorIA("Modelo: la respuesta no trae el resultado de la herramienta")
+
+
+_PALABRAS = [
+    # (regex, tipo, potencial_dano)
+    (r"gas|olor|fuego|incendio|humo|chispa", "gas_o_incendio", "intoxicación, incendio o explosión"),
+    (r"el[eé]ctric|cable|tablero|pelado|energ[ií]a", "electrico", "descarga eléctrica"),
+    (r"izaje|gr[uú]a|carga suspendida|eslinga", "izaje", "caída de carga"),
+    (r"p[eé]rdida|derrame|fuga|aceite|goteo|mancha", "derrame_o_fuga", "contaminación o resbalón"),
+    (r"guarda|protecci[oó]n|acople|rotativ|motor|bomba|correa|cinta", "equipo_rotativo_o_maquinaria", "atrapamiento"),
+    (r"casco|guantes|anteojos|epp|arn[eé]s|sin protecci[oó]n personal", "epp", "lesión por falta de protección personal"),
+    (r"cartel|se[nñ]al|cinta de peligro|cartel[eé]r", "senalizacion", None),
+    (r"barro|camino|ruta|veh[ií]culo|camioneta|tr[aá]nsito", "transito_y_vial", "choque o vuelco"),
+    (r"qu[ií]mic|bid[oó]n|residuo|bolsas", "quimicos_y_residuos", None),
+    (r"orden|limpieza|desorden|obstruy", "orden_y_limpieza", None),
+]
+
+
+def texto_equipo(equipo):
+    """Cómo se escribe el equipo en el campo 'lugar'."""
+    partes = [equipo.get("codigo"), equipo.get("nombre"), equipo.get("ubicacion")]
+    return ", ".join(p for p in partes if p)
+
+
+def _limpio(v, largo=90):
+    return re.sub(r"[\[\]\r\n]+", " ", str(v or "")).strip()[:largo]
+
+
+def bloque_equipo(equipo):
+    """Encabezado que recibe el modelo cuando el registro viene de un QR de equipo."""
+    if not equipo:
+        return ""
+    return (f"[Equipo identificado por QR: código {_limpio(equipo.get('codigo'), 24)}; "
+            f"nombre: {_limpio(equipo.get('nombre'))}; ubicación: {_limpio(equipo.get('ubicacion')) or 'sin dato'}]\n\n")
+
+
+def estructurar_simulado(relato, equipo=None):
+    """Reglas simples por palabras clave. SOLO para probar la aplicación sin claves."""
+    t = relato.lower()
+    if not t.strip() or re.fullmatch(r"(?:\W*(?:todo bien|sin novedad|prueba|hola|nada para reportar))+\W*", t):
+        return {"transcripcion_limpia": relato.strip(), "observaciones": []}
+    tipo, dano = "otra", None
+    for rx, tp, dn in _PALABRAS:
+        if re.search(rx, t):
+            tipo, dano = tp, dn
+            break
+    urgente = bool(re.search(r"olor a gas|fuego|incendio|herido|lesionad|chispa|carga suspendida", t))
+    personas = bool(re.search(r"operador|gente|persona|t[eé]cnico|trabaj", t))
+    falta_control = bool(re.search(r"sin (la )?(guarda|protecci[oó]n|cartel)|no tiene|falta|pelado", t))
+    if urgente or (personas and falta_control):
+        prioridad = "alta"
+    elif tipo in ("senalizacion", "orden_y_limpieza"):
+        prioridad = "baja"
+    else:
+        prioridad = "media"
+    m = re.search(r"\b(?:en|junto a|cerca de|detr[aá]s de)\s+(?:el|la|los|las)\s+([\w\s]{3,40}?)(?:[,.]|$| y | que | hay )", t)
+    lugar = m.group(0).strip() if m else None
+    if equipo:
+        lugar = texto_equipo(equipo)
+    faltantes = [] if lugar else ["lugar"]
+    motivo = ("Hay personas cerca y falta un control. " if prioridad == "alta" else
+              "Puede causar un daño si no se corrige en el turno. " if prioridad == "media" else
+              "Es un tema de orden o señalización. ") + "(Regla simulada)"
+    if urgente:
+        motivo = "Avisar ya. " + motivo
+    resumen = ("Revisar: " + relato.strip().split(".")[0])[:90]
+    obs = {
+        "resumen": resumen,
+        "tipo_condicion": tipo,
+        "lugar": lugar,
+        "tarea_en_curso": None,
+        "descripcion": relato.strip()[:300],
+        "potencial_dano": dano,
+        "exposicion_personas": "si" if personas else "no_se",
+        "control_afectado": None,
+        "accion_inmediata": None,
+        "casi_accidente_o_evento": bool(re.search(r"casi|se cay[oó]|ocurri[oó]", t)),
+        "urgente_ahora": urgente,
+        "prioridad_sugerida": prioridad,
+        "motivo_prioridad": motivo,
+        "faltantes": faltantes,
+        "repregunta": None if lugar else "¿En qué lugar está?",
+        "inferido": ["exposicion_personas"] if personas else [],
+    }
+    return {"transcripcion_limpia": relato.strip(), "observaciones": [obs]}
+
+
+def _normalizar(salida, equipo=None):
+    """Reglas del prompt hechas cumplir en código:
+    - urgente => el motivo empieza con 'Avisar ya'.
+    - si el registro viene de un QR y el modelo dejó el lugar vacío, el lugar es el equipo del QR
+      (es un dato leído, no inventado) y deja de figurar como faltante."""
+    for o in salida.get("observaciones", []):
+        if o.get("urgente_ahora") and not str(o.get("motivo_prioridad", "")).lower().startswith("avisar ya"):
+            o["motivo_prioridad"] = "Avisar ya. " + str(o.get("motivo_prioridad", ""))
+        if equipo:
+            if not o.get("lugar"):
+                o["lugar"] = texto_equipo(equipo)
+            o["faltantes"] = [f for f in o.get("faltantes", []) if f not in ("lugar", "equipo")]
+            o["inferido"] = [f for f in o.get("inferido", []) if f != "lugar"]
+    return salida
+
+
+def estructurar(relato, foto=None, equipo=None):
+    """relato: texto. foto: (tipo_mime, bytes) o None. equipo: dict (codigo, nombre, ubicacion) o None.
+    Devuelve (salida|None, intentos, error|None, modo). Un reintento si falla el modelo o el esquema."""
+    sistema, esquema = _prompt_y_esquema()
+    modo = config.modo_estructura()
+    imagen = None
+    if foto and modo == "real":
+        tipo, datos = foto
+        if tipo in ("image/jpeg", "image/png", "image/webp", "image/gif") and len(datos) <= 4_500_000:
+            imagen = (tipo, base64.b64encode(datos).decode("ascii"))
+    base = bloque_equipo(equipo) + relato
+    mensaje = base
+    ultimo = ""
+    for intento in (1, 2):
+        try:
+            salida = _llamar_claude(sistema, mensaje, esquema, imagen) if modo == "real" else estructurar_simulado(relato, equipo)
+        except ErrorIA as e:
+            ultimo = str(e)
+            time.sleep(1.5 if intento == 1 else 0)
+            mensaje = base
+            continue
+        errs = validar(esquema, salida)
+        if not errs:
+            return _normalizar(salida, equipo), intento, None, modo
+        ultimo = "La salida no cumple el esquema: " + "; ".join(errs[:4])
+        mensaje = (base + "\n\n[Aviso del sistema] La salida anterior no cumplió el esquema ("
+                   + "; ".join(errs[:4]) + "). Devolvela corregida.")
+    return None, 2, ultimo, modo
+
+
+def observacion_manual(relato, motivo_error, equipo=None):
+    """Estructura vacía para que el revisor complete a mano cuando la IA no pudo."""
+    texto = (relato or "").strip()
+    return {
+        "resumen": ("Completar a mano: " + (texto or "sin texto"))[:90],
+        "tipo_condicion": "otra",
+        "lugar": texto_equipo(equipo) if equipo else None,
+        "tarea_en_curso": None,
+        "descripcion": texto[:500] or "Sin texto. Escuchar el audio.",
+        "potencial_dano": None,
+        "exposicion_personas": "no_se",
+        "control_afectado": None,
+        "accion_inmediata": None,
+        "casi_accidente_o_evento": False,
+        "urgente_ahora": False,
+        "prioridad_sugerida": "media",
+        "motivo_prioridad": "Sin sugerencia de la IA: " + (motivo_error or "no se pudo procesar")[:160],
+        "faltantes": ["todo"],
+        "repregunta": None,
+        "inferido": [],
+    }

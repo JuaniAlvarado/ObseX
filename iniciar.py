@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Arranca ObseX.   python iniciar.py [--puerto 8000] [--limpiar]
+
+--limpiar borra lo guardado en datos/ (registros, audios y fotos) antes de arrancar.
+"""
+import argparse
+import shutil
+import socket
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ))
+from app import config  # noqa: E402
+
+
+def ip_local():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return "127.0.0.1"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--puerto", type=int, default=8000)
+    ap.add_argument("--limpiar", action="store_true", help="borra lo guardado antes de arrancar")
+    a = ap.parse_args()
+    if a.limpiar:
+        d = config.datos_dir()
+        shutil.rmtree(d, ignore_errors=True)
+        print("Se borró", d)
+    try:
+        import uvicorn
+    except ImportError:
+        sys.exit("Falta instalar: pip install -r requirements.txt")
+    e, t = config.modo_estructura(), config.modo_transcripcion()
+    print("\n  ObseX")
+    print("  IA que ordena el relato :", f"REAL ({config.modelo_anthropic()})" if e == "real" else "SIMULADA (falta ANTHROPIC_API_KEY o MODO=simulado)")
+    print("  Voz a texto             :", f"REAL ({config.modelo_stt()})" if t == "real" else "SIN CLAVE (falta ELEVENLABS_API_KEY): solo anda escribiendo el relato")
+    print("  PIN del revisor         :", "sí" if config.clave("PIN_REVISOR") else "no (panel abierto)")
+    print(f"\n  En esta computadora : http://localhost:{a.puerto}   (revisor: /revisor.html · equipos y QR: /equipos.html)")
+    print(f"  En la misma red     : http://{ip_local()}:{a.puerto}   (el celular necesita https para grabar: ver LEEME)\n")
+    uvicorn.run("app.main:app", host="0.0.0.0", port=a.puerto, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

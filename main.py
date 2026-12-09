@@ -1,0 +1,557 @@
+"""ObseX: registro de condiciones observadas en campo (HSE).
+
+Una sola aplicación: sirve la página del celular, la del revisor, la de equipos y la API, con SQLite.
+Arranque:  python iniciar.py      (o: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000)
+"""
+import csv
+import hmac
+import io
+import json
+import re
+import sqlite3
+import time
+
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from . import config, db, ia
+from .validar import validar
+
+VERSION = "2.0"
+ESTATICOS = config.RAIZ / "static"
+ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
+EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
+TIPOS_EQUIPO = ("bomba_centrifuga", "compresor", "tanque", "tablero", "otro")
+MAX_AUDIO = 25 * 1024 * 1024
+MAX_FOTO = 8 * 1024 * 1024
+RANGO = {"alta": 0, "media": 1, "baja": 2}
+EXT_AUDIO = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3",
+             "audio/wav": "wav", "audio/x-m4a": "m4a", "audio/aac": "aac", "video/webm": "webm", "video/mp4": "m4a"}
+
+app = FastAPI(title="ObseX", version=VERSION)
+db.iniciar()
+
+
+@app.middleware("http")
+async def sin_cache(request: Request, call_next):
+    resp = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+# ------------------------------------------------------------------ utilidades
+
+def exigir_pin(request: Request):
+    pin = config.clave("PIN_REVISOR")
+    if not pin:
+        return
+    dado = request.headers.get("x-pin") or request.query_params.get("pin") or ""
+    if not hmac.compare_digest(dado, pin):
+        raise HTTPException(401, "PIN incorrecto")
+
+
+def _tipo_base(tipo):
+    return (tipo or "").split(";")[0].strip().lower()
+
+
+def _guardar_archivo(carpeta, nombre, datos):
+    (config.datos_dir() / carpeta / nombre).write_bytes(datos)
+    return nombre
+
+
+def _fila(c, rid):
+    return c.execute("SELECT * FROM registros WHERE id=?", (rid,)).fetchone()
+
+
+def _obs_de(c, rid):
+    return c.execute("SELECT * FROM observaciones WHERE registro_id=? ORDER BY idx", (rid,)).fetchall()
+
+
+def _equipo(c, codigo):
+    """Devuelve el equipo como dict, o None si el código no está cargado."""
+    if not codigo:
+        return None
+    f = c.execute("SELECT * FROM equipos WHERE codigo=?", (codigo,)).fetchone()
+    return {"codigo": f["codigo"], "nombre": f["nombre"], "tipo": f["tipo"], "ubicacion": f["ubicacion"]} if f else None
+
+
+def _codigo_equipo(texto):
+    cod = (texto or "").strip().upper()
+    return cod if EQ_OK.match(cod) else None
+
+
+def _insertar_obs(c, rid, idx, obs, origen):
+    c.execute("INSERT INTO observaciones (registro_id, idx, datos_ia, datos_final, estado, origen) VALUES (?,?,?,?,?,?)",
+              (rid, idx, db.jd(obs), db.jd(obs), "pendiente", origen))
+
+
+# ------------------------------------------------------------------ procesamiento
+
+def _relato_de(row):
+    """Texto del relato: lo tipeado y/o lo transcripto del audio."""
+    partes = []
+    if row["texto_tipeado"]:
+        partes.append(row["texto_tipeado"].strip())
+    if row["transcripcion"]:
+        partes.append(row["transcripcion"].strip())
+    return "\n".join(p for p in partes if p)
+
+
+def _cargar_foto(row):
+    if not row["foto"]:
+        return None
+    ruta = config.datos_dir() / "fotos" / row["foto"]
+    if not ruta.exists():
+        return None
+    return (row["foto_tipo"] or "image/jpeg", ruta.read_bytes())
+
+
+def _transcribir_archivo(carpeta, nombre, tipo):
+    """Devuelve (texto, modo_stt, error)."""
+    if config.modo_transcripcion() != "real":
+        return "", "simulado", ("Sin clave de transcripción (ELEVENLABS_API_KEY): no se puede pasar el audio a texto. "
+                                "Escribí el relato o cargá la clave.")
+    ruta = config.datos_dir() / carpeta / nombre
+    try:
+        texto = ia.transcribir(ruta.read_bytes(), nombre, tipo)
+    except ia.ErrorIA as e:
+        return "", "real", str(e)
+    if not texto:
+        return "", "real", "La transcripción vino vacía (no se escuchó nada)."
+    return texto, "real", None
+
+
+def procesar(rid):
+    """Corre en segundo plano: transcribe, estructura y deja las observaciones listas para revisar."""
+    t0 = time.time()
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        if not row:
+            return
+        c.execute("UPDATE registros SET estado='procesando' WHERE id=?", (rid,))
+        equipo = _equipo(c, row["equipo"])
+    error_stt, modo_stt = None, "sin_audio"
+    transcripcion = row["transcripcion"] or ""
+    if row["audio"] and not transcripcion:
+        transcripcion, modo_stt, error_stt = _transcribir_archivo("audios", row["audio"], row["audio_tipo"])
+    with db.conexion() as c:
+        c.execute("UPDATE registros SET transcripcion=?, modo_stt=? WHERE id=?", (transcripcion, modo_stt, rid))
+        row = _fila(c, rid)
+    relato = _relato_de(row)
+    if not relato:
+        _dejar_a_mano(rid, "", error_stt or "No hay texto para procesar.", t0, "simulado", equipo=equipo)
+        return
+    salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
+    if salida is None:
+        _dejar_a_mano(rid, relato, error, t0, modo, intentos, equipo)
+        return
+    with db.conexion() as c:
+        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
+        for i, o in enumerate(salida["observaciones"]):
+            _insertar_obs(c, rid, i, o, "ia")
+        c.execute("UPDATE registros SET estado='listo', modo=?, error=?, intentos_ia=?, ms_total=?, "
+                  "transcripcion_limpia=? WHERE id=?",
+                  (modo, error_stt, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+
+
+def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
+    obs = ia.observacion_manual(relato, error, equipo)
+    with db.conexion() as c:
+        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
+        _insertar_obs(c, rid, 0, obs, "manual")
+        c.execute("UPDATE registros SET estado='a_mano', modo=?, error=?, intentos_ia=?, ms_total=? WHERE id=?",
+                  (modo, error, intentos, int((time.time() - t0) * 1000), rid))
+
+
+def reprocesar_con_respuesta(rid):
+    """Incorpora la respuesta de la persona a la repregunta y vuelve a estructurar."""
+    t0 = time.time()
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        obs = _obs_de(c, rid)
+        equipo = _equipo(c, row["equipo"])
+    respuesta = (row["respuesta_texto"] or "").strip()
+    error_resp = None
+    if row["respuesta_audio"]:
+        texto, _, err = _transcribir_archivo("audios", row["respuesta_audio"], row["respuesta_tipo"])
+        if texto:
+            respuesta = (respuesta + "\n" + texto).strip()
+        error_resp = err
+    with db.conexion() as c:
+        c.execute("UPDATE registros SET respuesta_transcripcion=? WHERE id=?", (respuesta, rid))
+    preguntas = []
+    for o in obs:
+        p = json.loads(o["datos_ia"]).get("repregunta")
+        if p and p not in preguntas:
+            preguntas.append(p)
+    if not respuesta:
+        with db.conexion() as c:
+            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=?",
+                      (error_resp or "La respuesta vino vacía.", rid))
+        return
+    relato = (_relato_de(row) + "\n\nPregunta que se le hizo a la persona: " + " ".join(preguntas)
+              + "\nRespuesta de la persona: " + respuesta)
+    salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
+    with db.conexion() as c:
+        if salida is None:
+            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=?",
+                      ("No se pudo incorporar la respuesta (el revisor la ve aparte): " + (error or ""), rid))
+            return
+        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
+        for i, o in enumerate(salida["observaciones"]):
+            _insertar_obs(c, rid, i, o, "ia")
+        c.execute("UPDATE registros SET estado='listo', modo=?, error=NULL, intentos_ia=intentos_ia+?, "
+                  "ms_total=COALESCE(ms_total,0)+?, transcripcion_limpia=? WHERE id=?",
+                  (modo, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+
+
+# ------------------------------------------------------------------ API pública (celular)
+
+@app.get("/api/estado")
+def estado():
+    with db.conexion() as c:
+        def n(sql, *a):
+            return c.execute(sql, a).fetchone()[0]
+        out = {
+            "ok": True, "version": VERSION,
+            "modo_estructura": config.modo_estructura(),
+            "modo_transcripcion": config.modo_transcripcion(),
+            "modelo": config.modelo_anthropic() if config.modo_estructura() == "real" else None,
+            "stt_modelo": config.modelo_stt() if config.modo_transcripcion() == "real" else None,
+            "requiere_pin": bool(config.clave("PIN_REVISOR")),
+            "url_publica": config.url_publica() or None,
+            "procesando": n("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')"),
+            "pendientes": n("SELECT COUNT(*) FROM observaciones WHERE estado='pendiente'"),
+            "aprobadas": n("SELECT COUNT(*) FROM observaciones WHERE estado IN ('aprobada','corregida')"),
+            "registros": n("SELECT COUNT(*) FROM registros"),
+            "equipos": n("SELECT COUNT(*) FROM equipos"),
+        }
+    return out
+
+
+@app.post("/api/registros")
+async def crear_registro(bg: BackgroundTasks, id: str = Form(...), creado: str = Form(""),
+                         reportante: str = Form(""), texto: str = Form(""), equipo: str = Form(""),
+                         audio: UploadFile | None = File(None), foto: UploadFile | None = File(None)):
+    if not ID_OK.match(id):
+        raise HTTPException(400, "id inválido")
+    audio_datos = await audio.read() if audio is not None else b""
+    foto_datos = await foto.read() if foto is not None else b""
+    texto = (texto or "").strip()[:4000]
+    if not audio_datos and not texto:
+        raise HTTPException(400, "Falta el audio o el texto")
+    if len(audio_datos) > MAX_AUDIO or len(foto_datos) > MAX_FOTO:
+        raise HTTPException(413, "Archivo demasiado grande")
+    with db.conexion() as c:
+        existente = _fila(c, id)
+    if existente:
+        return {"id": id, "estado": existente["estado"], "duplicado": True}
+    a_nombre = a_tipo = f_nombre = f_tipo = None
+    if audio_datos:
+        a_tipo = _tipo_base(audio.content_type)
+        a_nombre = f"{id}.{EXT_AUDIO.get(a_tipo, 'webm')}"
+        _guardar_archivo("audios", a_nombre, audio_datos)
+    if foto_datos:
+        f_tipo = _tipo_base(foto.content_type) or "image/jpeg"
+        f_nombre = f"{id}.jpg" if f_tipo == "image/jpeg" else f"{id}.{f_tipo.split('/')[-1]}"
+        _guardar_archivo("fotos", f_nombre, foto_datos)
+    try:
+        with db.conexion() as c:
+            c.execute("INSERT INTO registros (id, creado_cliente, recibido, reportante, texto_tipeado, audio, audio_tipo, "
+                      "foto, foto_tipo, estado, equipo) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                      (id, creado[:40], db.ahora(), reportante.strip()[:60], texto or None,
+                       a_nombre, a_tipo, f_nombre, f_tipo, "recibido", _codigo_equipo(equipo)))
+    except sqlite3.IntegrityError:
+        return {"id": id, "estado": "recibido", "duplicado": True}
+    bg.add_task(procesar, id)
+    return JSONResponse({"id": id, "estado": "recibido", "duplicado": False}, status_code=201)
+
+
+def _vista_registro(c, row):
+    items, preguntas = [], []
+    revisado = False
+    for o in _obs_de(c, row["id"]):
+        ia_d = json.loads(o["datos_ia"])
+        fin = json.loads(o["datos_final"])
+        if o["estado"] != "pendiente":
+            revisado = True
+        if ia_d.get("repregunta") and ia_d["repregunta"] not in preguntas:
+            preguntas.append(ia_d["repregunta"])
+        items.append({
+            "idx": o["idx"], "resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"],
+            "urgente": bool(fin["urgente_ahora"]), "motivo": fin["motivo_prioridad"],
+            "faltantes": fin["faltantes"], "lugar": fin["lugar"], "estado_revision": o["estado"],
+            "origen": o["origen"], "resuelta": bool(o["resuelta_en"]),
+        })
+    return {
+        "id": row["id"], "estado": row["estado"], "modo": row["modo"], "error": row["error"], "equipo": row["equipo"],
+        "transcripcion": row["transcripcion"], "transcripcion_limpia": row["transcripcion_limpia"],
+        "observaciones": items, "preguntas": preguntas, "respondido": bool(row["respondido"]),
+        "puede_responder": row["estado"] == "listo" and not row["respondido"] and not revisado and bool(preguntas),
+    }
+
+
+@app.get("/api/registros/{rid}")
+def ver_registro(rid: str):
+    if not ID_OK.match(rid):
+        raise HTTPException(400, "id inválido")
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        if not row:
+            raise HTTPException(404, "No existe")
+        return _vista_registro(c, row)
+
+
+@app.post("/api/registros/{rid}/respuesta")
+async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), texto: str = Form(""),
+                    audio: UploadFile | None = File(None)):
+    if not ID_OK.match(rid):
+        raise HTTPException(400, "id inválido")
+    audio_datos = await audio.read() if audio is not None else b""
+    texto = (texto or "").strip()[:2000]
+    if not audio_datos and not texto:
+        raise HTTPException(400, "Falta el audio o el texto")
+    if len(audio_datos) > MAX_AUDIO:
+        raise HTTPException(413, "Archivo demasiado grande")
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        if not row:
+            raise HTTPException(404, "No existe el registro")
+        if row["respondido"]:
+            return {"id": rid, "duplicado": True}
+        vista = _vista_registro(c, row)
+        if not vista["puede_responder"]:
+            raise HTTPException(409, "Este registro ya no admite respuesta")
+    nombre = tipo = None
+    if audio_datos:
+        tipo = _tipo_base(audio.content_type)
+        nombre = f"{rid}-respuesta.{EXT_AUDIO.get(tipo, 'webm')}"
+        _guardar_archivo("audios", nombre, audio_datos)
+    with db.conexion() as c:
+        c.execute("UPDATE registros SET respondido=1, estado='procesando', respuesta_texto=?, respuesta_audio=?, "
+                  "respuesta_tipo=? WHERE id=?", (texto or None, nombre, tipo, rid))
+    bg.add_task(reprocesar_con_respuesta, rid)
+    return JSONResponse({"id": rid, "duplicado": False}, status_code=201)
+
+
+# ------------------------------------------------------------------ equipos y QR
+
+@app.get("/api/equipos")
+def listar_equipos():
+    with db.conexion() as c:
+        filas = c.execute("SELECT * FROM equipos ORDER BY codigo").fetchall()
+    return {"equipos": [{"codigo": f["codigo"], "nombre": f["nombre"], "tipo": f["tipo"], "ubicacion": f["ubicacion"]} for f in filas]}
+
+
+@app.post("/api/equipos")
+async def guardar_equipo(request: Request):
+    """Alta o corrección de un equipo (con PIN si está configurado)."""
+    exigir_pin(request)
+    cuerpo = await request.json()
+    codigo = _codigo_equipo(cuerpo.get("codigo"))
+    nombre = str(cuerpo.get("nombre") or "").strip()[:90]
+    tipo = cuerpo.get("tipo") if cuerpo.get("tipo") in TIPOS_EQUIPO else "otro"
+    ubicacion = str(cuerpo.get("ubicacion") or "").strip()[:90]
+    if not codigo:
+        raise HTTPException(400, "Código inválido: letras, números, guion o guion bajo, hasta 24 caracteres")
+    if not nombre:
+        raise HTTPException(400, "Falta el nombre")
+    with db.conexion() as c:
+        c.execute("INSERT INTO equipos (codigo, nombre, tipo, ubicacion, creado) VALUES (?,?,?,?,?) "
+                  "ON CONFLICT(codigo) DO UPDATE SET nombre=excluded.nombre, tipo=excluded.tipo, ubicacion=excluded.ubicacion",
+                  (codigo, nombre, tipo, ubicacion, db.ahora()))
+    return {"ok": True, "codigo": codigo}
+
+
+@app.get("/api/equipos/{codigo}/informe")
+def informe_equipo(codigo: str):
+    """Lo que ve quien escanea el QR: las condiciones registradas en ese equipo. Sin nombres de personas."""
+    codigo = (codigo or "").strip().upper()
+    with db.conexion() as c:
+        eq = _equipo(c, codigo)
+        filas = c.execute("SELECT r.recibido, o.* FROM observaciones o JOIN registros r ON r.id=o.registro_id "
+                          "WHERE r.equipo=? ORDER BY r.recibido DESC, o.idx", (codigo,)).fetchall()
+    if not eq and not filas:
+        raise HTTPException(404, "Equipo no encontrado")
+    items = []
+    tot = {"total": 0, "en_revision": 0, "abiertas": 0, "resueltas": 0, "urgentes_abiertas": 0}
+    for f in filas:
+        if f["estado"] == "descartada":
+            continue
+        fin = json.loads(f["datos_final"])
+        est = "resuelta" if f["resuelta_en"] else ("en_revision" if f["estado"] == "pendiente" else "revisada")
+        tot["total"] += 1
+        tot["en_revision"] += est == "en_revision"
+        tot["resueltas"] += est == "resuelta"
+        tot["abiertas"] += est != "resuelta"
+        tot["urgentes_abiertas"] += bool(fin["urgente_ahora"]) and est != "resuelta"
+        items.append({"resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"], "urgente": bool(fin["urgente_ahora"]),
+                      "estado": est, "recibido": f["recibido"], "resuelta_en": f["resuelta_en"]})
+    return {"equipo": eq or {"codigo": codigo, "nombre": None, "tipo": None, "ubicacion": None}, "registrado": bool(eq),
+            "items": items, "totales": tot}
+
+
+# ------------------------------------------------------------------ API del revisor
+
+def _item_bandeja(f):
+    fin = json.loads(f["o_final"])
+    return {
+        "registro_id": f["id"], "idx": f["o_idx"], "resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"],
+        "urgente": bool(fin["urgente_ahora"]), "lugar": fin["lugar"], "tipo": fin["tipo_condicion"],
+        "estado": f["o_estado"], "origen": f["o_origen"], "recibido": f["recibido"], "modo": f["modo"],
+        "reportante": f["reportante"], "tiene_foto": bool(f["foto"]), "tiene_audio": bool(f["audio"]),
+        "faltantes": fin["faltantes"], "respondido": bool(f["respondido"]), "equipo": f["equipo"],
+        "equipo_nombre": f["e_nombre"], "resuelta": bool(f["o_resuelta"]),
+    }
+
+
+@app.get("/api/bandeja")
+def bandeja(request: Request, filtro: str = "pendientes"):
+    exigir_pin(request)
+    with db.conexion() as c:
+        filas = c.execute(
+            "SELECT r.*, o.idx AS o_idx, o.datos_final AS o_final, o.estado AS o_estado, o.origen AS o_origen, "
+            "o.resuelta_en AS o_resuelta, e.nombre AS e_nombre FROM observaciones o "
+            "JOIN registros r ON r.id=o.registro_id LEFT JOIN equipos e ON e.codigo=r.equipo").fetchall()
+        procesando = c.execute("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')").fetchone()[0]
+    items = []
+    for f in filas:
+        it = _item_bandeja(f)
+        if filtro == "pendientes" and it["estado"] != "pendiente":
+            continue
+        if filtro == "aprobadas" and it["estado"] not in ("aprobada", "corregida"):
+            continue
+        items.append(it)
+    items.sort(key=lambda x: (not x["urgente"], RANGO.get(x["prioridad"], 1), x["recibido"]))
+    return {"items": items, "procesando": procesando}
+
+
+@app.get("/api/observaciones/{rid}/{idx}")
+def detalle(request: Request, rid: str, idx: int):
+    exigir_pin(request)
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        o = c.execute("SELECT * FROM observaciones WHERE registro_id=? AND idx=?", (rid, idx)).fetchone()
+        if not row or not o:
+            raise HTTPException(404, "No existe")
+        total = c.execute("SELECT COUNT(*) FROM observaciones WHERE registro_id=?", (rid,)).fetchone()[0]
+        eq = _equipo(c, row["equipo"])
+    return {
+        "registro_id": rid, "idx": idx, "estado": o["estado"], "origen": o["origen"], "revisado_en": o["revisado_en"],
+        "revisor": o["revisor"], "resuelta_en": o["resuelta_en"],
+        "datos_ia": json.loads(o["datos_ia"]), "datos_final": json.loads(o["datos_final"]),
+        "recibido": row["recibido"], "creado_cliente": row["creado_cliente"], "reportante": row["reportante"],
+        "texto_tipeado": row["texto_tipeado"], "transcripcion": row["transcripcion"],
+        "transcripcion_limpia": row["transcripcion_limpia"], "respuesta": row["respuesta_transcripcion"] or row["respuesta_texto"],
+        "modo": row["modo"], "modo_stt": row["modo_stt"], "error": row["error"], "intentos_ia": row["intentos_ia"],
+        "ms_total": row["ms_total"], "tiene_audio": bool(row["audio"]), "tiene_foto": bool(row["foto"]),
+        "observaciones_en_registro": total,
+        "equipo": (dict(eq, registrado=True) if eq else
+                   ({"codigo": row["equipo"], "nombre": None, "ubicacion": None, "registrado": False} if row["equipo"] else None)),
+    }
+
+
+@app.put("/api/observaciones/{rid}/{idx}")
+async def revisar(request: Request, rid: str, idx: int):
+    exigir_pin(request)
+    cuerpo = await request.json()
+    accion = cuerpo.get("accion")
+    if accion not in ("aprobar", "descartar", "resolver", "reabrir"):
+        raise HTTPException(400, "accion inválida")
+    _, esquema = ia._prompt_y_esquema()
+    esq_obs = esquema["properties"]["observaciones"]["items"]
+    with db.conexion() as c:
+        o = c.execute("SELECT * FROM observaciones WHERE registro_id=? AND idx=?", (rid, idx)).fetchone()
+        if not o:
+            raise HTTPException(404, "No existe")
+        if accion in ("resolver", "reabrir"):
+            if o["estado"] not in ("aprobada", "corregida"):
+                raise HTTPException(409, "Primero hay que aprobarla")
+            c.execute("UPDATE observaciones SET resuelta_en=? WHERE registro_id=? AND idx=?",
+                      (db.ahora() if accion == "resolver" else None, rid, idx))
+            return {"ok": True, "estado": o["estado"], "resuelta": accion == "resolver"}
+        final = json.loads(o["datos_final"])
+        if accion == "aprobar":
+            if "datos" in cuerpo:
+                errs = validar(esq_obs, cuerpo["datos"])
+                if errs:
+                    raise HTTPException(422, "; ".join(errs[:5]))
+                final = cuerpo["datos"]
+            estado = "aprobada" if final == json.loads(o["datos_ia"]) else "corregida"
+        else:
+            estado = "descartada"
+        c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=?",
+                  (db.jd(final), estado, db.ahora(), (cuerpo.get("revisor") or "")[:60], rid, idx))
+    return {"ok": True, "estado": estado}
+
+
+@app.get("/api/registros/{rid}/audio")
+def ver_audio(request: Request, rid: str):
+    exigir_pin(request)
+    with db.conexion() as c:
+        row = _fila(c, rid)
+    if not row or not row["audio"]:
+        raise HTTPException(404, "Sin audio")
+    return FileResponse(config.datos_dir() / "audios" / row["audio"], media_type=row["audio_tipo"] or "audio/webm")
+
+
+@app.get("/api/registros/{rid}/foto")
+def ver_foto(request: Request, rid: str):
+    exigir_pin(request)
+    with db.conexion() as c:
+        row = _fila(c, rid)
+    if not row or not row["foto"]:
+        raise HTTPException(404, "Sin foto")
+    return FileResponse(config.datos_dir() / "fotos" / row["foto"], media_type=row["foto_tipo"] or "image/jpeg")
+
+
+COLUMNAS = ["registro_id", "n", "recibido", "reportante", "equipo_codigo", "equipo_nombre", "estado_revision",
+            "corregida_por_revisor", "resuelta_en", "resumen", "tipo_condicion", "lugar", "tarea_en_curso", "descripcion",
+            "potencial_dano", "exposicion_personas", "control_afectado", "accion_inmediata", "casi_accidente_o_evento",
+            "urgente_ahora", "prioridad_final", "prioridad_sugerida_ia", "motivo_prioridad", "faltantes", "inferido",
+            "modo_ia", "revisado_en"]
+
+
+@app.get("/api/export.csv")
+def exportar(request: Request, filtro: str = "aprobadas"):
+    exigir_pin(request)
+    with db.conexion() as c:
+        filas = c.execute("SELECT r.recibido, r.reportante, r.modo, r.equipo, e.nombre AS e_nombre, o.* FROM observaciones o "
+                          "JOIN registros r ON r.id=o.registro_id LEFT JOIN equipos e ON e.codigo=r.equipo "
+                          "ORDER BY r.recibido, o.idx").fetchall()
+    sal = io.StringIO()
+    w = csv.writer(sal, delimiter=";", quoting=csv.QUOTE_MINIMAL)
+    w.writerow(COLUMNAS)
+    for f in filas:
+        if filtro == "aprobadas" and f["estado"] not in ("aprobada", "corregida"):
+            continue
+        fin, orig = json.loads(f["datos_final"]), json.loads(f["datos_ia"])
+        w.writerow([f["registro_id"], f["idx"] + 1, f["recibido"], f["reportante"], f["equipo"] or "", f["e_nombre"] or "",
+                    f["estado"], "sí" if f["estado"] == "corregida" else "no", f["resuelta_en"] or "", fin["resumen"],
+                    fin["tipo_condicion"], fin["lugar"] or "", fin["tarea_en_curso"] or "", fin["descripcion"],
+                    fin["potencial_dano"] or "", fin["exposicion_personas"], fin["control_afectado"] or "",
+                    fin["accion_inmediata"] or "", "sí" if fin["casi_accidente_o_evento"] else "no",
+                    "sí" if fin["urgente_ahora"] else "no", fin["prioridad_sugerida"], orig["prioridad_sugerida"],
+                    fin["motivo_prioridad"], ", ".join(fin["faltantes"]), ", ".join(fin["inferido"]), f["modo"],
+                    f["revisado_en"] or ""])
+    cuerpo = "﻿" + sal.getvalue()
+    return Response(cuerpo, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="observaciones.csv"'})
+
+
+# ------------------------------------------------------------------ páginas
+
+@app.get("/revisor")
+def revisor_redir():
+    return RedirectResponse("/revisor.html")
+
+
+@app.get("/e/{codigo}")
+def pagina_equipo(codigo: str):
+    """Destino de los QR: la misma pantalla del celular, que lee el código de la dirección."""
+    return FileResponse(ESTATICOS / "index.html", media_type="text/html")
+
+
+app.mount("/", StaticFiles(directory=str(ESTATICOS), html=True), name="static")
