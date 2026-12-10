@@ -1,0 +1,29 @@
+{
+  "id": "tr-0001",
+  "sitio": "principal",
+  "turno_saliente": "Turno A",
+  "turno_entrante": "Turno B",
+  "desde": "2026-12-10T06:00:00-03:00",
+  "hasta": "2026-12-10T18:00:00-03:00",
+  "estado": "confirmado",
+  "creado_por": "supervisor@obsex.demo",
+  "creado_en": "2026-12-10T17:40:00-03:00",
+  "items": [
+    {
+      "observacion_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+      "accion_id": "acc-0001",
+      "orden": 1,
+      "resumen": "Revisar pérdida de aceite en el sello de la bomba P-101",
+      "prioridad": "alta",
+      "peligro_inmediato": false,
+      "modo": "real",
+      "nota": "Repuesto pedido."
+    }
+  ],
+  "borrador_ia": null,
+  "texto_final": "Queda abierta la acción de la P-101; repuesto pedido.",
+  "confirmado_por": "supervisor@obsex.demo",
+  "confirmado_en": "2026-12-10T17:55:00-03:00",
+  "recibido_por": null,
+  "recibido_en": null
+}

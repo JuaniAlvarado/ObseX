@@ -1,0 +1,196 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/cola.v2.item",
+  "title": "Ítem de la cola del celular, IndexedDB v2 (ADR 0012)",
+  "description": "El Blob del adjunto va en 'datos' y no se describe acá. Estados técnicos; los nombres en pantalla los propone producto-docs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "uuid",
+    "tipo",
+    "estado",
+    "creado",
+    "metadatos_confirmados",
+    "adjuntos",
+    "intentos",
+    "version_app"
+  ],
+  "properties": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "UUID v4 creado en el celular al guardar. Nunca cambia."
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "registro",
+        "aclaracion"
+      ]
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "guardado",
+        "enviando_metadatos",
+        "subiendo_adjunto",
+        "esperando_reintento",
+        "requiere_atencion",
+        "entregado"
+      ]
+    },
+    "creado": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "registro_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Solo en una aclaración: el uuid de su registro."
+    },
+    "pregunta_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "opcion": {
+      "type": [
+        "string",
+        "boolean",
+        "integer",
+        "null"
+      ]
+    },
+    "reportante": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 60
+    },
+    "texto": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 4000
+    },
+    "equipo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "chips": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "maxItems": 3
+    },
+    "hora_declarada": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "huella": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "SHA-256 del JSON canónico de los metadatos; vacía si no hay crypto.subtle."
+    },
+    "metadatos_confirmados": {
+      "type": "boolean"
+    },
+    "adjuntos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "mime",
+          "bytes",
+          "sha256",
+          "recibidos",
+          "completo"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "audio",
+              "foto"
+            ]
+          },
+          "mime": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "recibidos": {
+            "type": "integer",
+            "description": "Bytes que el servidor confirmó."
+          },
+          "completo": {
+            "type": "boolean"
+          },
+          "datos": {
+            "description": "El Blob en IndexedDB. Se borra solo cuando el servidor confirmó el sha256."
+          }
+        }
+      },
+      "maxItems": 2
+    },
+    "intentos": {
+      "type": "integer"
+    },
+    "proximo_intento": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "ultimo_status": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "ultimo_error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300
+    },
+    "reenvios_404": {
+      "type": "integer"
+    },
+    "version_app": {
+      "type": "string",
+      "maxLength": 20
+    }
+  }
+}

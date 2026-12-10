@@ -1,0 +1,221 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/capa.accion.v1",
+  "title": "Acción CAPA acotada: nace de una observación (ADR 0013, H11)",
+  "description": "Plazos de ejemplo rotulados (decisión confirmada 7). Reglas entre campos: comprobar.py, coherencia_capa.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "observacion_id",
+    "sitio",
+    "descripcion",
+    "responsable",
+    "nivel",
+    "plazo",
+    "vence_en",
+    "estado",
+    "creada_por",
+    "creada_en",
+    "cierre_propuesto_por",
+    "cierre_propuesto_en",
+    "cierre_nota",
+    "verificada_por",
+    "verificada_en",
+    "motivo",
+    "evidencias",
+    "modificado_en"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "observacion_id": {
+      "type": "string",
+      "maxLength": 140,
+      "description": "{registro_id}:{idx} de una observación aprobada o corregida."
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "descripcion": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "responsable": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "nivel": {
+      "type": "string",
+      "enum": [
+        "critico",
+        "alto",
+        "medio",
+        "bajo"
+      ],
+      "description": "Lo elige una persona."
+    },
+    "plazo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "horas",
+        "rotulo"
+      ],
+      "properties": {
+        "horas": {
+          "type": "integer"
+        },
+        "rotulo": {
+          "type": "string",
+          "enum": [
+            "ejemplo",
+            "cliente"
+          ]
+        }
+      }
+    },
+    "vence_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "abierta",
+        "en_curso",
+        "cierre_propuesto",
+        "verificada",
+        "rechazada",
+        "anulada"
+      ]
+    },
+    "creada_por": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "creada_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "cierre_propuesto_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "cierre_propuesto_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "cierre_nota": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "verificada_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "verificada_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "motivo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500,
+      "description": "De rechazo o anulación."
+    },
+    "evidencias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "momento",
+          "origen",
+          "tipo",
+          "bytes",
+          "sha256",
+          "subida_por",
+          "subida_en",
+          "nota"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "momento": {
+            "type": "string",
+            "enum": [
+              "antes",
+              "despues"
+            ]
+          },
+          "origen": {
+            "type": "string",
+            "enum": [
+              "subida",
+              "foto_del_registro"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "jpg",
+              "png",
+              "webp"
+            ]
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "subida_por": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "subida_en": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "maxItems": 20
+    },
+    "modificado_en": {
+      "type": "string",
+      "maxLength": 40
+    }
+  }
+}

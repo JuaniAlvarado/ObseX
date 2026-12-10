@@ -32,6 +32,10 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0009](0009-estructura-de-app-por-modulos.md) | Estructura de `app/` por módulos: rutas, servicios y datos (con el mapa de `app/main.py` y el plan de H4) | Propuesta |
 | [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Propuesta |
 | [0011](0011-herramientas-de-entrega-y-de-integracion.md) | Herramientas de entrega y de integración: de construcción (instalador, SBOM) y de ejecución (servicio, contenedor, criptografía, IA local, SFTP, TWA) | Propuesta |
+| [0012](0012-sincronizacion-sin-senal-e-idempotencia.md) | Sincronización sin señal e idempotencia: ids del cliente, metadatos y adjuntos separados, máquina de estados de la cola | Propuesta |
+| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, sincronización, CAPA, traspaso y recurrencia, con sus migraciones | Propuesta |
+| [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Propuesta |
+| [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -39,6 +43,8 @@ el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisione
 0009 y 0010 preparan el hito H4 de `docs/propuestas/enterprise/roadmap.md`.
 0011 reúne las herramientas que la investigación de Vaca Muerta (`docs/investigacion/`) marca como excepción o como
 herramienta nueva; se decide herramienta por herramienta.
+0012 a 0015 son la Ola 1 del plan enterprise: fijan contratos y modelo de datos antes de que la Ola 2 toque código. Sus
+JSON Schema y ejemplos están en `docs/contratos/` y se comprueban con `python docs/contratos/comprobar.py`.
 
 ## Plantilla
 
