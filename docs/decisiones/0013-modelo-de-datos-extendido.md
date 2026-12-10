@@ -70,7 +70,7 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0007 | `auditoria` | H7 | arquitectura (acá), revisa seguridad-datos | `auditoria` y sus tres triggers | 0002 |
 | 0008 | `trabajos_ia` | H9 | **backend-ia** | `trabajos_ia`, `registros.stt_keyterms` (roadmap, H9) | 0001 |
 | 0009 | `capa` | H11 | arquitectura (acá) | `plazos_riesgo`, `acciones`, `evidencias`; trigger de cierre | 0002, 0004 |
-| 0010 | `avisos` | H12 | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `turnos`, `reglas_aviso`, `avisos`: el escalamiento que solo avisa (antes `escalamientos`) | 0002, 0004, 0009 |
+| 0010 | `avisos` | H12 | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `turnos`, `reglas_aviso`, `avisos` y `sitios.desfase_min`: el escalamiento que solo avisa (antes `escalamientos`) | 0002, 0004, 0009 |
 | 0011 | `traspasos` | H13 | arquitectura (acá) | `traspasos`, `traspaso_items` | 0009 |
 | 0012 | `activos_y_recurrencia` | H14 | arquitectura (acá) | columnas del maestro en `equipos`; `parametros`, `recurrencias` | 0009 |
 | 0013 | `integracion_salida` | H21 | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `destinos`, `eventos` (el outbox, antes `envios`), `entregas`, `entrega_intentos`, `vinculos_externos`, `observaciones.modificado_en` | 0002, 0004, 0007, 0010 |

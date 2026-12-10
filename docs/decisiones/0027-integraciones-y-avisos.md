@@ -16,6 +16,11 @@
   cuenta una vez), 0025 (capacidades de campo), 0026 (reporte confidencial), 0028 (seguridad-datos: firma, SSRF, secretos y
   matriz); contratos `docs/contratos/webhook_evento.schema.json`, `destino.schema.json`, `regla_aviso.schema.json` y
   `entrega.schema.json`.
+- **Revisión de backend-ia (10/12/2026):** acepta el SQL de la 0010 y la 0013 con diez cambios, que esta versión aplica: el
+  aviso congela `salida` y `turno_id`; la regla 1 no depende de las claves foráneas (están apagadas en `app/`); `tomada_por` y
+  toma de a una fila; una entrega se puede bloquear después de tener intentos; no se borra lo que está en vuelo y la purga es
+  la retención del ADR 0028; desfase fijo por sitio en lugar de zona horaria; dos hilos; las mismas columnas de cola en
+  `trabajos_ia` (0008); todo `/api/avisos*` en un módulo.
 
 ## Contexto
 
@@ -84,7 +89,7 @@ Aprobadas por el dueño y transmitidas por el director. Este ADR las registra y 
 | Opción | Qué es | En contra |
 |---|---|---|
 | A. Un hilo por productor | IA (H9), webhooks y avisos, cada uno con su manera de reintentar | Tres maneras de retomar después de un corte, tres pruebas |
-| **B. Colas en tabla con la misma forma y un solo hilo (recomendada)** | Cada productor escribe filas en su tabla; un hilo las toma, manda y anota | Hay que acordar las columnas con H9 |
+| **B. Colas en tabla con la misma forma, un motor y un hilo por cola (recomendada)** | Cada productor escribe filas en su tabla; el hilo de su cola las toma de a una, manda y anota | Hay que acordar las columnas con H9 (acordadas, sección 5) |
 | C. Una biblioteca de colas | Celery, RQ o similar | Regla 8 |
 
 **Números de migración**
@@ -102,7 +107,7 @@ B en las tres.
 
 | N.º | Nombre | Hito | Crea | Depende de |
 |---|---|---|---|---|
-| 0010 | `avisos` (antes `escalamientos`) | H12 | `turnos`, `reglas_aviso`, `avisos` | 0002, 0004, 0009 |
+| 0010 | `avisos` (antes `escalamientos`) | H12 | `turnos`, `reglas_aviso`, `avisos`, `sitios.desfase_min` | 0002, 0004, 0009 |
 | 0013 | `integracion_salida` | H21 | `destinos`, `eventos` (el outbox), `entregas`, `entrega_intentos`, `vinculos_externos`, `observaciones.modificado_en` | 0002, 0004, 0007, 0010 |
 | 0014 | `claves_integracion` | H21 | sin cambios: la escribe seguridad-datos (ADR 0028) | 0004 |
 | 0026 | `importacion_equipos` | H14 (maestro ampliado) | `importaciones`, `importacion_filas` | 0002, 0004, 0007, 0012 |
@@ -122,6 +127,8 @@ y trigger.
 
 ```sql
 -- subir avisos
+ALTER TABLE sitios ADD COLUMN desfase_min INTEGER NOT NULL DEFAULT -180
+  CHECK (desfase_min BETWEEN -720 AND 840);
 CREATE TABLE turnos (
   id TEXT PRIMARY KEY CHECK (length(id) <= 64),
   sitio TEXT NOT NULL DEFAULT 'principal' REFERENCES sitios (id),
@@ -195,7 +202,8 @@ CREATE TRIGGER avisos_solo_visto BEFORE UPDATE ON avisos
 WHEN NEW.id IS NOT OLD.id OR NEW.regla_id IS NOT OLD.regla_id OR NEW.sitio IS NOT OLD.sitio
   OR NEW.objeto_tipo IS NOT OLD.objeto_tipo OR NEW.objeto_id IS NOT OLD.objeto_id OR NEW.desde IS NOT OLD.desde
   OR NEW.escalon IS NOT OLD.escalon OR NEW.destinatario IS NOT OLD.destinatario OR NEW.modo IS NOT OLD.modo
-  OR NEW.creado IS NOT OLD.creado OR OLD.visto_por IS NOT NULL
+  OR NEW.creado IS NOT OLD.creado OR NEW.salida IS NOT OLD.salida OR NEW.turno_id IS NOT OLD.turno_id
+  OR OLD.visto_por IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'un aviso no cambia: solo se marca visto, una vez');
 END;
@@ -212,11 +220,19 @@ DROP TRIGGER avisos_solo_visto;
 DROP TABLE avisos;
 DROP TABLE reglas_aviso;
 DROP TABLE turnos;
+ALTER TABLE sitios DROP COLUMN desfase_min;
 ```
 
 Las reglas y los turnos de ejemplo se cargan para el sitio `principal`; al crear otro sitio, el servicio copia esos valores
 con el rótulo "ejemplo". `fuente` solo admite `datos_final` y `disparo` no tiene un valor para lo pendiente: las decisiones 1 y
 2 quedan en la base, no solo en el código. El SQL no toca `acciones` ni `observaciones` (solo avisa).
+
+- **La salida de un aviso no cambia.** El servicio la decide al insertarlo, en la misma transacción de la pasada (`agrupado`
+  incluido), y el trigger la congela junto con `turno_id`: es la huella de lo que salió.
+- **Hora de los turnos.** `turnos.desde` y `hasta` son horas locales del sitio, y la base guarda UTC. Cada sitio lleva un
+  desfase fijo en minutos (`sitios.desfase_min`; −180 de ejemplo, UTC−3 sin horario de verano), que fija el Administrador con
+  `config.cambiada`. No se usa `zoneinfo`: en Windows necesita el paquete `tzdata`, que la regla 8 no permite. Si vuelve el
+  horario de verano, se cambia el valor.
 
 #### 0013 `integracion_salida`
 
@@ -295,6 +311,7 @@ CREATE TABLE entregas (
   intentos INTEGER NOT NULL DEFAULT 0 CHECK (intentos BETWEEN 0 AND 30),
   proximo_intento TEXT,
   tomada_hasta TEXT,
+  tomada_por TEXT CHECK (tomada_por IS NULL OR length(tomada_por) <= 64),
   ultimo_status INTEGER CHECK (ultimo_status IS NULL OR ultimo_status BETWEEN 100 AND 599),
   ultimo_error TEXT CHECK (ultimo_error IS NULL OR length(ultimo_error) <= 200),
   creada TEXT NOT NULL,
@@ -306,7 +323,8 @@ CREATE TABLE entregas (
   CHECK ((estado = 'entregada') = (entregada_en IS NOT NULL)),
   CHECK (estado <> 'entregada' OR ultimo_status BETWEEN 200 AND 299),
   CHECK (estado <> 'pendiente' OR proximo_intento IS NOT NULL),
-  CHECK (estado <> 'bloqueada_simulado' OR intentos = 0)
+  CHECK ((tomada_por IS NULL) = (tomada_hasta IS NULL)),
+  CHECK (estado = 'pendiente' OR tomada_por IS NULL)
 );
 CREATE INDEX entregas_por_salir ON entregas (estado, proximo_intento);
 CREATE TABLE entrega_intentos (
@@ -326,10 +344,23 @@ END;
 CREATE TRIGGER entregas_simulado_bloqueado BEFORE INSERT ON entregas
 WHEN NEW.estado <> 'bloqueada_simulado'
   AND coalesce((SELECT modo FROM eventos WHERE id = NEW.evento_id),
-               (SELECT modo FROM avisos WHERE id = NEW.aviso_id)) = 'simulado'
-  AND (SELECT acepta_simulado FROM destinos WHERE id = NEW.destino_id) = 0
+               (SELECT modo FROM avisos WHERE id = NEW.aviso_id), 'simulado') = 'simulado'
+  AND coalesce((SELECT acepta_simulado FROM destinos WHERE id = NEW.destino_id), 0) = 0
 BEGIN
   SELECT RAISE(ABORT, 'lo simulado no sale a un destino que no lo acepta (regla 1)');
+END;
+CREATE TRIGGER entregas_con_origen_y_destino BEFORE INSERT ON entregas
+WHEN NOT EXISTS (SELECT 1 FROM destinos WHERE id = NEW.destino_id)
+  OR (NEW.evento_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM eventos WHERE id = NEW.evento_id))
+  OR (NEW.aviso_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM avisos WHERE id = NEW.aviso_id))
+BEGIN
+  SELECT RAISE(ABORT, 'una entrega es de un evento o aviso y de un destino que existen');
+END;
+CREATE TRIGGER entregas_identidad_fija BEFORE UPDATE ON entregas
+WHEN NEW.id IS NOT OLD.id OR NEW.evento_id IS NOT OLD.evento_id OR NEW.aviso_id IS NOT OLD.aviso_id
+  OR NEW.destino_id IS NOT OLD.destino_id OR NEW.creada IS NOT OLD.creada
+BEGIN
+  SELECT RAISE(ABORT, 'una entrega no cambia de evento, aviso ni destino');
 END;
 CREATE TRIGGER entregas_bloqueo_fijo BEFORE UPDATE OF estado ON entregas
 WHEN OLD.estado = 'bloqueada_simulado' AND NEW.estado <> OLD.estado
@@ -340,10 +371,30 @@ CREATE TRIGGER entrega_intentos_solo_agrega BEFORE UPDATE ON entrega_intentos
 BEGIN
   SELECT RAISE(ABORT, 'el registro de entregas solo agrega');
 END;
+CREATE TRIGGER eventos_borrar_sin_pendientes BEFORE DELETE ON eventos
+WHEN EXISTS (SELECT 1 FROM entregas WHERE evento_id = OLD.id AND estado = 'pendiente')
+BEGIN
+  SELECT RAISE(ABORT, 'un evento con entregas pendientes no se borra');
+END;
+CREATE TRIGGER entregas_borrar_cerrada BEFORE DELETE ON entregas
+WHEN OLD.estado = 'pendiente'
+BEGIN
+  SELECT RAISE(ABORT, 'una entrega pendiente no se borra');
+END;
+CREATE TRIGGER entrega_intentos_borrar_cerrada BEFORE DELETE ON entrega_intentos
+WHEN EXISTS (SELECT 1 FROM entregas WHERE id = OLD.entrega_id AND estado = 'pendiente')
+BEGIN
+  SELECT RAISE(ABORT, 'los intentos de una entrega pendiente no se borran');
+END;
 ```
 
 ```sql
 -- bajar integracion_salida
+DROP TRIGGER entrega_intentos_borrar_cerrada;
+DROP TRIGGER entregas_borrar_cerrada;
+DROP TRIGGER eventos_borrar_sin_pendientes;
+DROP TRIGGER entregas_identidad_fija;
+DROP TRIGGER entregas_con_origen_y_destino;
 DROP TRIGGER entrega_intentos_solo_agrega;
 DROP TRIGGER entregas_bloqueo_fijo;
 DROP TRIGGER entregas_simulado_bloqueado;
@@ -360,6 +411,10 @@ ALTER TABLE observaciones DROP COLUMN modificado_en;
 `observaciones.modificado_en` y `vinculos_externos` (el número de orden de trabajo que devuelve el CMMS, guardado por la API de
 H21 con la clave de esa integración) son los de H21; la tabla `envios` del roadmap es ahora `eventos` (uno por cambio) más
 `entregas` (uno por destino). Las claves de la API de lectura siguen en la 0014, de seguridad-datos.
+
+Las claves foráneas están apagadas en `app/` (`PRAGMA foreign_keys` no se enciende), así que la regla 1 no se apoya en
+`REFERENCES`: un evento o un aviso que no existe cuenta como simulado, un destino que no existe cuenta como "no acepta", y
+una entrega cuyo evento, aviso o destino no existe se rechaza. Una entrega no cambia de destino después de creada.
 
 #### 0026 `importacion_equipos`
 
@@ -454,11 +509,13 @@ Tres disparos fijos. Cada regla es de un sitio y guarda nivel, escalones, silenc
   aviso se guarda igual con `salida = 'sin_destino'` y la bandeja de los escalones 1 y 2 dice "llegó al tercer nivel".
 - **Solo avisa:** el motor escribe en `avisos` (y en `entregas`, si hay un destino); no cambia el estado de la ficha ni de la
   acción, no reasigna y no crea acciones. Marcar visto un aviso no frena el escalamiento: lo frena la acción o la resolución.
-- **Cuándo corre:** `servicios/avisos.revisar(ahora)` al arrancar, cada 5 minutos en el hilo del despachador (sección 5) y al
-  abrir la bandeja. Es idempotente: el índice único `(regla, objeto, desde, destinatario)` hace que dos pasadas creen un solo
-  aviso por escalón y ciclo. Si la condición se corta (alguien creó la acción) y vuelve (la anularon), empieza otro ciclo.
+- **Cuándo corre:** `servicios/avisos.revisar(ahora)` al arrancar, cada 5 minutos en el hilo de salida del despachador
+  (sección 5) y al abrir la bandeja. Es idempotente: el índice único `(regla, objeto, desde, destinatario)` hace que dos
+  pasadas creen un solo aviso por escalón y ciclo. Si la condición se corta (alguien creó la acción) y vuelve (la anularon),
+  empieza otro ciclo.
 - **Sitio y turno:** los avisos de los escalones 1 y 2 los ve quien tiene ese rol en ese sitio (o alcance `todos`). El turno
-  arma el resumen y cuenta el tope. Turnos de ejemplo: 06-14, 14-22 y 22-06, rotulados "ejemplo" hasta tener los de la operadora.
+  arma el resumen y cuenta el tope, en la hora local del sitio (`sitios.desfase_min`, sección 1). Turnos de ejemplo: 06-14,
+  14-22 y 22-06, rotulados "ejemplo" hasta tener los de la operadora.
 
 **Para no saturar.** Estas reglas limitan solo lo que sale de la aplicación; la bandeja muestra siempre todo.
 
@@ -490,18 +547,33 @@ Tres disparos fijos. Cada regla es de un sitio y guarda nivel, escalones, silenc
   `texto: null` aunque el destino tenga `incluye_texto`.
 - **Simulado:** cada evento y cada aviso lleva `modo`. Hacia un destino sin `acepta_simulado`, la entrega nace
   `bloqueada_simulado` y no sale (regla 1; trigger de la 0013). El despachador vuelve a mirar `acepta_simulado` antes de cada
-  intento.
+  intento: si el destino dejó de aceptarlo, la entrega pasa a `bloqueada_simulado` aunque ya haya tenido intentos.
 - `eventos.cuerpo` guarda el cuerpo sin `texto` y no se cambia (trigger). Se crea una entrega por cada destino suscripto y
   encendido en ese momento; encender un destino después no manda lo anterior (eso se lee con `modificado_desde` en la API v1).
+  El evento se borra cuando ya no le queda ninguna entrega pendiente: el cuerpo vive en la tabla de salida solo mientras está
+  pendiente (ADR 0028, sección 5). La base no deja borrarlo antes.
+- **Una revisión, un evento.** `servicios/revision.revisar` ya corre dentro de un `with conexion() as c`: el evento entra en la
+  misma transacción que el cambio. Para que dos aprobaciones simultáneas de la misma ficha no den dos eventos, con H21 la
+  revisión pasa a `transaccion()` (`BEGIN IMMEDIATE`), que serializa también la lectura previa.
 
-### 5. Despachador: colas en tabla y un hilo
+### 5. Despachador: colas en tabla, un motor y dos hilos
 
-- **Una forma de cola:** `estado`, `intentos`, `proximo_intento` y `tomada_hasta`. La tiene `entregas` (0013) y se pide para
-  `trabajos_ia` (0008, H9, backend-ia), así la IA y la salida comparten el mismo código de toma, reintento y retoma.
-- **Un hilo:** `servicios/despachador.py`, arrancado en el `lifespan` (hoy `_ciclo`, H4 paso 8). Cada 5 segundos, o cuando un
-  servicio lo despierta con un `threading.Event`, toma por cada cola hasta 20 filas con `proximo_intento` cumplido y sin toma
-  vigente (`UPDATE … SET tomada_hasta = ahora + 60 s WHERE id = ? AND (tomada_hasta IS NULL OR tomada_hasta < ?)`), manda fuera
-  de la transacción y anota el resultado en otra transacción corta. Cada 5 minutos corre `avisos.revisar()`.
+- **Una forma de cola:** `estado`, `intentos`, `proximo_intento`, `tomada_hasta` y `tomada_por`, con los mismos nombres en
+  `entregas` (0013) y en `trabajos_ia` (0008, H9; backend-ia la escribe al empezar H9). El código común (`bd/cola.py`, con la
+  tabla sacada de una lista fija, nunca del pedido) toca solo `estado = 'pendiente'`, `proximo_intento`, la toma e `intentos`.
+  Los estados finales y el calendario son de cada tabla: la IA termina en `hecho` o `a_mano` y no usa el calendario de Standard
+  Webhooks, porque cada intento se paga (ADR 0024).
+- **Un motor y dos hilos** (`servicios/despachador.py`, sin `fastapi`; `docs/propuestas/plataforma/despachador.md`): uno de
+  salida (webhooks, Teams y correo; corre `avisos.revisar()` cada 5 minutos) y uno de IA con 2 trabajadores (configurable). Así
+  una llamada a la IA, que espera hasta 90 s (configurable hasta 600), no frena los envíos, y un destino lento no demora el
+  ordenado de un registro. Arrancan en el `lifespan` (`_ciclo` de `app/main.py`): `despachador.arrancar()` antes del `yield` y
+  `despachador.parar()` después; cada hilo se apaga con su propio `threading.Event` y duerme con `evento.wait(5)`.
+- **De a una fila:** cada trabajador toma una fila con `proximo_intento` cumplido y sin toma vigente (`UPDATE … SET
+  tomada_hasta = ?, tomada_por = ? WHERE id = ? AND estado = 'pendiente' AND (tomada_hasta IS NULL OR tomada_hasta < ?)`, con
+  un `tomada_por` al azar por cada toma), la manda fuera de toda transacción y anota el resultado con
+  `WHERE id = ? AND tomada_por = ?`, soltando la toma. Si la toma venció y la tomó otra instancia, la anotación no toca ninguna
+  fila (`rowcount` 0) y no se cuenta dos veces. La hora de la toma no sirve de marca: `ahora()` tiene resolución de segundos.
+  Plazo de la toma: 120 s en la salida (un intento espera 15 s); 15 minutos con renovación en la IA.
 - **Al menos una vez:** si la instancia se corta a mitad de un envío, la toma vence y otra vuelta lo manda de nuevo con el mismo
   `webhook-id`; el receptor deduplica por ese id, como pide Standard Webhooks. El orden entre eventos no se garantiza: el
   receptor ordena por `timestamp`.
@@ -522,11 +594,15 @@ Tres disparos fijos. Cada regla es de un sitio y guarda nivel, escalones, silenc
 - **Registro de entregas (decisión 5):** `entrega_intentos` guarda, por intento, el número, la hora, el status, la duración, un
   error corto (hasta 200 caracteres, nunca el cuerpo de la respuesta) y el `sha256` del cuerpo exacto que salió. No guarda el
   cuerpo, la URL ni las cabeceras (la URL de Teams es un secreto). Solo agrega (trigger). Contrato `entrega.schema.json`.
+- **Qué se borra y cuándo:** nada que esté en vuelo. La base no deja borrar una entrega pendiente, sus intentos ni el evento
+  que todavía tiene una entrega pendiente (triggers). Lo demás lo purga la retención del ADR 0028 (el registro de entregas, a
+  los 90 días); el evento, apenas no le queda nada pendiente (sección 4). No hay otro borrado.
 - **Teams y correo** (decisión 9): una tarjeta adaptativa de hasta 28 KB a la URL del flujo, que vive en `.env`
   (`destinos.ref_url`); el correo con `smtplib`, en texto plano, con la configuración SMTP en `.env` (la de H12). Los dos sin el
   relato, con el rótulo "simulado" si corresponde, y apagados por defecto en el piloto. Slack no: el webhook genérico lo cubre.
-- **Un destino lento** puede demorar a los demás (15 segundos por intento). Por vuelta se toman hasta 5 entregas por destino, y
-  un destino con tres tiempos agotados seguidos se saltea hasta la vuelta siguiente.
+- **Un destino lento** puede demorar a los demás en el hilo de salida (15 segundos por intento). Después de un tiempo agotado
+  o un error de red de un destino, sus demás entregas pasan a la vuelta siguiente: sin eso, 100 entregas de 15 s tapan la salida
+  25 minutos (`docs/propuestas/plataforma/despachador.md`).
 
 ### 6. Destinos (contrato `destino.schema.json`)
 
@@ -591,22 +667,26 @@ rechazos son `Rechazo`).
 
 | Ruta o pieza | Quién | `rutas/` | `servicios/` | `bd/` | Desde |
 |---|---|---|---|---|---|
-| Emitir un evento al revisar (aprobar, corregir, descartar, resolver) | revisor | `revision.py` (la de hoy) | `revision.py` llama a `eventos.registrar(c, …)` (nuevo) | `integracion.py` (nuevo) | H4 paso 6 (hecho) y H21 |
+| Emitir un evento al revisar (aprobar, corregir, descartar, resolver) | revisor | `revision.py` (la de hoy) | `revision.py` llama a `eventos.registrar(c, …)` (nuevo) | `integracion.py` (nuevo) | H21 |
 | Emitir un evento al crear o verificar una acción | revisor | `acciones.py` (H11) | `acciones.py` llama a `eventos.registrar` | `integracion.py` | H11 y H21 |
-| `GET /api/avisos` (contador y lista del rol y sitio) y `POST /api/avisos/{id}/visto` | `analista_hse`, `supervisor_turno` | `revision.py` | `avisos.py` (nuevo) y auditoría | `avisos.py` (nuevo) | H4 paso 8, H6, H7 y H12 |
-| `GET` y `PUT /api/avisos/reglas`, `GET` y `PUT /api/avisos/turnos` | `analista_hse` del sitio | `avisos.py` (nuevo) | `avisos.py` y auditoría | `avisos.py` | H4 paso 9, H6, H7 y H12 |
-| `GET`, `POST` y `PUT /api/integracion/destinos`; pedir y aprobar `incluye_texto` | Administrador, desde la propia computadora; aprueba otra persona | `integracion.py` (nuevo) | `destinos.py` (nuevo) y auditoría | `integracion.py` | H4 paso 9, H6, H7 y H21 |
-| `GET /api/integracion/entregas` (registro, metadatos) | Administrador; `analista_hse` de su sitio | `integracion.py` | `entregas.py` (nuevo) | `integracion.py` | H4 paso 9 y H21 |
-| `POST /api/integracion/entregas/{id}/reintentar` | Administrador, desde la propia computadora | `integracion.py` | `entregas.py` y auditoría | `integracion.py` | H4 paso 9 y H21 |
-| `POST /api/equipos/importaciones`, `GET /api/equipos/importaciones/{id}`, `POST …/{id}/aplicar` y `POST …/{id}/descartar` | `analista_hse` del sitio; Administrador | `equipos.py` | `importacion.py` (nuevo), `equipos.py` y auditoría | `importaciones.py` (nuevo), `equipos.py` | H4 paso 7, H6, H7 y H14 |
-| `GET /equipos/planchas` (HTML para imprimir) | revisor con sesión | `paginas.py` | `equipos.py` | `equipos.py` | H4 paso 7 y H14 |
-| Despachador y motor de avisos | el servidor | — (arranca en el `lifespan` de `main.py`) | `despachador.py`, `entregas.py`, `canales.py` (firma, Teams, correo; nuevos) y `avisos.py` | `integracion.py`, `avisos.py` | H4 paso 8, H12 y H21 |
+| `GET /api/avisos` (contador y lista del rol y sitio) y `POST /api/avisos/{id}/visto` | `analista_hse`, `supervisor_turno` | `avisos.py` (nuevo) | `avisos.py` (nuevo) y auditoría | `avisos.py` (nuevo) | H6, H7 y H12 |
+| `GET` y `PUT /api/avisos/reglas`, `GET` y `PUT /api/avisos/turnos` | `analista_hse` del sitio | `avisos.py` | `avisos.py` y auditoría | `avisos.py` | H6, H7 y H12 |
+| `GET`, `POST` y `PUT /api/integracion/destinos`; pedir y aprobar `incluye_texto` | Administrador, desde la propia computadora; aprueba otra persona | `integracion.py` (nuevo) | `destinos.py` (nuevo) y auditoría | `integracion.py` | H6, H7 y H21 |
+| `GET /api/integracion/entregas` (registro, metadatos) | Administrador; `analista_hse` de su sitio | `integracion.py` | `entregas.py` (nuevo) | `integracion.py` | H21 |
+| `POST /api/integracion/entregas/{id}/reintentar` | Administrador, desde la propia computadora | `integracion.py` | `entregas.py` y auditoría | `integracion.py` | H21 |
+| `POST /api/equipos/importaciones`, `GET /api/equipos/importaciones/{id}`, `POST …/{id}/aplicar` y `POST …/{id}/descartar` | `analista_hse` del sitio; Administrador | `equipos.py` | `importacion.py` (nuevo), `equipos.py` y auditoría | `importaciones.py` (nuevo), `equipos.py` | H6, H7 y H14 |
+| `GET /equipos/planchas` (HTML para imprimir) | revisor con sesión | `paginas.py` | `equipos.py` | `equipos.py` | H14 |
+| Despachador y motor de avisos | el servidor | — (`despachador.arrancar()` y `parar()` en el `lifespan` de `main.py`) | `despachador.py` (dos hilos), `entregas.py`, `canales.py` (firma, Teams, correo; nuevos) y `avisos.py` | `cola.py` (nuevo), `integracion.py`, `avisos.py` y `trabajos_ia.py` (H9) | H12 y H21; H9 para el hilo de IA |
+
+Todo `/api/avisos*` va en `rutas/avisos.py`: un prefijo por módulo, para que el orden en que se incluyen los routers no
+decida qué ruta atiende un pedido. El paso 8 de H4 ya está fusionado (`app/main.py` en 75 líneas; `tests/prueba_rutas.py`
+exige menos de 80): deja `app/rutas/` y el `lifespan`, pero ninguna de estas piezas, que entran con su hito.
 
 La pantalla de destinos va en la aplicación de PC (`static/pc.*`, de plataforma-entrega) o en una página propia que solo abre
 desde la propia computadora; lo deciden diseno-ux y plataforma-entrega. Los módulos nuevos (`servicios/avisos.py`,
 `eventos.py`, `destinos.py`, `entregas.py`, `canales.py`, `despachador.py` e `importacion.py`, con `bd/avisos.py`,
-`bd/integracion.py` y `bd/importaciones.py`) entran a la tabla de dueños en el paso 9 de H4, de backend-ia. `tests/prueba_rutas.py`
-suma cada ruta nueva a su lista fija en el mismo pull request que la crea.
+`bd/cola.py`, `bd/integracion.py` y `bd/importaciones.py`) entran a la tabla de dueños en el paso 9 de H4, de backend-ia.
+`tests/prueba_rutas.py` suma cada ruta nueva a su lista fija en el mismo pull request que la crea.
 
 ### 10. Revisión contra las reglas
 
@@ -625,27 +705,30 @@ suma cada ruta nueva a su lista fija en el mismo pull request que la crea.
 ## Consecuencias
 
 - **A favor:** nada sale de la aplicación sin que una persona haya revisado; las decisiones 1, 2, 5 y 10 quedan en `CHECK` y
-  triggers que `comprobar.py` prueba; un solo despachador para la IA, los webhooks y los avisos; el CMMS recibe lo mínimo y pide
-  el resto con su clave.
-- **En contra:** la 0010 y la 0013 cambian de autor (backend-ia no las había escrito); un hilo para todo hace que un destino lento
-  demore a otros (lo acotan los límites por destino de la sección 5); "al menos una vez" pide que el receptor deduplique.
+  triggers que `comprobar.py` prueba; un solo motor y una forma de cola para la IA, los webhooks y los avisos; el CMMS recibe
+  lo mínimo y pide el resto con su clave.
+- **En contra:** la 0010 y la 0013 cambian de autor (backend-ia lo aceptó en su revisión); un destino lento demora a los otros
+  en el hilo de salida (lo acota pasar sus entregas a la vuelta siguiente, sección 5); "al menos una vez" pide que el receptor
+  deduplique.
 - **Sin push al celular** (decisión 4): los avisos se ven en la bandeja, en Teams o en el correo, no en una notificación del
   teléfono.
-- **Queda pendiente:** el aviso previo a la revisión (ADR futuro); el XLSX, después del CSV; cuánto tiempo se guardan `eventos` y
-  `entrega_intentos` (ADR 0028, con el criterio de retención de la auditoría).
+- **Queda pendiente:** el aviso previo a la revisión (ADR futuro); el XLSX, después del CSV.
 
 ## Qué necesita de otros
 
 - **seguridad-datos (ADR 0028):** firma y rotación; protección contra SSRF y la lista de CIDR; los nombres de las variables de
   `.env`; la matriz con las cuatro acciones y quién aprueba `incluye_texto`; los eventos de auditoría; la retención de `eventos` y
   `entrega_intentos`; los límites de archivos; la 0014.
-- **backend-ia:** confirmar que el SQL de la 0010 y la 0013 pasa a este ADR; los servicios de la sección 9; las columnas de cola
-  en `trabajos_ia` (0008) para compartir el despachador; emitir los eventos desde `servicios/revision.py` y `acciones.py`.
+- **backend-ia** (aceptó el SQL de la 0010 y la 0013 en su revisión del 10/12/2026): los servicios de la sección 9 y
+  `bd/cola.py`; la 0008 con las mismas columnas de cola (`estado`, `intentos`, `proximo_intento`, `tomada_hasta` y
+  `tomada_por`) cuando empiece H9; emitir los eventos desde `servicios/revision.py` y `acciones.py`, con la revisión en
+  `transaccion()`.
 - **frontend-campo:** el contador y la lista de avisos en la bandeja; la vista previa de la importación; las planchas con su
   aviso; `sw.js`.
 - **diseno-ux:** la franja de aviso de las planchas, el contador de avisos y la pantalla de destinos.
 - **plataforma-entrega:** `.env.example` con los nombres de las variables nuevas (sin valores), cuando el ADR 0028 los fije; la
-  pantalla de destinos, si va en la aplicación de PC.
+  pantalla de destinos, si va en la aplicación de PC; el candado de una sola instancia en la carpeta de datos
+  (`docs/propuestas/plataforma/despachador.md`, sección 1).
 - **producto-docs:** el texto T5 ("qué se envía a quién") al día antes de encender cualquier destino; glosario (aviso, escalón,
   destino, entrega); `docs/GUIA.md` y `docs/ESTADO.md` cuando se implemente.
 - **calidad-pruebas:** las pruebas de "Cómo se verifica", con receptores falsos de webhook, Teams y SMTP en Python.
@@ -654,13 +737,13 @@ suma cada ruta nueva a su lista fija en el mismo pull request que la crea.
 
 - Que el dueño decida avisar antes de la revisión: un ADR nuevo, con el rótulo "propuesta del modelo, sin revisar".
 - Que la prioridad alta tenga que escalar, o que haga falta un cuarto disparo.
-- Muchos destinos o destinos lentos: un hilo por destino.
+- Muchos destinos lentos a la vez: más trabajadores en el hilo de salida, como en el de IA.
 - Una forma de notificar al celular sin dependencias nuevas.
 
 ## Dónde se ve en el código
 
 Todavía en ningún lado: es diseño. Con H12, H14 y H21: `app/servicios/avisos.py`, `eventos.py`, `destinos.py`, `entregas.py`,
-`canales.py`, `despachador.py` e `importacion.py`; `app/bd/avisos.py`, `integracion.py` e `importaciones.py`;
+`canales.py`, `despachador.py` e `importacion.py`; `app/bd/avisos.py`, `cola.py`, `integracion.py` e `importaciones.py`;
 `app/bd/migraciones/m0010_avisos.py`, `m0013_integracion_salida.py` y `m0026_importacion_equipos.py`; `app/rutas/avisos.py` e
 `integracion.py`; `static/planchas.*`.
 
@@ -670,28 +753,33 @@ Todavía en ningún lado: es diseño. Con H12, H14 y H21: `app/servicios/avisos.
   triggers con filas ficticias y las baja dejando el esquema igual:
   - una regla sobre `datos_ia`, sobre lo pendiente o que escala la prioridad alta se rechaza;
   - dos pasadas no crean dos veces el mismo escalón; el escalón 2 no va a la analista; el jefe de sitio no queda "solo en la
-    aplicación"; un aviso se marca visto una vez y no se borra;
+    aplicación"; un aviso se marca visto una vez, no cambia su salida y no se borra; cada sitio tiene su
+    desfase fijo;
   - el SQL de avisos no toca `acciones` ni `observaciones`;
   - un evento pendiente o de `peligro_inmediato` se rechaza, y el cuerpo guardado no lleva texto ni relato;
   - un webhook sin `https`, un secreto guardado en la base, Teams con el texto de la ficha, `incluye_texto` aprobado por la misma
     persona y un destino encendido sin el aviso T5 se rechazan;
-  - lo simulado hacia un destino que no lo acepta solo entra bloqueado, y no se libera; una entrega no queda `entregada` sin un
-    2xx; el registro de intentos pide el hash y solo agrega;
+  - lo simulado hacia un destino que no lo acepta (o que no existe) solo entra bloqueado, y no se libera; una entrega sin
+    destino, evento o aviso existente se rechaza y no cambia de destino; se bloquea aunque ya haya tenido intentos; la toma
+    lleva `tomada_por` y la instancia que la perdió no anota; una entrega no queda `entregada` sin un 2xx ni queda tomada; el
+    registro de intentos pide el hash y solo agrega; no se borra lo que está en vuelo, y lo cerrado sí (la retención);
   - un código de otro sitio no se da de alta, una fila no da de baja, y una importación se aplica una sola vez.
   Los contratos `webhook_evento`, `destino`, `regla_aviso` y `entrega` tienen ejemplos válidos e inválidos (un evento de algo
   pendiente, `peligro_inmediato` como evento, un cuerpo con relato y otro con texto sin `incluye_texto`, una regla sobre
   `datos_ia`, un secreto en claro, una entrega con el cuerpo guardado).
 - **Cuando se haga** (lo arma calidad-pruebas):
-  - `tests/prueba_integracion.py` (la de H21, ampliada) contra un receptor falso: aprobar una ficha produce un pedido con firma
-    válida; con el receptor en 500, el segundo intento lleva el mismo `webhook-id` y no hay duplicados después; un corte entre la
-    aprobación y el envío no pierde el evento; lo simulado hacia un destino de producción queda bloqueado; una ficha pendiente
-    no genera nada; un 410 apaga el destino; un destino en `127.0.0.1` queda `bloqueada_red` sin la lista de CIDR y sale con
-    ella; el registro no contiene el cuerpo; Teams recibe menos de 28 KB y sin relato; con `incluye_texto`, el cuerpo trae el
-    resumen y el registro solo su hash; un confidencial sale con la fecha sola y sin texto.
+  - `tests/prueba_integracion.py` (la de H21, ampliada) contra un receptor falso: aprobar una ficha produce un pedido con
+    firma válida; con el receptor en 500, el segundo intento lleva el mismo `webhook-id` y no hay duplicados después; un
+    corte entre la aprobación y el envío no pierde el evento; lo simulado hacia un destino de producción queda bloqueado; una
+    ficha pendiente no genera nada; un 410 apaga el destino; un destino en `127.0.0.1` queda `bloqueada_red` sin la lista de
+    CIDR y sale con ella; el registro no contiene el cuerpo; Teams recibe menos de 28 KB y sin relato; con `incluye_texto`,
+    el cuerpo trae el resumen y el registro solo su hash; un confidencial sale con la fecha sola y sin texto; dos instancias
+    sobre la misma base no anotan dos veces el mismo intento.
   - `tests/prueba_avisos.py` con el reloj simulado: una CAPA crítica vencida crea exactamente un aviso por escalón a +0, +4 y
     +24 h aunque el motor corra dos veces; crear la acción corta la ficha crítica sin acción; un pendiente urgente no crea
-    ningún aviso; con 11 avisos en un turno, el undécimo queda `tope`; una ficha del mismo grupo no suma un aviso; el estado de
-    la acción no cambia; sin SMTP no falla y contra un SMTP falso llega un correo sin relato.
+    ningún aviso; con 11 avisos en un turno, el undécimo queda `tope`; una ficha del mismo grupo no suma un aviso; el resumen
+    sale al terminar el turno en la hora local del sitio; el estado de la acción no cambia; sin SMTP no falla y contra un
+    SMTP falso llega un correo sin relato.
   - `tests/prueba_importacion.py`: un CSV de ejemplo con 3 equipos nuevos, 1 existente y 1 de otro sitio crea 3, actualiza 1,
     marca el otro como conflicto y no borra los demás; una fila con código inválido se informa con su línea; aplicar dos veces da
     409; un XLSX con `<!DOCTYPE` o una bomba de zip se rechaza.

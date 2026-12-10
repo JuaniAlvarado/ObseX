@@ -2,6 +2,7 @@
   "version": "regla_aviso.v1",
   "id": "principal-resumen",
   "sitio": "principal",
+  "desfase_min": -180,
   "disparo": "resumen_turno",
   "fuente": "datos_final",
   "nivel": "alto",

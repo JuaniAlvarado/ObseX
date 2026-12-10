@@ -721,14 +721,17 @@ def coherencia_regla_aviso(r):
             errs.append(f"el turno {tr['nombre']} va de HH:MM a otra HH:MM")
     if len({tr["nombre"] for tr in r["turnos"] or []}) != len(r["turnos"] or []):
         errs.append("dos turnos con el mismo nombre")
+    if not -720 <= r["desfase_min"] <= 840:
+        errs.append("el desfase del sitio va de -720 a 840 minutos (UTC-12 a UTC+14)")
     if not 0 <= r["silencio_horas"] <= 72 or not 1 <= r["tope_por_rol_turno"] <= 100:
         errs.append("el silencio va de 0 a 72 horas y el tope de 1 a 100")
     return errs
 
 
 def coherencia_entrega(e):
-    """ADR 0027, sección 5: con un evento o con un aviso; intentos numerados; entregada solo con un 2xx al final; bloqueada
-    sin intentos; pendiente con su próximo intento."""
+    """ADR 0027, sección 5: con un evento o con un aviso; intentos numerados; entregada solo con un 2xx al final; pendiente con
+    su próximo intento. Una bloqueada puede tener intentos: el destino dejó de aceptar lo simulado, o la dirección pasó a ser
+    privada."""
     errs = []
     if (e["evento_id"] is None) == (e["aviso_id"] is None):
         errs.append("una entrega es de un evento o de un aviso, no de los dos")
@@ -746,8 +749,6 @@ def coherencia_entrega(e):
             errs.append("entregada es el último intento con un 2xx (y ninguno antes), con su hora")
     elif any(ok) or e["entregada_en"]:
         errs.append("sin entregar no hay ningún 2xx ni hora de entrega")
-    if est.startswith("bloqueada") and its:
-        errs.append("una entrega bloqueada no salió nunca: no tiene intentos")
     if (est == "pendiente") != (e["proximo_intento"] is not None):
         errs.append("el próximo intento va solo y siempre en una pendiente")
     if est == "fallida" and not its:
@@ -1200,6 +1201,9 @@ def _comprobar_integraciones(c):
                       "AND tope_por_rol_turno=10").fetchone()[0] == 3 and
             c.execute("SELECT horas_escalon_1, horas_escalon_2, horas_escalon_3 FROM reglas_aviso "
                       "WHERE id='principal-capa-critica'").fetchone() == (0, 4, 24))
+    chequeo("avisos: cada sitio tiene un desfase fijo en minutos, -180 de ejemplo (sin zoneinfo ni tzdata, regla 8)",
+            c.execute("SELECT desfase_min FROM sitios WHERE id='principal'").fetchone() == (-180,) and
+            _falla_sql(c, "UPDATE sitios SET desfase_min=900 WHERE id='principal'"))
     regla = ("INSERT INTO reglas_aviso (id, sitio, disparo, fuente, nivel, horas_escalon_1, horas_escalon_2, "
              "horas_escalon_3, actualizado) VALUES ('x1', 'pad-07', ?, ?, ?, ?, ?, ?, 'a')")
     chequeo("avisos: una regla sobre datos_ia se rechaza (regla 2)",
@@ -1231,6 +1235,10 @@ def _comprobar_integraciones(c):
             _falla_sql(c, visto, ("usr-sup-01", "supervisor_turno"), por="solo se marca visto"))
     chequeo("avisos: un aviso no cambia de objeto",
             _falla_sql(c, "UPDATE avisos SET objeto_id='a9' WHERE id='av3'", por="solo se marca visto"))
+    chequeo("avisos: un aviso no cambia su salida ni su turno (es la huella de lo que salió)",
+            not _falla_sql(c, av, ("av4", 2, "supervisor_turno", "enviado")) and
+            _falla_sql(c, "UPDATE avisos SET salida='solo_app' WHERE id='av4'", por="solo se marca visto") and
+            _falla_sql(c, "UPDATE avisos SET turno_id='principal-06-14' WHERE id='av4'", por="solo se marca visto"))
     chequeo("avisos: un aviso no se borra", _falla_sql(c, "DELETE FROM avisos WHERE id='av3'", por="no se borra"))
     chequeo("avisos: el SQL no toca acciones ni observaciones (solo avisa, decisión 6)",
             not re.search(r"\b(acciones|observaciones)\b", _bloques_sql()[("subir", "avisos")]))
@@ -1281,19 +1289,35 @@ def _comprobar_integraciones(c):
     chequeo("evento: no se cambia", _falla_sql(c, "UPDATE eventos SET modo='real' WHERE id='evt_2'", por="no se cambia"))
     # entregas
     en = ("INSERT INTO entregas (id, evento_id, aviso_id, destino_id, estado, proximo_intento, creada, modificado_en) "
-          "VALUES (?, ?, ?, 'd1', ?, ?, 'c', 'm')")
+          "VALUES (?, ?, ?, ?, ?, ?, 'c', 'm')")
     chequeo("entrega: lo simulado no sale a un destino que no lo acepta (regla 1)",
-            _falla_sql(c, en, ("e2", "evt_2", None, "pendiente", "p"), por="regla 1"))
+            _falla_sql(c, en, ("e2", "evt_2", None, "d1", "pendiente", "p"), por="regla 1"))
+    chequeo("entrega: lo simulado hacia un destino que no existe se rechaza (las claves foráneas están apagadas)",
+            _falla_sql(c, en, ("e2", "evt_2", None, "d9", "pendiente", "p")) and
+            _falla_sql(c, en, ("e2", "evt_2", None, "d9", "bloqueada_simulado", None), por="existen"))
+    chequeo("entrega: la de un evento o un aviso que no existe se rechaza",
+            _falla_sql(c, en, ("e2", "evt_9", None, "d1", "bloqueada_simulado", None), por="existen") and
+            _falla_sql(c, en, ("e2", None, "av9", "d1", "bloqueada_simulado", None), por="existen"))
     chequeo("entrega: queda bloqueada y no se libera",
-            not _falla_sql(c, en, ("e2", "evt_2", None, "bloqueada_simulado", None)) and
+            not _falla_sql(c, en, ("e2", "evt_2", None, "d1", "bloqueada_simulado", None)) and
             _falla_sql(c, "UPDATE entregas SET estado='pendiente', proximo_intento='p' WHERE id='e2'", por="no se libera"))
-    chequeo("entrega: lo real sale", not _falla_sql(c, en, ("e1", "evt_1", None, "pendiente", "p")))
+    chequeo("entrega: no cambia de destino",
+            _falla_sql(c, "UPDATE entregas SET destino_id='d2' WHERE id='e2'", por="no cambia"))
+    chequeo("entrega: lo real sale", not _falla_sql(c, en, ("e1", "evt_1", None, "d1", "pendiente", "p")))
     chequeo("entrega: el mismo evento no va dos veces al mismo destino",
-            _falla_sql(c, en, ("e1b", "evt_1", None, "pendiente", "p"), por="UNIQUE"))
+            _falla_sql(c, en, ("e1b", "evt_1", None, "d1", "pendiente", "p"), por="UNIQUE"))
     chequeo("entrega: va con un evento o con un aviso, no con los dos",
-            _falla_sql(c, en, ("e3", "evt_1", "av1", "pendiente", "p")))
+            _falla_sql(c, en, ("e3", "evt_1", "av1", "d1", "pendiente", "p")))
+    toma = "UPDATE entregas SET tomada_hasta=?, tomada_por=? WHERE id='e1' AND estado='pendiente'"
+    chequeo("entrega: una toma lleva quién y hasta cuándo", _falla_sql(c, toma, ("t+120", None)))
+    chequeo("entrega: se toma de a una fila", not _falla_sql(c, toma, ("t+120", "toma-a")))
+    chequeo("entrega: la instancia que perdió la toma no anota",
+            c.execute("UPDATE entregas SET intentos=intentos+1 WHERE id='e1' AND tomada_por='toma-b'").rowcount == 0)
     chequeo("entrega: entregada sin un 2xx se rechaza",
-            _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=500 WHERE id='e1'"))
+            _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=500, tomada_hasta=NULL, "
+                          "tomada_por=NULL WHERE id='e1'"))
+    chequeo("entrega: cerrada no queda tomada",
+            _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=200 WHERE id='e1'"))
     it = ("INSERT INTO entrega_intentos (entrega_id, n, en, status, duracion_ms, error, hash_cuerpo) "
           "VALUES ('e1', ?, 'x', 500, 120, ?, ?)")
     h = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
@@ -1302,9 +1326,24 @@ def _comprobar_integraciones(c):
     chequeo("entrega: el registro guarda los metadatos del intento", not _falla_sql(c, it, (1, "HTTP 500", h)))
     chequeo("entrega: el registro solo agrega",
             _falla_sql(c, "UPDATE entrega_intentos SET status=200 WHERE entrega_id='e1'", por="solo agrega"))
-    chequeo("entrega: con un 2xx queda entregada",
-            not _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=200, intentos=2 "
-                              "WHERE id='e1'"))
+    chequeo("entrega: lo que está en vuelo no se borra (ni la entrega, ni sus intentos, ni su evento)",
+            _falla_sql(c, "DELETE FROM entrega_intentos WHERE entrega_id='e1'", por="no se borran") and
+            _falla_sql(c, "DELETE FROM entregas WHERE id='e1'", por="no se borra") and
+            _falla_sql(c, "DELETE FROM eventos WHERE id='evt_1'", por="no se borra"))
+    chequeo("entrega: con un 2xx queda entregada y suelta la toma",
+            not _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=200, intentos=2, "
+                              "tomada_hasta=NULL, tomada_por=NULL WHERE id='e1' AND tomada_por='toma-a'") and
+            c.execute("SELECT estado FROM entregas WHERE id='e1'").fetchone() == ("entregada",))
+    chequeo("entrega: lo simulado sale a un destino que lo acepta",
+            not _falla_sql(c, *destino(id="d2", nombre="CMMS de prueba", acepta_simulado=1)) and
+            not _falla_sql(c, en, ("e5", "evt_2", None, "d2", "pendiente", "p")))
+    chequeo("entrega: se bloquea por simulado aunque ya haya tenido intentos",
+            not _falla_sql(c, "UPDATE entregas SET intentos=1, ultimo_status=503 WHERE id='e5'") and
+            not _falla_sql(c, "UPDATE entregas SET estado='bloqueada_simulado', proximo_intento=NULL WHERE id='e5'"))
+    chequeo("entrega: cerrada, la purga de la retención (ADR 0028) la puede borrar",
+            not _falla_sql(c, "DELETE FROM entrega_intentos WHERE entrega_id='e1'") and
+            not _falla_sql(c, "DELETE FROM entregas WHERE id='e1'") and
+            not _falla_sql(c, "DELETE FROM eventos WHERE id='evt_1'"))
     # 0026 importacion_equipos
     im = ("INSERT INTO importaciones (id, sitio, formato, archivo_sha256, filas, por, por_rol, creada_en) "
           "VALUES (?, 'pad-07', 'csv', ?, ?, 'usr-hse-01', ?, 'c')")
@@ -1455,7 +1494,9 @@ def comprobar_migraciones():
                               "'entrega_intentos', 'eventos_sin_update', 'entregas_simulado_bloqueado', "
                               "'entregas_bloqueo_fijo', 'entrega_intentos_solo_agrega', 'importaciones', "
                               "'importacion_filas', 'importacion_filas_otro_sitio', 'importacion_filas_fijas', "
-                              "'importaciones_una_vez')").fetchall())
+                              "'importaciones_una_vez', 'entregas_con_origen_y_destino', 'entregas_identidad_fija', "
+                              "'eventos_borrar_sin_pendientes', 'entregas_borrar_cerrada', "
+                              "'entrega_intentos_borrar_cerrada')").fetchall())
         c.close()
 
 

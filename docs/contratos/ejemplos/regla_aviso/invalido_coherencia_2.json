@@ -2,6 +2,7 @@
   "version": "regla_aviso.v1",
   "id": "principal-capa-critica",
   "sitio": "principal",
+  "desfase_min": -180,
   "disparo": "capa_critica_vencida",
   "fuente": "datos_final",
   "nivel": "critico",
