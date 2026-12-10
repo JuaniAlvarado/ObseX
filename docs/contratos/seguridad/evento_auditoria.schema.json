@@ -89,11 +89,13 @@
         "equipo_estado.puesto",
         "equipo_estado.levantado",
         "ronda.registrada",
-        "ronda.vista",
+        "ronda.item_visto",
         "identidad.revelacion_pedida",
         "identidad.revelada",
         "identidad.revelacion_rechazada",
-        "plano.cargado"
+        "plano.cargado",
+        "observacion.positiva_cambiada",
+        "plano.observacion_ubicada"
       ]
     },
     "actor": {
@@ -176,7 +178,8 @@
             "resumen",
             "sugerencia_capa",
             "ronda",
-            "plano"
+            "plano",
+            "ronda_item"
           ]
         },
         "id": {
@@ -698,13 +701,17 @@
           "maxLength": 64,
           "description": "SHA-256 del texto del estado de equipo; el texto está en su tabla y en el QR, sin nombre."
         },
-        "puntos": {
+        "items": {
           "type": "integer",
-          "description": "Puntos de la ronda."
+          "description": "Ítems de la ronda recibidos (ADR 0025, ronda.schema.json)."
         },
         "sin_novedad": {
           "type": "integer",
-          "description": "Puntos 'sin novedad' (no pasan por la IA)."
+          "description": "Ítems sin_novedad (no pasan por la IA)."
+        },
+        "no_accesible": {
+          "type": "integer",
+          "description": "Ítems no_accesible (con motivo; no pasan por la IA)."
         },
         "motivo_revelacion": {
           "type": "string",
@@ -721,6 +728,10 @@
           ],
           "maxLength": 64,
           "description": "Id de quien pidió la revelación; tiene que ser distinto del actor que la aprueba."
+        },
+        "positiva": {
+          "type": "boolean",
+          "description": "Valor nuevo de observaciones.positiva (ADR 0025); lo cambia una persona."
         }
       }
     },

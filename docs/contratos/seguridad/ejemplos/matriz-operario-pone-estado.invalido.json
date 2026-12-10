@@ -56,7 +56,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -104,7 +106,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -152,7 +156,9 @@
       "ronda.marcar_visto": "sitio",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "sitio"
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -200,7 +206,9 @@
       "ronda.marcar_visto": "sitio",
       "identidad.revelar": "sitio",
       "plano.cargar": "sitio",
-      "plano.ver": "sitio"
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -248,7 +256,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     }
   },
   "condiciones": [
@@ -300,7 +310,7 @@
     {
       "rol": "supervisor_turno",
       "accion": "ronda.marcar_visto",
-      "regla": "De a una ronda, sin lotes; marcar visto no aprueba ninguna ficha."
+      "regla": "De a un ítem sin_novedad o no_accesible, nunca varios ni la ronda entera (decisión 4); marcar visto no aprueba ninguna ficha."
     }
   ],
   "rutas": [
@@ -394,7 +404,8 @@
         "equipo.listar"
       ],
       "contexto": "cualquiera",
-      "estado": "existe"
+      "estado": "existe",
+      "nota": "Sin sesión (la captura la usa sin señal, regla 4). ADR 0025 y 0026: suma copia_en y estados_criticos en vista pública (tipo, texto y en; sin nombre, id ni sitio)."
     },
     {
       "metodo": "POST",
@@ -413,7 +424,7 @@
       ],
       "contexto": "cualquiera",
       "estado": "existe",
-      "nota": "Sin nombres de personas."
+      "nota": "Sin nombres de personas. ADR 0026: estados críticos vigentes en vista pública; sin fichas pendientes ni confidenciales."
     },
     {
       "metodo": "GET",
@@ -786,26 +797,6 @@
       "nota": "ADR 0026: solo con sesión; nunca la IA ni el dispositivo. Nombre a confirmar con el ADR 0025."
     },
     {
-      "metodo": "POST",
-      "ruta": "/api/equipos/{codigo}/estados/{eid}/levantar",
-      "acciones": [
-        "equipo_estado.levantar"
-      ],
-      "contexto": "cualquiera",
-      "estado": "prevista",
-      "nota": "ADR 0026: historial de solo agregado; levantar es un evento nuevo, no un borrado."
-    },
-    {
-      "metodo": "POST",
-      "ruta": "/api/rondas",
-      "acciones": [
-        "ronda.registrar"
-      ],
-      "contexto": "cualquiera",
-      "estado": "prevista",
-      "nota": "ADR 0026 y regla 4: sin sesión entra como 'declarado'; nunca confidencial."
-    },
-    {
       "metodo": "GET",
       "ruta": "/api/rondas",
       "acciones": [
@@ -813,17 +804,7 @@
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0026."
-    },
-    {
-      "metodo": "POST",
-      "ruta": "/api/rondas/{id}/visto",
-      "acciones": [
-        "ronda.marcar_visto"
-      ],
-      "contexto": "cualquiera",
-      "estado": "prevista",
-      "nota": "ADR 0026: de a una ronda; una lista responde 400. No aprueba fichas."
+      "nota": "ADR 0025: lista de rondas del sitio, con sesión."
     },
     {
       "metodo": "POST",
@@ -874,6 +855,76 @@
       "contexto": "cualquiera",
       "estado": "prevista",
       "nota": "ADR 0026: celdas con pocas observaciones no se separan."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/{codigo}/estados/{tipo}/levantar",
+      "acciones": [
+        "equipo_estado.levantar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: se levanta el vigente de ese tipo; historial de solo agregado, no es un borrado."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/equipos/{codigo}/estados",
+      "acciones": [
+        "equipo_estado.historial"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: historial en vista interna, con la persona; nunca público."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/v1/rondas/{ronda_id}/items",
+      "acciones": [
+        "ronda.registrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: lote de ítems sin_novedad o no_accesible; sin sesión entra como 'declarado' (regla 4); una marca de confidencial se ignora."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/v1/rondas/{ronda_id}",
+      "acciones": [
+        "ronda.registrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: cierre de la ronda, sin sesión (regla 4)."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/rondas/{ronda_id}",
+      "acciones": [
+        "ronda.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: parte consolidado, con sesión."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/rondas/{ronda_id}/items/{item_id}/visto",
+      "acciones": [
+        "ronda.marcar_visto"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: de a un ítem sin_novedad o no_accesible; no hay ruta para varios ni para la ronda entera (decisión 4)."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/planos/{sitio}/observaciones/{rid}/{idx}",
+      "acciones": [
+        "plano.ubicar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 sección 7 y 0026: una persona ubica una observación en el plano; la IA no. Ruta provisoria hasta H36."
     }
   ]
 }

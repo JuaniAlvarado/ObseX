@@ -17,8 +17,9 @@
   "sitio": "pad-07",
   "datos": {
     "firma": "declarado",
-    "puntos": 12,
-    "sin_novedad": 11
+    "items": 12,
+    "sin_novedad": 10,
+    "no_accesible": 1
   },
   "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
   "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

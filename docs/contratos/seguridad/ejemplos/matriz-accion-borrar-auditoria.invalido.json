@@ -56,7 +56,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -104,7 +106,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -152,7 +156,9 @@
       "ronda.marcar_visto": "sitio",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "sitio"
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -200,7 +206,9 @@
       "ronda.marcar_visto": "sitio",
       "identidad.revelar": "sitio",
       "plano.cargar": "sitio",
-      "plano.ver": "sitio"
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -249,7 +257,9 @@
       "ronda.marcar_visto": "no",
       "identidad.revelar": "no",
       "plano.cargar": "no",
-      "plano.ver": "no"
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no"
     }
   },
   "condiciones": [
