@@ -22,6 +22,11 @@
   --foco-halo: var(--papel); /* filo oscuro entre el control y el anillo: 7,37:1 contra --acento */
   --foco-claro: #111;        /* anillo sobre fondo blanco (etiquetas QR): 18,88:1 */
   --foco-halo-claro: #fff;
+  /* "Requiere atención": estado del sistema, neutro (nunca rojo). 14,00:1 texto sobre fondo; el borde, 6,65:1 contra
+     el vidrio de la tarjeta en el peor caso (foto blanca detrás) */
+  --atencion-texto: var(--tinta);
+  --atencion-fondo: var(--tarjeta-2);
+  --atencion-borde: var(--tinta);
   /* alto de la barra de peligro del celular (sin el área segura): dos renglones hasta 640 px, uno desde ahí */
   --peligro-alto: calc(2 * 1.45 * .86rem + 19px);
   --radio: 16px;
@@ -93,7 +98,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grabar.grabando { background: var(--alta); animation: pulso 1.2s ease-in-out infinite; }
 .grabar.grabando .punto { border-radius: 4px; }
 @keyframes pulso { 50% { box-shadow: 0 0 0 14px #c92a2a33; } }
-@media (prefers-reduced-motion: reduce) { .grabar.grabando { animation: none; } }
 .primario, .secundario {
   display: block; width: 100%; padding: 14px 16px; border-radius: 12px; font-weight: 700; cursor: pointer;
   border: 1px solid var(--tinta); margin-top: 10px; min-height: 48px;
@@ -124,6 +128,16 @@ audio { width: 100%; }
 .reg.urgente { border: 2px solid var(--alta); }
 .reg .linea { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: .82rem; color: var(--suave); }
 .reg .estado { margin: 6px 0 0; font-weight: 600; }
+/* "Requiere atención." (no se pudo enviar): rótulo neutro con forma (borde sólido e ícono "!") y palabra, sin rojo:
+   el rojo queda para riesgo a personas. Sólido, así no depende de la foto que hay detrás del vidrio. */
+.atencion {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 2px 0; padding: 2px 10px 2px 3px; border-radius: 999px;
+  border: 1px solid var(--atencion-borde); background: var(--atencion-fondo); color: var(--atencion-texto); font-weight: 700;
+}
+.atencion::before {
+  content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; flex: none;
+  background: var(--atencion-texto); color: var(--atencion-fondo); font-size: .78rem; font-weight: 800; line-height: 1;
+}
 .reg .obs { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--linea); }
 .reg .obs p { margin: 4px 0; }
 .reg .avisar {
@@ -397,6 +411,8 @@ body.captura { background: var(--papel); }
 .grabar.grabando { background: #fff; color: #0b0f14; font-size: 1.7rem; font-variant-numeric: tabular-nums; animation: latido 1.3s ease-in-out infinite; }
 .grabar.grabando .punto { width: 20px; height: 20px; border-radius: 5px; background: var(--acento); }
 @keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 #ff7a1a99; } 60% { box-shadow: 0 0 0 20px #ff7a1a00; } }
+/* va después de las dos reglas de .grabar.grabando (la del pulso y la del latido) para ganarles: sin animación continua */
+@media (prefers-reduced-motion: reduce) { .grabar.grabando { animation: none; } }
 .listo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .reg.urgente { border: 2px solid var(--alta); }
 .reg .pregunta { background: var(--peligro-fondo); color: var(--peligro-texto); }
