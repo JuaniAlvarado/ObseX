@@ -11,13 +11,14 @@ Se corre desde la raíz del proyecto. Solo usa la biblioteca estándar (regla 8)
 
 Por cada prueba: busca puertos libres (desde 8600), crea una carpeta de datos temporal, arranca la instancia que pide la
 cabecera del archivo con `MODO=simulado`, sin claves y sin las variables de `.env` que cambian el resultado, espera a que
-responda, corre la prueba, cuenta los chequeos bien y con falla, y apaga todo aunque algo falle o se corte con Ctrl+C.
+responda, verifica que el que contesta sea esa instancia y no otro servidor que ya estaba en el puerto (si no, falla
+diciéndolo), corre la prueba, cuenta los chequeos bien y con falla, y apaga todo aunque algo falle o se corte con Ctrl+C.
 Como en el flujo de Actions, api, navegador y cliente_v0 comparten un mismo servidor recién creado, en ese orden;
-acceso y escritorio tienen cada una el suyo. Los archivos `prueba_*.py` no cambian. `tests/prueba_claves.py` llama a los servicios reales: este orquestador nunca la corre.
+acceso y escritorio tienen cada una el suyo. Lo que se repite entre pruebas está en `tests/comun.py`.
+`tests/prueba_claves.py` llama a los servicios reales: este orquestador nunca la corre.
 """
 import argparse
 import os
-import re
 import shutil
 import signal
 import socket
@@ -42,7 +43,9 @@ NEUTRALIZAR = ("ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "ANTHROPIC_URL", "ELEV
                "ELEVENLABS_STT_MODEL", "ELEVENLABS_STT_LANG", "PIN_REVISOR", "USUARIOS", "URL_PUBLICA", "ORIGENES_PERMITIDOS",
                "OBSEX_CLOUDFLARED", "OBSEX_NAVEGADOR")
 
-RESUMEN = re.compile(r"(\d+) chequeos bien, (\d+) con falla")
+sys.path.insert(0, str(TESTS))
+from comun import RESUMEN  # noqa: E402  (el formato de la última línea de cada prueba)
+
 PUERTO_OCUPADO = ("Address already in use", "address already in use", "10048", "Errno 98", "Errno 48")
 
 
@@ -91,6 +94,12 @@ def entorno_base(datos=None, extra=None):
 
 
 def puerto_libre(puerto):
+    """Libre = nadie atiende en 127.0.0.1:puerto y se puede tomar. Las dos cosas: en Windows, un servidor escuchando en
+    0.0.0.0 no impide tomar 127.0.0.1 con bind, pero igual atiende las conexiones."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        if s.connect_ex(("127.0.0.1", puerto)) == 0:
+            return False
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         try:
             s.bind(("127.0.0.1", puerto))
@@ -100,7 +109,8 @@ def puerto_libre(puerto):
 
 
 class Puertos:
-    """Reparte puertos libres desde un número inicial, sin repetir los ya dados en esta corrida."""
+    """Reparte puertos libres desde un número inicial, sin repetir los ya dados en esta corrida. Los ocupados se saltean
+    y se avisa: otras corridas u otros programas pueden estar usándolos."""
 
     def __init__(self, inicial):
         self.siguiente = inicial
@@ -111,7 +121,49 @@ class Puertos:
             self.siguiente += 1
             if puerto_libre(p):
                 return p
-        raise RuntimeError("no encontré un puerto libre")
+            print(f"   (el puerto {p} está ocupado por otro proceso: uso el siguiente libre)", flush=True)
+        raise Falla("no encontré un puerto libre")
+
+
+def borrar_huella(archivo, segundos=10):
+    """En Windows el servidor puede tener el archivo abierto un instante después de servirlo: se reintenta. Tiene que
+    desaparecer sí o sí (prueba_escritorio cuenta con que no haya foto de fondo)."""
+    t0 = time.time()
+    while True:
+        try:
+            archivo.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if time.time() - t0 > segundos:
+                raise Falla(f"no pude borrar la huella {archivo}: la instancia la sigue teniendo abierta")
+            time.sleep(0.2)
+
+
+def verificar_que_es_el_nuestro(base, datos, proceso, puerto, log):
+    """Que el servidor que contesta en `base` sea la instancia que arrancamos y no otro que ya estaba en el puerto.
+
+    Se deja una huella única como foto de fondo en la carpeta de datos de la instancia (`portada.img`, que el servidor sirve
+    en /portada.jpg leyendo esa carpeta) y se la pide por HTTP: solo nuestra instancia la puede devolver. Después se borra,
+    así la prueba arranca con la carpeta como estaba. No hace falta ningún cambio en la aplicación."""
+    if proceso.poll() is not None:
+        texto = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        if any(t in texto for t in PUERTO_OCUPADO):
+            raise Falla(f"el puerto {puerto} está ocupado por otro proceso: la instancia no lo pudo tomar (ver {log.name})")
+        raise Falla(f"la instancia terminó al arrancar (código {proceso.returncode}, ver {log.name})")
+    huella = b"\x89PNG\r\n\x1a\n" + b"obsex-huella-" + os.urandom(16).hex().encode()
+    archivo = Path(datos) / "portada.img"
+    archivo.write_bytes(huella)
+    try:
+        try:
+            with urllib.request.urlopen(base + "/portada.jpg", timeout=5) as r:
+                devuelto = r.read()
+        except Exception:
+            devuelto = None
+    finally:
+        borrar_huella(archivo)
+    if devuelto != huella:
+        raise Falla(f"en el puerto {puerto} contesta otro servidor, no la instancia que arrancó esta prueba: "
+                    "liberá el puerto o usá otro --puerto-inicial")
 
 
 def esperar_puertos_libres(puertos, segundos=180):
@@ -204,20 +256,27 @@ class Contexto:
         return self.registros / f"{nombre}.log"
 
     def instancia(self, nombre, script, extra_args=(), extra_env=None, procesos=None):
-        """Arranca iniciar.py u obsex_pc.py con datos nuevos en un puerto libre. Reintenta si otro le ganó el puerto.
-        La prueba recibe la misma carpeta de datos en OBSEX_DATOS (prueba_api la usa para revisar el disco y la base)."""
-        for _ in range(3):
-            puerto = self.puertos.uno()
-            datos = self.datos(nombre)
-            env = entorno_base(datos, extra_env)
-            cmd = [sys.executable, script, "--puerto", str(puerto), *extra_args]
-            p = (procesos or self.procesos).arrancar(cmd, env, self.log(f"{nombre}.servidor"))
-            base = f"http://127.0.0.1:{puerto}"
-            if responde(base + "/", proceso=p):
-                self.datos_prueba = datos
-                return base
+        """Arranca iniciar.py u obsex_pc.py con datos nuevos en un puerto libre y verifica que el que contesta sea ella.
+        Si el puerto resulta ocupado por otro proceso (lo tomó entre la búsqueda y el arranque), falla diciendo eso: nunca
+        corre una prueba contra un servidor ajeno. La prueba recibe la misma carpeta de datos en OBSEX_DATOS (prueba_api la
+        usa para revisar el disco y la base)."""
+        puerto = self.puertos.uno()
+        datos = self.datos(nombre)
+        log = self.log(f"{nombre}.servidor")
+        cmd = [sys.executable, script, "--puerto", str(puerto), *extra_args]
+        p = (procesos or self.procesos).arrancar(cmd, entorno_base(datos, extra_env), log)
+        base = f"http://127.0.0.1:{puerto}"
+        try:
+            if not responde(base + "/", proceso=p):
+                if p.poll() is not None:
+                    verificar_que_es_el_nuestro(base, datos, p, puerto, log)   # terminó: dice por qué (puerto ocupado o no)
+                raise Falla(f"la instancia no contestó en el puerto {puerto} (ver {log.name})")
+            verificar_que_es_el_nuestro(base, datos, p, puerto, log)
+        except Exception:
             Procesos._apagar(p)
-        raise Falla(f"la instancia no arrancó (ver {self.log(nombre + '.servidor').name})")
+            raise
+        self.datos_prueba = datos
+        return base
 
     def servidor_comun(self):
         """Un solo iniciar.py, con datos nuevos, para api, navegador y cliente_v0, en ese orden: así lo hacen
@@ -260,7 +319,7 @@ def preparar_llamadas_externas(ctx):
 
 
 def preparar_modelo_sin_forzar(ctx):
-    return [], (8961,)
+    return [], ()                    # su servidor falso toma un puerto que elige el sistema
 
 
 def preparar_ia_simulada(ctx):
@@ -284,8 +343,17 @@ def preparar_cliente_v0(ctx):
                                "--directory", str(RAIZ / "integraciones" / "v0")], entorno_base(),
                               ctx.log("cliente_v0.pagina"))
     front = f"http://127.0.0.1:{puerto}"
+    log = ctx.log("cliente_v0.pagina")
     if not responde(front + "/ejemplo.html", proceso=p):
-        raise Falla("no arrancó el servidor de la página de ejemplo")
+        raise Falla(f"no arrancó el servidor de la página de ejemplo en el puerto {puerto} (ver {log.name})")
+    # que la página la sirva nuestro http.server: sigue vivo y devuelve el mismo archivo que está en el repositorio
+    try:
+        with urllib.request.urlopen(front + "/ejemplo.html", timeout=5) as r:
+            igual = r.read() == (RAIZ / "integraciones" / "v0" / "ejemplo.html").read_bytes()
+    except Exception:
+        igual = False
+    if p.poll() is not None or not igual:
+        raise Falla(f"en el puerto {puerto} contesta otro servidor, no el de la página de ejemplo (ver {log.name})")
     return [front, api], ()
 
 
@@ -360,6 +428,8 @@ def correr_una(ctx, nombre):
         res["estado"], res["detalle"] = "ERROR", str(e)
     except subprocess.TimeoutExpired:
         res["estado"], res["detalle"] = "ERROR", f"tardó más de {ctx.args.limite} s"
+    except Exception as e:      # un error del propio orquestador tampoco corta la tanda: queda como ERROR de esta prueba
+        res["estado"], res["detalle"] = "ERROR", f"{type(e).__name__}: {e}"
     finally:
         ctx.procesos.apagar_todo()
         res["segundos"] = time.time() - t0
