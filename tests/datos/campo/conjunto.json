@@ -475,8 +475,7 @@
     "usuario_id": "usr-supervisor-demo-01",
     "nombre": "Supervisor demo 01",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -491,8 +490,7 @@
     "usuario_id": "usr-analista-demo-01",
     "nombre": "Analista demo 01",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -507,8 +505,7 @@
     "usuario_id": "usr-supervisor-demo-01",
     "nombre": "Supervisor demo 01",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -523,8 +520,7 @@
     "usuario_id": "usr-analista-demo-03",
     "nombre": "Analista demo 03",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -539,8 +535,7 @@
     "usuario_id": "usr-supervisor-demo-01",
     "nombre": "Supervisor demo 01",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -555,8 +550,7 @@
     "usuario_id": "usr-supervisor-demo-02",
     "nombre": "Supervisor demo 02",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -571,8 +565,7 @@
     "usuario_id": "usr-analista-demo-02",
     "nombre": "Analista demo 02",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -587,8 +580,7 @@
     "usuario_id": "usr-analista-demo-02",
     "nombre": "Analista demo 02",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -603,8 +595,7 @@
     "usuario_id": "usr-supervisor-demo-02",
     "nombre": "Supervisor demo 02",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -619,8 +610,7 @@
     "usuario_id": "usr-analista-demo-04",
     "nombre": "Analista demo 04",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -635,8 +625,7 @@
     "usuario_id": "usr-analista-demo-04",
     "nombre": "Analista demo 04",
     "rol": "analista_hse"
-   },
-   "copia_en": null
+   }
   },
   {
    "vista": "interna",
@@ -651,8 +640,7 @@
     "usuario_id": "usr-supervisor-demo-01",
     "nombre": "Supervisor demo 01",
     "rol": "supervisor_turno"
-   },
-   "copia_en": null
+   }
   }
  ],
  "lista_equipos_esperada": {
@@ -670,7 +658,6 @@
       "tipo": "etiqueta_roja",
       "texto": "Sello con pérdida: no arrancar sin revisar.",
       "en": "2026-12-01T07:00:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      },
      {
@@ -680,7 +667,6 @@
       "tipo": "verificar_bloqueo",
       "texto": "Antes de intervenir, verificar candado y tarjeta.",
       "en": "2026-12-01T07:15:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -709,7 +695,6 @@
       "tipo": "restriccion",
       "texto": "Guarda del acople retirada: no acercarse en marcha.",
       "en": "2026-12-01T07:30:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -744,7 +729,6 @@
       "tipo": "verificar_bloqueo",
       "texto": "Puerta sin cierre, partes con tensión a la vista.",
       "en": "2026-12-01T08:00:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -803,7 +787,6 @@
       "tipo": "restriccion",
       "texto": "Vibración alta, en observación.",
       "en": "2026-12-01T08:30:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -832,7 +815,6 @@
       "tipo": "etiqueta_roja",
       "texto": "La prueba de la válvula de seguridad no dio bien.",
       "en": "2026-12-01T12:00:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -897,7 +879,6 @@
       "tipo": "etiqueta_roja",
       "texto": "Pérdida en una brida.",
       "en": "2026-12-01T09:00:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -920,7 +901,6 @@
       "tipo": "restriccion",
       "texto": "Protección diferencial fuera de servicio.",
       "en": "2026-12-01T09:20:00-03:00",
-      "actor": null,
       "copia_en": "2026-12-11T06:00:00-03:00"
      }
     ]
@@ -1055,7 +1035,6 @@
         "tipo": "restriccion",
         "texto": "Solo arrancar con autorización del turno.",
         "en": "2026-12-01T08:10:00-03:00",
-        "actor": null,
         "copia_en": "2026-12-04T06:00:00-03:00"
        }
       ]

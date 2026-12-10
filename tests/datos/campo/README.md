@@ -19,8 +19,9 @@ python tests/datos/campo/validar_conjunto.py   # valida y muestra lo pendiente (
 Los JSON **no se editan a mano**: se cambia `generar.py` y se regenera.
 
 El validador lee los contratos en el momento (no guarda copias) y usa las reglas de coherencia de
-`docs/contratos/comprobar.py`. Los valores que un contrato fija como únicos (la versión, la leyenda, el origen del actor) no
-están en los JSON: los completa el validador desde el contrato.
+`docs/contratos/comprobar.py`. En los estados críticos, los valores que un contrato fija como únicos (versión, leyenda, tipo
+del actor) no están en los JSON: los completa el validador desde el contrato. Los pedidos de `rondas.json` van completos,
+como los manda el celular.
 
 ## Qué hay
 
@@ -34,15 +35,12 @@ están en los JSON: los completa el validador desde el contrato.
 | Ronda | Sitio | Firma | Qué tiene de difícil |
 |---|---|---|---|
 | RON-1 | norte | sesión | Ninguna trampa (control). |
-| RON-2 | norte | sesión | Cortes, repetidos, el mismo equipo dos veces, la sesión vence a mitad y dos choques que dan 409. |
-| RON-3 | sur | declarado | Cortes, repetidos, llegada al revés y nunca se cierra. |
-| RON-4 | sur | dispositivo | Llega primero el cierre, el reloj del teléfono se atrasa 2 horas y el mismo equipo dos veces. |
-| RON-5 | sur | declarado | Cortes e incompleta (faltan las secuencias 4 y 8; una es la novedad) y dos ítems inválidos que dan 400. |
+| RON-2 | norte | sesión | Cortes, repetidos, el mismo equipo dos veces, la sesión vence a mitad, dos choques que dan 409 y un lote con la sesión de otra persona (409 al lote entero). |
+| RON-3 | sur | declarado | Cortes, repetidos, llegada al revés, ítems sin huella (celular sin https), el lote marcado confidencial y nunca se cierra. |
+| RON-4 | sur | dispositivo | El cierre llega antes que la segunda mitad, el reloj del teléfono se atrasa 2 horas y el mismo equipo dos veces. |
+| RON-5 | sur | declarado | Cortes e incompleta (faltan las secuencias 4 y 8), dos ítems inválidos que dan 400 y un lote que manda el sitio (400 al sobre). |
 
 ## Provisorio
 
 - **Plano:** `pines_provisorios` es solo un lugar para probar "pines aparte, con `x` e `y` relativas". La migración 0019
   (planos, solo PC, después del piloto) todavía no está escrita.
-- **Contratos que faltan ajustar** (decisión del dueño y alineación de campo): la vista pública del estado crítico va sin id
-  ni sitio, y el contrato del QR tiene que usar `en` y llevar `copia_en`. El conjunto ya sigue la decisión; el validador
-  muestra cada diferencia como `PEND contrato` y deja de mostrarla cuando el contrato cambie.

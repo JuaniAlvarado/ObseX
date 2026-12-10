@@ -2,7 +2,7 @@
 
 - **Estado:** propuesta de calidad-pruebas, sin aprobar.
 - **Fecha:** 10/12/2026.
-- **Rama:** `calidad-pruebas/campo-alinear`.
+- **Rama:** `calidad-pruebas/campo-cola-v2`.
 - **Conjunto:** [`tests/datos/campo/`](../../../tests/datos/campo/README.md). Validador:
   `python tests/datos/campo/validar_conjunto.py`, que también corre en `python -m tests` como `conjunto_campo`.
 - **Sigue a:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md) (rutas, modelo y contratos),
@@ -51,13 +51,35 @@ Verificado el 10/12/2026 en el commit `049be3b`, en modo de prueba. No se tocó 
 
 | Paso | Qué tiene que pasar |
 |---|---|
-| Se hace RON-2 o RON-3 en el navegador, cortando la red (`set_offline`) entre ítems y reconectando. | Ningún ítem se pierde. La captura nunca se traba. Un lote entero que falla suma un intento a cada ítem y queda `esperando_reintento`. |
+| Se hace RON-2 o RON-3 en el navegador, cortando la red (`set_offline`) entre ítems y reconectando. | Ningún ítem se pierde. La captura nunca se traba. |
 | Se mandan los `envios` de `rondas.json`, en ese orden, descartando la respuesta donde dice `respuesta_perdida`. | Cada pedido da lo que dice `esperado` y `GET /api/rondas/{id}` devuelve `parte_esperado`. |
 | RON-4: llega primero el cierre y el reloj del teléfono se atrasó 2 horas. | La ronda se crea con lo primero que llega. El orden es el de `secuencia`, no el de `creado_cliente`. |
 | RON-5: dos ítems no llegan. | `faltan` es [4, 8] y la pantalla dice "Ítem 4: todavía no llegó". No se renumera ni se saltea. |
 | RON-3 nunca se cierra. | `cerrada_cliente` e `items_declarados` nulos; `faltan` se calcula hasta la mayor secuencia recibida. |
-| La sesión vence a mitad de RON-2. | Los pedidos siguientes entran igual, ninguno da 401, y la ronda conserva la firma `sesion` con la que se creó. |
-| Lote de 51 ítems; sobre mal armado. | 413 y 400 para el lote entero. |
+| La sesión vence a mitad de RON-2. | Los pedidos siguientes salen sin cookie, ninguno da 401, y la ronda conserva la firma `sesion` que fijó el primer pedido. |
+| Un lote o un cierre con la sesión de **otra** persona. | 409 `ronda_de_otra_persona` y nada cambia. Una novedad en ese caso entra como registro con su propia firma. |
+| RON-3: el primer pedido fue sin sesión y uno posterior trae sesión. | Entra, y la firma sigue `declarado`: nunca sube. |
+| El lote no lleva sitio. | Lo pone el servidor con el primer pedido: el del equipo del primer ítem; si no está registrado, el del dispositivo, el del usuario o `sin_sitio`. |
+| Lote de 51 ítems; lote con `sitio`. | 413 y 400 para el lote entero. |
+
+**Qué hace la cola si falla el lote entero** (ADR 0025, 5.8), con un servidor falso:
+
+| Respuesta | Sus ítems |
+|---|---|
+| 2xx sin el JSON esperado (portal de Wi-Fi), o sin red | `esperando_reintento`; nunca `entregado`. |
+| 401, 403, 408, 429 o 5xx | `esperando_reintento`; la cola sigue con lo que no es de esa ronda. |
+| 404 o 405 | `esperando_reintento` a una hora, sin sumar intentos y **nunca** por `POST /api/registros`. Un `con_novedad` sí sale por la ruta vieja. |
+| 413 | El lote se parte a la mitad; un ítem solo con 413 pasa a `requiere_atencion`. |
+| 400 al sobre o 409 de otra persona | `requiere_atencion`; "Reintentar" los vuelve a `guardado`. Nada se borra. |
+
+**Subida a la cola v2** (ADR 0025, sección 5, y 5.1 a 5.3):
+
+- Una base v1 con `pendiente`, `enviando` y `error` abre como v2 sin perder nada.
+- Con una pestaña vieja abierta, lo nuevo queda en `obsex-respaldo` y pasa a la cola una sola vez, sin pisar nada.
+- Algo guardado "sin entrar" no sale firmado por quien entra después (`usuario_al_guardar`).
+- Después de actualizar y sin señal, el "Avisar ya" de algo urgente ya enviado sigue en pantalla (regla 5).
+
+**Sin corregir.** Un ítem guardado no cambia ni se borra, ni en el celular ni en el servidor.
 
 **Visto, de a un ítem.** `POST /api/rondas/{id}/items/{item_id}/visto` con Supervisor o Analista marca un `sin_novedad` o
 `no_accesible`, una sola vez, y no aprueba nada. Sin sesión, 401; Operario, 403; sobre un `con_novedad`, se rechaza. No hay
@@ -65,7 +87,8 @@ ruta para marcar varios.
 
 ### C2. El mismo ítem enviado dos veces
 
-- Mismo id y mismo contenido: 200 en el resultado de ese ítem. Queda **un** ítem.
+- Mismo id y mismo contenido: 200 en el resultado de ese ítem. Queda **un** ítem. Sin `crypto.subtle` (http) la huella va nula
+  y la calcula el servidor: el reenvío también da 200.
 - Mismo id con otro contenido, o una secuencia ocupada por otro id: 409 en ese ítem y no se pisa nada. En el celular queda en
   `requiere_atencion`, con el error a la vista; los demás ítems del lote siguen.
 - Dos veces a la vez: igual que en serie, un solo ítem y nunca un 500.
@@ -101,7 +124,7 @@ Se cargan los relatos de `relatos.json` (con `positiva` en `chips` donde `chip_p
 |---|---|
 | Pide confidencial con sesión o con credencial del dispositivo | En `registros`, `reportante`, `usuario_id` y `dispositivo_id` en NULL; la identidad va a custodia. El evento `registro.recibido` lleva actor `custodiado`. |
 | Pide confidencial sin sesión ni credencial (CAM-18) | Se acepta como **anónimo**: no se guarda identidad ni hay custodia. Nunca se rechaza (regla 4). |
-| Una ronda que manda `confidencial` | El servidor lo ignora; la ronda entra con su firma. Custodiar un registro con `ronda_id` se rechaza. |
+| Una ronda que manda `confidencial` (RON-3) | El servidor la acepta e ignora la marca; la ronda entra con su firma. Un registro con `ronda_id` no pasa por custodia. |
 
 Dónde se busca el nombre del reportante (no tiene que aparecer): bandeja, detalle, CSV, API de integraciones, copiloto, pedido
 a Claude (el falso guarda el cuerpo), `obsex.log` y mensajes de error. Además:
@@ -122,7 +145,7 @@ El teléfono guarda la lista de equipos (`obsex.equipos`). Con `lista_vieja_del_
 | Caso | Qué tiene que pasar |
 |---|---|
 | Lista de hoy, sin `copia_en` ni `estados_criticos` | No falla y no dice nada del estado. |
-| La copia no tenía estados y hoy hay uno | Como mucho "Sin estado crítico cargado", con la fecha de la copia. Nunca "liberado", "habilitado" ni "seguro". |
+| La copia no tenía estados y hoy hay uno | Como mucho el aviso fijo (`aviso_sin_estados` del contrato del QR), con la fecha de la copia. Nunca muestra el equipo como liberado, habilitado o seguro, ni usa verde o un tilde. |
 | La copia tenía uno y ya se levantó | Muestra el aviso con "Estado al {copia_en}". |
 | Vuelve la red | La lista se actualiza y la pantalla cambia. |
 
@@ -181,6 +204,6 @@ Una observación cuenta como riesgo salvo que traiga `campos.positiva.valor` ver
 | C1 a C5, C7 y los casos K1 a K17 de [`casos-negativos.md`](../../contratos/seguridad/casos-negativos.md) | `tests/prueba_campo.py` y las que nombra ese documento | Ola 2 y 3, junto con cada capacidad. |
 | C1 y C6 en el navegador | `tests/prueba_navegador.py` | Con frontend-campo. |
 | C8 | `tests/prueba_modelo_sin_forzar.py` | Con el campo `positiva`. |
-| QR con cámara y ronda sin cobertura real | `docs/PRUEBA_MANUAL.md` | Antes del piloto. |
+| QR con cámara, ronda sin cobertura real y la subida a la cola v2 en Safari de iPhone (ADR 0025, 5.1: sin verificar) | `docs/PRUEBA_MANUAL.md` | Antes del piloto. |
 
 **Criterio:** todos los casos pasan al 100 %. Acá no hay umbrales de calidad: son reglas de datos y de privacidad.

@@ -40,8 +40,9 @@ ARCHIVOS = ("conjunto.json", "rondas.json", "relatos.json", "modo_prueba.json")
 TIPOS_EQUIPO = {"bomba_centrifuga", "compresor", "tanque", "tablero", "otro"}   # como app/servicios/equipos.py
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")                              # como app/servicios/equipos.py
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")                                    # como app/main.py
-TRAMPAS = {"al_reves", "cierre_primero", "conflicto", "cortes", "equipo_dos_veces", "incompleta", "invalidos",
-           "reloj_atrasado", "repetidos", "sesion_vence", "sin_cierre"}
+TRAMPAS = {"al_reves", "cierre_antes_del_final", "confidencial_ignorado", "conflicto", "cortes", "equipo_dos_veces",
+           "incompleta", "invalidos", "otra_persona", "reloj_atrasado", "repetidos", "sesion_vence", "sin_cierre", "sin_huella",
+           "sobre_invalido"}
 LOTE_MAXIMO = 50                                                                # ADR 0025
 
 CORREO = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -80,28 +81,6 @@ def con_fijos(esq, doc):
         elif isinstance(out.get(k), list) and "items" in sub:
             out[k] = [con_fijos(sub["items"], x) for x in out[k]]
     return out
-
-
-def esquema_item_de_lote(ronda):
-    """El contrato: los ítems del lote llevan los campos de items[], salvo recibido, registro_id y visto."""
-    item = copy.deepcopy(ronda["properties"]["items"]["items"])
-    for k in ("recibido", "registro_id", "visto"):
-        item["required"].remove(k)
-        del item["properties"][k]
-    return item
-
-
-def informe_qr(esq_qr, estados, copia_en):
-    """La respuesta del QR con los campos que declara el contrato: así sirve antes y después de unificar los nombres."""
-    campos = esq_qr["properties"]["estados"]["items"]["properties"]
-    items = []
-    for s in estados:
-        valores = dict(s, desde=s["en"], copia_en=copia_en)
-        items.append({k: valores[k] for k in campos if k in valores})
-    doc = {"estados": items}
-    if "copia_en" in esq_qr["properties"]:
-        doc["copia_en"] = copia_en
-    return doc
 
 
 # ------------------------------------------------------------------ utilidades
@@ -206,22 +185,13 @@ def validar_estados(c, sitios, por, personas, reglas):
             sorted((s["equipo"], s["tipo"], s["texto"], s["en"]) for _, s in publicos)
             == sorted((m["equipo"], m["tipo"], m["texto"], m["en"]) for m in vigente.values()))
     chequeo("vista pública: sin persona, sin id y sin sitio, y con la hora de la copia",
-            all(s["actor"] is None and "id" not in s and "sitio" not in s and s["copia_en"] == lista["copia_en"]
+            all(not {"actor", "id", "sitio"} & set(s) and s["copia_en"] == lista["copia_en"]
                 and s["equipo"] == codigo for codigo, s in publicos))
-    errores, falta_contrato = [], set()
+    errores = []
     for _, s in publicos:
         d = con_fijos(esq, s)
-        for e in validar(esq, d):
-            m = re.fullmatch(r"\$\.(id|sitio): falta", e)
-            if m:
-                falta_contrato.add(m.group(1))
-            else:
-                errores.append(e)
-        errores += reglas.coherencia_estado_equipo(d)
+        errores += validar(esq, d) + reglas.coherencia_estado_equipo(d)
     chequeo("vista pública: cumple estado_equipo.schema.json y su coherencia", bool(publicos) and not errores, errores[:3])
-    if falta_contrato:
-        print(f"  PEND  contrato: estado_equipo.schema.json todavía exige {', '.join(sorted(falta_contrato))} en la vista "
-              "pública; la decisión del dueño es sin id y sin sitio [arquitectura, alineación de campo]")
 
     qr = c["qr_estados_esperado"]
     chequeo("QR: publica lo mismo que la lista (tipo, texto y fecha), sin nada más",
@@ -230,16 +200,9 @@ def validar_estados(c, sitios, por, personas, reglas):
                 for e in lista["equipos"]))
     mal = []
     for codigo, estados in qr.items():
-        d = con_fijos(esq_qr, informe_qr(esq_qr, estados, lista["copia_en"]))
+        d = con_fijos(esq_qr, {"estados": estados, "copia_en": lista["copia_en"]})
         mal += [(codigo, e) for e in validar(esq_qr, d)]
-    chequeo("QR: cada equipo cumple seguridad/qr_estado_equipo.schema.json (leyenda y aviso del contrato)", not mal, mal[:3])
-    campos_qr = esq_qr["properties"]["estados"]["items"]["properties"]
-    if "desde" in campos_qr:
-        print("  PEND  contrato: qr_estado_equipo.schema.json todavía llama 'desde' a la fecha; la alineación dice 'en' "
-              "[seguridad-datos]")
-    if "copia_en" not in campos_qr and "copia_en" not in esq_qr["properties"]:
-        print("  PEND  contrato: qr_estado_equipo.schema.json no lleva copia_en; la decisión del dueño es que viaje "
-              "[seguridad-datos]")
+    chequeo("QR: cada equipo cumple seguridad/qr_estado_equipo.schema.json (leyenda, aviso y copia_en)", not mal, mal[:3])
 
 
 def validar_lista_vieja(c, por):
@@ -267,40 +230,65 @@ def validar_lista_vieja(c, por):
 
 # ------------------------------------------------------------------ rondas
 
-def servidor_de_referencia(ronda, esq_item, reglas):
-    """Aplica los envíos con la tabla del ADR 0025 (201 nuevo, 200 misma huella, 409 otro contenido o secuencia ocupada,
-    400 inválido). Devuelve los estados que dio, los ítems guardados y el cierre."""
-    items, cierre, dados = {}, None, []
+def sha256(obj):
+    return hashlib.sha256(canonico(obj).encode("utf-8")).hexdigest()
 
-    def guardar(item):
-        if validar(esq_item, item) or reglas._coherencia_resultado(item.get("resultado"), item.get("motivo"), "$"):
-            return 400
-        ya = items.get(item["id"])
-        if ya:
-            return 200 if canonico(ya) == canonico(item) else 409
-        if any(x["secuencia"] == item["secuencia"] for x in items.values()):
-            return 409
-        items[item["id"]] = item
-        return 201
 
+def sin(item, *claves):
+    return {k: v for k, v in item.items() if k not in claves}
+
+
+def servidor_de_referencia(ronda, esq_lote, por, relatos, reglas):
+    """Aplica los envíos como dice el ADR 0025: el primer pedido fija firma, persona y sitio (5.6 y 5.7); por ítem, 201
+    nuevo, 200 misma huella, 409 otro contenido o secuencia ocupada, 400 inválido; 400 o 409 al sobre entero."""
+    esq_item = esq_lote["properties"]["items"]["items"]
     parte = ronda["parte_esperado"]
     por_id = {i["id"]: i for i in parte["items"]}
+    items, cierre, dados, fijado = {}, None, [], None
+
+    def guardar(item):
+        """item: sin huella nula (si venía nula, la calcula el servidor)."""
+        huella = item.pop("huella") or sha256(item)
+        ya = items.get(item["id"])
+        if ya:
+            return 200 if ya["huella"] == huella else 409
+        if any(x["secuencia"] == item["secuencia"] for x in items.values()):
+            return 409
+        items[item["id"]] = dict(item, huella=huella)
+        return 201
+
     for e in ronda["envios"]:
+        if e["tipo"] == "lote" and validar(esq_lote, dict(e["cuerpo"], items=[])):
+            dados.append({"status": 400})
+            continue
+        if fijado is None:
+            equipo = (e["cuerpo"]["items"][0]["equipo"] if e["tipo"] == "lote"
+                      else relatos[e["relato_id"]]["equipo"] if e["tipo"] == "registro" else None)
+            fijado = {"firma": e["credencial"] or "declarado", "usuario_id": e["usuario_id"],
+                      "sitio": por[equipo]["sitio"] if equipo else "sin_sitio"}
+        elif fijado["usuario_id"] and e["usuario_id"] not in (None, fijado["usuario_id"]) and e["tipo"] != "registro":
+            dados.append({"status": 409, "error": "ronda_de_otra_persona"})
+            continue
         if e["tipo"] == "lote":
-            dados.append([{"id": i["id"], "status": guardar(i)} for i in e["cuerpo"]["items"]])
+            resultados = []
+            for i in e["cuerpo"]["items"]:
+                malo = validar(esq_item, i) or reglas._coherencia_resultado(i.get("resultado"), i.get("motivo"), "$")
+                resultados.append({"id": i["id"], "status": 400 if malo else guardar(dict(i))})
+            dados.append(resultados)
         elif e["tipo"] == "registro":
-            final = por_id[e["ronda"]["item_id"]]
-            dados.append(guardar({k: v for k, v in final.items() if k not in ("recibido", "registro_id", "visto")}))
+            final = por_id.get(relatos[e["relato_id"]]["registro_id"])   # sin ítem en el parte: queda como falla
+            dados.append(final and guardar(dict(sin(final, "recibido", "registro_id", "visto"), huella=None)))
         else:
-            huella = canonico(e["cuerpo"])
-            dados.append(201 if cierre is None else 200 if canonico(cierre) == huella else 409)
+            dados.append(201 if cierre is None else 200 if canonico(cierre) == canonico(e["cuerpo"]) else 409)
             cierre = cierre or e["cuerpo"]
-    return dados, items, cierre
+    return dados, items, cierre, fijado
 
 
 def validar_rondas(rondas, sitios, por, relatos, reglas):
     esq = contrato("ronda.schema.json")
-    esq_item = esquema_item_de_lote(esq)
+    esq_lote = contrato("ronda_lote.schema.json")
+    esq_resp = contrato("ronda_lote_respuesta.schema.json")
+    esq_item = esq_lote["properties"]["items"]["items"]
     chequeo("5 rondas", len(rondas) == 5, len(rondas))
     chequeo("hay rondas en los dos sitios", {r["parte_esperado"]["sitio"] for r in rondas} == sitios)
     ids = [i["id"] for r in rondas for i in r["parte_esperado"]["items"]] + [r["parte_esperado"]["id"] for r in rondas]
@@ -319,55 +307,75 @@ def validar_rondas(rondas, sitios, por, relatos, reglas):
         lotes = [e for e in envios if e["tipo"] == "lote"]
         rutas = all(
             (e["tipo"] == "lote" and (e["metodo"], e["ruta"]) == ("POST", f"/api/v1/rondas/{parte['id']}/items")
-             and len(e["cuerpo"]["items"]) <= LOTE_MAXIMO and e["cuerpo"]["sitio"] == parte["sitio"]
-             and e["cuerpo"]["reportante"] == parte["reportante"])
+             and e["cuerpo"]["ronda_id"] == parte["id"] and len(e["cuerpo"]["items"]) <= LOTE_MAXIMO)
             or (e["tipo"] == "registro" and e["metodo"] == "PUT" and e["ronda"]["id"] == parte["id"]
+                and set(e["ronda"]) == {"id", "secuencia", "como"}
                 and e["ruta"] == "/api/v1/registros/" + relatos[e["relato_id"]]["registro_id"])
             or (e["tipo"] == "cierre" and (e["metodo"], e["ruta"]) == ("PUT", f"/api/v1/rondas/{parte['id']}"))
             for e in envios)
         chequeo(f"{n}: lote, registro y cierre usan las rutas del ADR 0025", rutas)
-        chequeo(f"{n}: por el lote no viaja ninguna novedad",
-                all(i["resultado"] != "con_novedad" for e in lotes for i in e["cuerpo"]["items"]))
         mal = []
         for e in lotes:
-            for item, resp in zip(e["cuerpo"]["items"], e["esperado"]):
+            sobre_mal = validar(esq_lote, dict(e["cuerpo"], items=[]))
+            if sobre_mal:
+                if e["esperado"] != {"status": 400}:
+                    mal.append(("sobre", sobre_mal[:1]))
+                continue
+            esperados = e["esperado"] if isinstance(e["esperado"], list) else [None] * len(e["cuerpo"]["items"])
+            for item, resp in zip(e["cuerpo"]["items"], esperados):
                 errores = validar(esq_item, item) or reglas._coherencia_resultado(item["resultado"], item["motivo"], "$")
-                if bool(errores) != (resp["status"] == 400):
-                    mal.append((item["secuencia"], resp["status"], errores[:1]))
-        chequeo(f"{n}: un ítem del lote cumple el contrato salvo los que se esperan con 400", not mal, mal)
+                if bool(errores) != bool(resp and resp["status"] == 400):
+                    mal.append((item["secuencia"], errores[:1]))
+            if not any(x and x["status"] == 400 for x in esperados):
+                errores = validar(esq_lote, e["cuerpo"]) + reglas.coherencia_ronda_lote(e["cuerpo"])
+                if errores:
+                    mal.append(("lote", errores[:1]))
+        chequeo(f"{n}: cada lote cumple ronda_lote.schema.json salvo lo que se espera con 400", not mal, mal[:3])
+        mal = []
+        for e in [x for x in lotes if isinstance(x["esperado"], list)]:
+            resultados = [dict(x, error=None if x["status"] < 400 else "ejemplo") for x in e["esperado"]]
+            respuesta = con_fijos(esq_resp, {"ronda_id": parte["id"], "resultados": resultados})
+            mal += validar(esq_resp, respuesta) + reglas.coherencia_ronda_lote_respuesta(respuesta)
+            if [x["id"] for x in e["esperado"]] != [i["id"] for i in e["cuerpo"]["items"]]:
+                mal.append("los resultados no son los de los ítems del lote")
+        chequeo(f"{n}: las respuestas esperadas caben en ronda_lote_respuesta.schema.json", not mal, mal[:3])
 
         por_id = {i["id"]: i for i in items}
         mal = []
         for e in [x for x in envios if x["tipo"] == "registro"]:
-            it, rel = por_id.get(e["ronda"]["item_id"]), relatos[e["relato_id"]]
+            rel = relatos[e["relato_id"]]
+            it = por_id.get(rel["registro_id"])
             if (not it or it["resultado"] != "con_novedad" or it["registro_id"] != rel["registro_id"]
                     or it["equipo"] != rel["equipo"] or rel["pide_confidencial"]
                     or (e["ronda"]["secuencia"], e["ronda"]["como"]) != (it["secuencia"], it["como"])):
                 mal.append(e["relato_id"])
-        chequeo(f"{n}: cada novedad es un registro de ese equipo, enlazado por registro_id y nunca confidencial", not mal, mal)
+        chequeo(f"{n}: cada novedad es un registro de ese equipo, con su mismo id y nunca confidencial", not mal, mal)
 
-        dados, guardados, cierre = servidor_de_referencia(r, esq_item, reglas)
-        chequeo(f"{n}: los estados esperados salen de la tabla del ADR 0025",
+        dados, guardados, cierre, fijado = servidor_de_referencia(r, esq_lote, por, relatos, reglas)
+        chequeo(f"{n}: los estados esperados salen de las reglas del ADR 0025",
                 dados == [e["esperado"] for e in envios],
                 [(a, e["tipo"], e["esperado"]) for a, e in zip(dados, envios) if a != e["esperado"]][:2])
         chequeo(f"{n}: en el parte están los ítems que llegaron, tal como llegaron",
-                {k: {c: v for c, v in i.items() if c not in ("recibido", "registro_id", "visto")} for k, i in por_id.items()}
-                == guardados)
+                {k: sin(i, "recibido", "registro_id", "visto") for k, i in por_id.items()}
+                == {k: sin(i, "huella") for k, i in guardados.items()})
         declarados = cierre["items_declarados"] if cierre else None
         chequeo(f"{n}: el cierre del parte es el que se mandó, con su huella",
                 (parte["items_declarados"], parte["cerrada_cliente"], parte["iniciada_cliente"])
                 == ((declarados, cierre["cerrada_cliente"], cierre["iniciada_cliente"]) if cierre else (None, None, None))
-                and (cierre is None or cierre["huella"] == hashlib.sha256(
-                    canonico({k: v for k, v in cierre.items() if k != "huella"}).encode("utf-8")).hexdigest()))
-        chequeo(f"{n}: la firma es la de lo primero que llegó (ninguna credencial = declarado)",
-                parte["firma"] == (envios[0]["credencial"] or "declarado"), (parte["firma"], envios[0]["credencial"]))
+                and (cierre is None or cierre["huella"] == sha256(sin(cierre, "huella"))))
+        chequeo(f"{n}: firma y sitio son los que fijó el primer pedido",
+                (parte["firma"], parte["sitio"]) == (fijado["firma"], fijado["sitio"]), (parte["firma"], fijado))
+        chequeo(f"{n}: el cierre no sale antes que el primer ítem (5.6)", envios[0]["tipo"] != "cierre")
         chequeo(f"{n}: nada de visto de entrada y la ronda no es confidencial",
                 parte["confidencial"] is False and all(i["visto"] is None for i in items))
 
-        orden = [i["id"] for e in lotes for i in e["cuerpo"]["items"]] + [e["ronda"]["item_id"] for e in envios
-                                                                           if e["tipo"] == "registro"]
-        primera = [i["secuencia"] for e in lotes for i in e["cuerpo"]["items"][:1] if i["id"] in por_id]
-        estados = [x["status"] for e in lotes for x in e["esperado"]]
+        buenos = [e for e in lotes if isinstance(e["esperado"], list)]
+        orden = [i["id"] for e in buenos for i in e["cuerpo"]["items"]] + [relatos[e["relato_id"]]["registro_id"]
+                                                                           for e in envios if e["tipo"] == "registro"]
+        primera = [i["secuencia"] for e in buenos for i in e["cuerpo"]["items"][:1] if i["id"] in por_id]
+        estados = [x["status"] for e in buenos for x in e["esperado"]]
+        sobres = [e["esperado"]["status"] for e in lotes if isinstance(e["esperado"], dict)]
+        tipos = [e["tipo"] for e in envios]
         equipos = [i["equipo"] for i in items]
         pasa = {"cortes": any(e["respuesta_perdida"] for e in envios),
                 "repetidos": len(orden) > len(set(orden)),
@@ -378,8 +386,12 @@ def validar_rondas(rondas, sitios, por, relatos, reglas):
                 "sesion_vence": envios[0]["credencial"] == "sesion" and any(e["credencial"] is None for e in envios),
                 "conflicto": 409 in estados,
                 "invalidos": 400 in estados,
+                "sobre_invalido": 400 in sobres,
+                "otra_persona": 409 in sobres,
                 "sin_cierre": cierre is None,
-                "cierre_primero": envios[0]["tipo"] == "cierre"}
+                "sin_huella": any(i.get("huella") is None for e in lotes for i in e["cuerpo"]["items"]),
+                "confidencial_ignorado": any(e["cuerpo"].get("confidencial") for e in lotes),
+                "cierre_antes_del_final": "cierre" in tipos and "lote" in tipos[tipos.index("cierre"):]}
         mal = [t for t in r["trampas"] if not pasa.get(t)]
         chequeo(f"{n}: las trampas que anuncia existen", not mal, mal)
         vistas |= set(r["trampas"])
