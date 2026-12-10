@@ -223,6 +223,11 @@ with sync_playwright() as pw:
     pag.keyboard.press("Enter")
     chequeo("con la buena entra", esperar(lambda: pag.locator(".acc").count() == 0 and marco.locator("#tabs").is_visible()) is not None)
     print(f"         (desde escribir la contraseña hasta ver la bandeja: {time.time() - t0:.1f} s)")
+    tema_pc = "document.documentElement.dataset.tema || 'sol'"
+    marco.locator("[data-boton-tema]").click()
+    chequeo("al pasar la bandeja a noche, la ventana de PC acompaña", esperar(lambda: pag.evaluate(tema_pc) == "noche") is not None, pag.evaluate(tema_pc))
+    marco.locator("[data-boton-tema]").click()
+    chequeo("y vuelve a sol junto con ella", esperar(lambda: pag.evaluate(tema_pc) == "sol") is not None, pag.evaluate(tema_pc))
     pag.click('#pc-nav button[data-v="equipos"]')
     chequeo("la pantalla de equipos abre sin pedir nada más", esperar(lambda: marco.locator(".etiqueta-qr").count() >= 5) is not None)
 
