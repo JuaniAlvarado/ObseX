@@ -45,7 +45,8 @@ Opciones de `iniciar.py`:
 |---|---|
 | `--puerto N` | Puerto del servidor (por defecto, 8000). |
 | `--red` | Acepta conexiones de la red local (escucha en 0.0.0.0). Sin esta opción, el servidor escucha solo en esta computadora (127.0.0.1). Sin `PIN_REVISOR` ni inicio de sesión, con `--red` la bandeja queda abierta para cualquiera en esa red: definí uno de los dos antes. |
-| `--limpiar` | Borra los datos guardados (registros, audios, fotos y equipos agregados) antes de arrancar. Útil para empezar una presentación desde cero. |
+| `--host DIRECCIÓN` | Escucha solo en esa dirección (por ejemplo, la que usa un proxy inverso). No se combina con `--red`. La opción es de `iniciar.py`; `obsex_pc.py` no la tiene. |
+| `--limpiar` | Borra **toda la carpeta de datos** antes de arrancar: base, audios, fotos, equipos agregados, copias de la base, contraseña del inicio de sesión y foto de fondo. Útil para empezar una presentación desde cero. |
 
 ### Modo de prueba
 
@@ -58,7 +59,20 @@ Sirve para recorrer el flujo completo sin depender de servicios externos.
 
 ## 2. Configuración
 
-La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.env.example`).
+La configuración se lee de un archivo `.env` (modelo: `.env.example`). Por defecto está en la raíz del proyecto, y los datos van a `datos/`, también en la raíz. Dos variables del sistema, que se definen antes de arrancar (no dentro del `.env`), permiten sacarlos de la carpeta del programa:
+
+| Variable del sistema | Qué elige |
+|---|---|
+| `OBSEX_CONFIG` | La carpeta donde está el `.env`. Si la aplicación de escritorio arranca y no lo encuentra, lo crea ahí copiando `.env.example`. |
+| `OBSEX_DATOS` | La carpeta de la base, los audios, las fotos, las copias de la base y el registro `obsex.log`. |
+
+```powershell
+$env:OBSEX_CONFIG = "C:\ObseX-config"
+$env:OBSEX_DATOS = "C:\ObseX-datos"
+python iniciar.py
+```
+
+Sin esas variables todo queda como antes. Sirven, por ejemplo, para dejar el programa de solo lectura; ObseX todavía no trae un instalador ni un servicio que las fije. Probado en modo de prueba (`tests/prueba_config.py`), no como servicio de Windows o Linux ni con carpetas sin permiso de escritura.
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
@@ -83,6 +97,16 @@ Para verificar las claves:
 python tests/prueba_claves.py                    # prueba ambas claves e informa la latencia
 python tests/prueba_claves.py grabacion.webm     # además transcribe un audio de ejemplo
 ```
+
+### La base de datos y las actualizaciones
+
+La base es `obsex.db`, en la carpeta de datos. Cada cambio de su estructura es una **migración numerada**, que se aplica sola al arrancar:
+
+- Si la base ya tiene datos y hay una migración pendiente, antes se guarda una copia en `copias/`, dentro de la carpeta de datos (`obsex-AAAAMMDD-HHMMSS-vX-a-vY.db`), y se comprueba que la copia esté sana. La primera vez que se arranca esta versión sobre una base de la 2.4.1 se hace esa copia. La copia es **solo de la base**: los audios y las fotos no se copian.
+- Cada migración se aplica entera o no se aplica: si falla, la base queda como estaba.
+- Si la base la creó una versión más nueva de ObseX, se abre solo si los cambios que esta no conoce son agregados; si no, no arranca y pide instalar la versión que la creó.
+
+**Si una migración falla, ObseX no arranca.** El error dice el número y el nombre de la migración: se ve en la consola o, si se abrió con `ObseX.exe`, en `obsex.log`. No borres nada ni uses `--limpiar` (borra también las copias): la base quedó como estaba. Si el error dice que no se pudo hacer la copia, revisá que haya espacio en disco y permiso para escribir en la carpeta de datos, y volvé a arrancar. Si no, guardá el mensaje y consultá a quien mantiene ObseX. Para volver a una copia: con ObseX cerrado, poné la copia en lugar de `obsex.db` y borrá `obsex.db-wal` y `obsex.db-shm` si existen.
 
 ## 3. Uso desde el celular (https)
 
@@ -130,6 +154,14 @@ Los equipos incluidos son datos de ejemplo. Se agregan o corrigen desde la misma
 - **Prefiero escribir** mientras se graba detiene el micrófono y conserva lo grabado.
 - Con la preferencia del sistema de reducir el movimiento (`prefers-reduced-motion`), el botón que graba no late.
 
+La pantalla del celular muestra además, sin sesión y sin conexión:
+
+- la barra de peligro inmediato y, junto a ella, que ObseX no reemplaza los avisos obligatorios (ART, SRT, Secretaría de Energía, autoridad provincial);
+- dos avisos fijos: no usar el celular en áreas clasificadas salvo que sea un equipo certificado, y no grabar manejando;
+- plegado, **"Qué se envía y a quién"** (sección 9).
+
+Estos textos **todavía no los revisó un abogado** (tarea T5 y los avisos de campo).
+
 Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 
 | Pestaña | Contenido |
@@ -170,7 +202,8 @@ Componentes en `app/`:
 |---|---|
 | `main.py` | Rutas de la API (celular, revisor, equipos, inicio de sesión, aplicación de PC y foto de fondo), exportación CSV, servicio de archivos estáticos y retomar al arrancar. |
 | `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
-| `db.py` | Esquema SQLite y equipos de ejemplo. |
+| `bd/` | Conexión a SQLite, migraciones numeradas con copia previa (`bd/esquema.py`) y equipos de ejemplo. |
+| `db.py` | Capa de compatibilidad sobre `bd/` mientras se parte `main.py`. |
 | `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
 | `config.py` | Lectura de `.env`, modos, tiempos de espera y carpetas de datos. |
 | `acceso.py` | Correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos. |
@@ -178,8 +211,9 @@ Componentes en `app/`:
 
 ## 7. Personalización
 
-- **Diseño:** tema oscuro con tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en el bloque `:root` de `static/estilos.css` (marca `--acento`, fondo `--papel`, texto `--tinta`). El rojo se reserva para peligro. Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
-- **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se muestra automáticamente con un velo oscuro encima.
+- **Temas:** dos, sólidos y sin foto detrás de las pantallas de trabajo. **Sol** (claro de alto contraste) es el que se ve. **Noche** (oscuro) está definido en el CSS (`<html data-tema="noche">`) pero **todavía no hay un control en pantalla para elegirlo** ni se guarda en el teléfono. Marca petróleo (`#0e5c68`; en noche, `#63b9c6`). En el celular, lo tocable mide 56 px; en la bandeja de escritorio, 48 px. El rojo se reserva para riesgo a personas y la prioridad tiene forma además de color.
+- **Diseño:** tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en las variables del bloque `:root` de `static/estilos.css` (marca `--marca`, fondo `--fondo`, texto `--texto`). Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se ve, apenas, en la pantalla de ingreso (sección 15).
 - **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
 - **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
 - **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/main.py`, y `observacion_manual` en `app/ia.py`.
@@ -188,12 +222,12 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye ocho conjuntos de pruebas automáticas (375 chequeos el 10/12/2026). Las ocho se ejecutan en GitHub Actions con cada cambio, en Linux y en Windows (`.github/workflows/pruebas.yml`, con `python -m tests`); si algo falla, la salida de cada prueba queda guardada como artefacto de la ejecución. Todas corren en modo de prueba, sin llamar a los servicios reales.
+El proyecto incluye doce conjuntos de pruebas automáticas (512 chequeos el 10/12/2026). Los doce se ejecutan en GitHub Actions con cada cambio, en Linux y en Windows (`.github/workflows/pruebas.yml`, con `python -m tests`); si algo falla, la salida de cada prueba queda guardada como artefacto de la ejecución. Todas corren en modo de prueba, sin llamar a los servicios reales.
 
-La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Saltea los puertos ocupados y comprueba, con una huella en la carpeta de datos, que el servidor que contesta sea la instancia que levantó; si no, la prueba falla diciendo que ese puerto lo atiende otro servidor (`--puerto-inicial` cambia desde dónde busca). Si el orquestador falla con una prueba, esa queda como ERROR y siguen las demás. Lo que se repite entre pruebas (chequeo con contador, esperas por sondeo, resumen final) está en `tests/comun.py`. Nunca corre `tests/prueba_claves.py`.
+La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Los servidores falsos y las instancias que arrancan las pruebas toman puertos que elige el sistema. Saltea los puertos ocupados y comprueba, con una huella en la carpeta de datos, que el servidor que contesta sea la instancia que levantó; si no, la prueba falla diciendo que ese puerto lo atiende otro servidor (`--puerto-inicial` cambia desde dónde busca). Si el orquestador falla con una prueba, esa queda como ERROR y siguen las demás. Lo que se repite entre pruebas (chequeo con contador, esperas por sondeo, resumen final) está en `tests/comun.py`. Nunca corre `tests/prueba_claves.py`.
 
 ```bash
-python -m tests                      # las ocho
+python -m tests                      # las doce
 python -m tests api navegador        # solo esas (python -m tests --lista muestra los nombres)
 python -m tests --registros salida/  # deja ahí la salida de cada prueba y de cada servidor
 ```
@@ -206,7 +240,11 @@ python tests/prueba_api.py http://localhost:8000           # API (88 chequeos)
 python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (49 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
 python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
-python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (93 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (104 chequeos)
+python tests/prueba_config.py                              # dónde quedan .env, datos y registro, sin servidor (8 chequeos)
+python tests/prueba_migraciones.py                         # migraciones y copia previa, sin servidor (44 chequeos)
+python tests/prueba_rutas.py                               # las rutas de app/main.py, sin servidor (7 chequeos)
+python tests/datos/ia_proactiva/validar_conjunto.py        # conjunto de evaluación de la IA proactiva (66 chequeos)
 ```
 
 La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
@@ -219,7 +257,7 @@ python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión y
 La ventana de la aplicación de escritorio y el cliente para interfaces externas tienen cada uno su prueba, con su propia instancia (los comandos completos están en la cabecera de cada archivo):
 
 ```bash
-python tests/prueba_escritorio.py http://127.0.0.1:8040                          # aplicación de escritorio (19 chequeos)
+python tests/prueba_escritorio.py http://127.0.0.1:8040                          # aplicación de escritorio (20 chequeos)
 python tests/prueba_cliente_v0.py http://127.0.0.1:8050 http://127.0.0.1:8000    # cliente desde otro origen (13 chequeos)
 ```
 
@@ -231,7 +269,7 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 python herramientas/ci/todos.py
 ```
 
-En GitHub Actions los corre `.github/workflows/estatico.yml`, en Linux y Windows con Python 3.10 y 3.14. Solo usan la biblioteca estándar y el Node que trae el equipo de GitHub: no instalan nada.
+En GitHub Actions los corre `.github/workflows/estatico.yml`, en Linux y Windows con Python 3.10 y 3.14. Solo usan la biblioteca estándar y el Node que trae el equipo de GitHub: no instalan nada. Además, en GitHub (no en `todos.py`) un trabajo aparte instala `ruff` y lista hallazgos de Python (reglas F y E722) sin frenar el resultado, hasta que termine la partición de `app/main.py`.
 
 | Conjunto | Qué cubre |
 |---|---|
@@ -242,7 +280,11 @@ En GitHub Actions los corre `.github/workflows/estatico.yml`, en Linux y Windows
 | Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |
 | Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`: en bash para Linux y en Python, `cloudflared.py` y `navegador.py`, para Windows; `obsex_pc.py` corre con el mismo Python las rutas que terminan en `.py`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
 | Cliente externo | `integraciones/v0/obsex-cliente.js` desde otro origen: CORS, cola sin conexión, envío único y repregunta. |
-| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque), hoja de QR verificada con un lector de QR real y botón Reintentar del revisor (visible solo en registros "a mano", estado de carga y error). Captura que abre en texto sin transcripción, detalle del revisor que se vacía al cambiar de filtro, "Quitar" con confirmación, "Requiere atención", reenvío ante un 404, micrófono que se apaga al pasar a escribir, botón sin latido con `prefers-reduced-motion`, y que el rótulo "simulado" y la barra de peligro siguen a la vista. |
+| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque), hoja de QR verificada con un lector de QR real y botón Reintentar del revisor (visible solo en registros "a mano", estado de carga y error). Captura que abre en texto sin transcripción, detalle del revisor que se vacía al cambiar de filtro, "Quitar" con confirmación, "Requiere atención", reenvío ante un 404, micrófono que se apaga al pasar a escribir, botón sin latido con `prefers-reduced-motion`, y que el rótulo "simulado" y la barra de peligro siguen a la vista. Sin conexión ni sesión: los avisos de campo, el límite legal y "Qué se envía y a quién". |
+| Configuración | Con `OBSEX_CONFIG` y `OBSEX_DATOS`, el `.env` se lee de una carpeta y la base y el registro quedan en la otra, sin crear archivos en la carpeta del programa; sin las variables, todo sigue en la raíz. |
+| Migraciones | Numeradas, con copia previa, todo o nada, base creada por una versión más nueva y bajada de las que solo agregan. |
+| Rutas | `app.routes`, los middlewares y su orden no cambian al partir `app/main.py`. |
+| Conjunto de evaluación | El conjunto ficticio para la IA proactiva (que todavía no existe en el código) es consistente: ids, referencias, etiquetas, patrones y sin datos reales. |
 
 **Pendiente de validar en condiciones reales:**
 
@@ -256,6 +298,7 @@ En GitHub Actions los corre `.github/workflows/estatico.yml`, en Linux y Windows
 ## 9. Datos y privacidad
 
 - **Datos que ingresan:** audio, foto, texto del relato, código del equipo y nombre opcional de quien registra.
+- **Aviso en el celular:** el apartado "Qué se envía y a quién" dice lo que hace el código: el relato, la foto y el equipo van al servidor de la empresa; el audio, a ElevenLabs; el texto, la foto y los datos del equipo, a Anthropic; el nombre de quien registra no sale del servidor; si se usa la dirección pública, la conexión pasa por Cloudflare; en modo de prueba no sale nada. Falta la revisión de un abogado: si cambia lo que se envía, hay que cambiar el texto.
 - **Terceros:** el audio se envía a ElevenLabs para su transcripción; el texto y la foto, a la API de Anthropic (Claude). Las condiciones de retención y uso de datos de cada proveedor deben revisarse y acordarse con la organización antes de un piloto.
 - **Almacenamiento:** `datos/` (base SQLite, audios y fotos), sin cifrar.
 - **Archivos recibidos:** el nombre y el tipo de la foto y del audio no salen de lo que manda el celular (ver sección 6), y el servidor comprueba que cada archivo quede dentro de `datos/fotos` o `datos/audios`. Al servirlos, la foto lleva el tipo que indican sus bytes, el audio uno de la lista fija, y ambos la cabecera `X-Content-Type-Options: nosniff`, para que el navegador no los interprete como otra cosa (por ejemplo, una página).
@@ -286,6 +329,7 @@ Para un piloto en una organización se recomienda agregar autenticación por usu
 | Registros "a mano" por una caída momentánea del servicio (por ejemplo, HTTP 500) | Botón **Reintentar** en el detalle del revisor, cuando el servicio vuelva. |
 | Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
 | Se ve una versión anterior de la página | Recargar una vez con conexión. |
+| ObseX no arranca y el error dice "Falló la migración" | Ver "La base de datos y las actualizaciones" (sección 2). No borres la carpeta de datos. |
 | La página responde "Host no permitido" | Se entró con un nombre que el servidor no acepta (sección 9). Entrar por `localhost`, la IP o la dirección del túnel, o poner ese nombre en `URL_PUBLICA`. |
 | "Demasiados intentos" al poner el PIN | Hubo cinco PIN equivocados desde ese equipo. Esperar 30 segundos y probar de nuevo. |
 
@@ -323,7 +367,7 @@ Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
 - La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**.
 - En macOS o Linux: `pip install -r requirements.txt` y `python3 obsex_pc.py`. Opciones: `--puerto`, `--sin-tunel`, `--red` (acepta conexiones de la red local) y `--limpiar`.
 
-**Versión.** El archivo `VERSION` de la raíz es la fuente única del número (hoy 2.4.1). `fuentes_lanzador/comprobar_version.py` comprueba que `lanzador.rc` (y el `VERSION` escrito en `app/main.py`, mientras siga ahí) coincidan con él; `construir.sh` lo corre y no compila si no coinciden.
+**Versión.** El archivo `VERSION` de la raíz es la fuente única del número (hoy 2.4.1). `fuentes_lanzador/comprobar_version.py` comprueba que `lanzador.rc` coincida con él (`app/main.py` la lee de ese archivo); `construir.sh` lo corre y no compila si no coinciden.
 
 **Compilar el lanzador.** El código fuente está en `fuentes_lanzador/` (`lanzador.c` y `lanzador.rc`). Desde Linux o macOS, con Zig instalado (`pip install ziglang`):
 
@@ -370,6 +414,6 @@ ObseX puede pedir **correo habilitado y contraseña**, con una pantalla de ingre
 
 ## 15. Foto de fondo
 
-En la aplicación de escritorio: **Celular → Foto de fondo → "Elegir foto"**. Acepta JPG, PNG o WebP, la reduce a 1920 px y la guarda en `datos/portada.img`; se ve en la computadora y en el celular. "Volver al dibujo" la quita. Solo se puede cambiar desde la propia computadora.
+En la aplicación de escritorio: **Celular → Foto de fondo → "Elegir foto"**. Acepta JPG, PNG o WebP, la reduce a 1920 px y la guarda en `datos/portada.img`; se ve solo en la pantalla de ingreso (con el inicio de sesión activado), desenfocada y bajo un velo del color del fondo, en la computadora y en el celular. "Volver al dibujo" la quita. Solo se puede cambiar desde la propia computadora.
 
 También se puede guardar la imagen como `static/portada.jpg`. Si no hay ninguna foto, se usa la ilustración `static/portada.svg`. Usar una foto propia o con licencia que permita su uso.

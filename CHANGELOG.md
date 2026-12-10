@@ -29,6 +29,8 @@ tests/prueba_acceso.py (a4c6060) y de tests/prueba_navegador.py (ffe9a2e), la cl
 del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/enterprise/ y docs/investigacion/.
 Tampoco van los ADR 0012 a 0019 ni docs/contratos/ (d76d5ec, 2185b7b, efa72d2: propuestas, nada implementado), el diseño de
 la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ y el comentario de requirements-dev.txt.
+Tampoco van la IA proactiva (ADR 0020 a 0024, contratos, prototipos y conjunto de evaluación: solo diseño, nada
+implementado), app/db.py como capa de compatibilidad, ia.esquema(), .gitignore (/datos/) ni la prueba de escritorio.
 -->
 
 ### Seguridad
@@ -61,6 +63,16 @@ la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ 
   equipo van al servidor de la empresa; el audio a ElevenLabs; el texto, la foto y los datos del equipo a Anthropic; el
   nombre del reportante no sale del servidor; la dirección pública pasa por Cloudflare; en modo de prueba no sale nada.
   Escrito contra el código; falta la revisión de un abogado (`static/index.html`, `obsex-v7`).
+- Configuración y datos fuera del programa: `OBSEX_CONFIG` elige la carpeta del `.env` (además de `OBSEX_DATOS`, la de los
+  datos), y `obsex.log` va a la carpeta de datos. Sin las variables, todo queda como antes. Probado en modo de prueba, no
+  como servicio (`app/config.py`, commit `54b5773`).
+- `python iniciar.py --host DIRECCIÓN` para escuchar solo en esa dirección, por ejemplo detrás de un proxy inverso; no se
+  combina con `--red` (`iniciar.py`, commit `54b5773`).
+- Avisos fijos en el celular, sin sesión y sin conexión: no usar el celular en áreas clasificadas salvo que sea un equipo
+  certificado, no grabar manejando, y que ObseX no reemplaza los avisos obligatorios (ART, SRT, Secretaría de Energía,
+  autoridad provincial). Falta la revisión de un abogado (`static/index.html`, commit `3c3c4c7`).
+- Migraciones numeradas de la base, con copia previa en `datos/copias/` y comprobación de la copia: cada migración se aplica
+  entera o no se aplica, y si falla ObseX no arranca y la base queda como estaba (`app/bd/`, commit `2a0195e`).
 - Botón **Reintentar** en la bandeja del revisor para un registro que quedó "a mano" por una falla del servicio: vuelve a
   procesar el relato y el audio guardados (`POST /api/registros/{id}/reintentar`, solo el revisor). Si una persona ya revisó
   la ficha responde 409 y no la pisa; dos clics lanzan un solo proceso; si sale, suma los intentos y deja escrito por qué
@@ -75,12 +87,15 @@ la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ 
   `static/estilos.css`, commits `ed18886` y `ef65f30`).
 - Archivo `VERSION` en la raíz como fuente única de la versión (hoy 2.4.1). `fuentes_lanzador/construir.sh` corre
   `comprobar_version.py` y no compila `ObseX.exe` si `lanzador.rc` no coincide (commit `91fff6a`).
-- Para quien desarrolla: `python -m tests` corre las ocho pruebas automáticas, cada una con su instancia recién creada, en
+- Para quien desarrolla: pruebas nuevas de configuración, migraciones y rutas, y la validación de un conjunto ficticio de
+  evaluación para la IA proactiva; las pruebas ya no usan puertos fijos; `ruff` corre en GitHub Actions como informe, sin
+  frenar (commits `54b5773`, `2a0195e`, `b34d81d`, `d5db1c1`, `9921314` y `68b9ea4`).
+- Para quien desarrolla: `python -m tests` corre las pruebas automáticas, cada una con su instancia recién creada, en
   modo de prueba y sin leer las claves de `.env`; nunca corre `tests/prueba_claves.py`. Y `docs/PRUEBA_MANUAL.md`, con los
   casos para probar a mano en dispositivos reales (commits `0d43d0b` y `28eb710`).
 - Para quien desarrolla: el orquestador saltea puertos ocupados y comprueba que el servidor que contesta sea su propia
   instancia (si no, falla en claro); lo común de las pruebas está en `tests/comun.py`. La integración continua corre
-  `python -m tests`, las ocho pruebas, en Linux y en Windows, y guarda la salida si algo falla (`tests/__main__.py`,
+  `python -m tests` en Linux y en Windows, y guarda la salida si algo falla (`tests/__main__.py`,
   `.github/workflows/pruebas.yml`, commit `b89f475`).
 - Para quien desarrolla: chequeos estáticos que corren en segundos y sin instalar nada (compilación, `node --check`, JSON,
   versión única, reglas 11 y 12, secretos, dependencias y peso de `static/`): `python herramientas/ci/todos.py` en la PC y
@@ -88,6 +103,11 @@ la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ 
 
 ### Cambiado
 
+- Aspecto: dos temas sólidos (sol, el que se ve; noche, definido en el CSS pero todavía sin control para elegirlo), marca
+  petróleo en lugar de naranja, lo tocable en el celular mide 56 px, el rojo se usa solo para riesgo a personas y la
+  prioridad tiene forma además de color. Las pantallas de trabajo ya no tienen vidrio ni foto de fondo; la foto elegida en
+  la PC se ve solo en la pantalla de ingreso. Falta verlo en celulares reales, con sol y guantes (`static/estilos.css`,
+  commit `1eac93e`).
 - "Quitar de la lista" en el celular pide confirmación si el registro o su respuesta no llegaron al servidor, y quita
   también la respuesta. En el cliente de `integraciones/v0`, quitar algo sin enviar exige `{ confirmado: true }`; el
   cliente suma los campos `requiereAtencion` y `sinEnviar` (`static/app.js`, `integraciones/v0/obsex-cliente.js`, commit
@@ -109,6 +129,8 @@ la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ 
 
 ### Corregido
 
+- Reintentar: el estado final y la historia de la falla anterior se guardan juntos; antes se podía ver el registro terminado
+  sin esa historia (`app/main.py`, commit `7613358`).
 - Un tiempo agotado, una conexión cortada, una página HTML en lugar de JSON (un proxy) o un JSON que no es un objeto, en
   la llamada a ElevenLabs o a Claude, dejaban el registro en "procesando" para siempre, sin fichas y por eso invisible en la
   bandeja. Ahora pasa a "a mano" con el motivo, y el proceso corre dentro de un guardián que nunca lo deja en "procesando"

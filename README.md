@@ -92,7 +92,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | Ocho conjuntos de pruebas automáticas (API, integraciones, modo de prueba, interfaz, inicio de sesión, aplicación de escritorio y cliente externo, con Playwright); las ocho corren en GitHub Actions, en Linux y Windows, junto con chequeos estáticos |
+| Calidad | Doce conjuntos de pruebas automáticas (API, integraciones, modo de prueba, configuración, migraciones, rutas, interfaz, inicio de sesión, aplicación de escritorio, cliente externo y otros, con Playwright); los doce corren en GitHub Actions, en Linux y Windows, junto con chequeos estáticos |
 
 ## Inicio rápido
 
@@ -121,9 +121,9 @@ python iniciar.py
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
 
-`iniciar.py` escucha solo en esta computadora; para abrirlo a la red local, `python iniciar.py --red` (definí antes `PIN_REVISOR` o el inicio de sesión, o la bandeja queda abierta para esa red). Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
+`iniciar.py` escucha solo en esta computadora; para abrirlo a la red local, `python iniciar.py --red`, o `--host DIRECCIÓN` para una sola dirección (definí antes `PIN_REVISOR` o el inicio de sesión, o la bandeja queda abierta para esa red). Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
 
-Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
+Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. El `.env` y los datos se pueden sacar de la carpeta del programa con `OBSEX_CONFIG` y `OBSEX_DATOS` (ver la [guía técnica](docs/GUIA.md#2-configuración)). Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
 
 ## Estructura del proyecto
 
@@ -147,7 +147,7 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
-python -m tests                                            # las ocho pruebas, cada una con su instancia
+python -m tests                                            # las doce pruebas
 python -m tests api navegador                              # solo esas
 python herramientas/ci/todos.py                            # chequeos estáticos, en segundos
 ```
