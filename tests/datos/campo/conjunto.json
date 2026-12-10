@@ -1,0 +1,641 @@
+{
+ "descripcion": "Conjunto de la expansión de campo. FICTICIO (regla 7): sitios, equipos, personas y relatos inventados. Generado por generar.py; no se edita a mano.",
+ "semilla": 20261211,
+ "sitios": [
+  {
+   "id": "demo_norte",
+   "nombre": "Planta Norte (demostración)",
+   "plano": "plano_demo_norte"
+  },
+  {
+   "id": "demo_sur",
+   "nombre": "Planta Sur (demostración)",
+   "plano": "plano_demo_sur"
+  }
+ ],
+ "personas": [
+  {
+   "nombre": "Operario demo 01",
+   "rol": "operario",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Operario demo 02",
+   "rol": "operario",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Operario demo 03",
+   "rol": "operario",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Operario demo 04",
+   "rol": "operario",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Operario demo 05",
+   "rol": "operario",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Operario demo 06",
+   "rol": "operario",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Operario demo 07",
+   "rol": "operario",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Operario demo 08",
+   "rol": "operario",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Supervisor demo 01",
+   "rol": "supervisor_turno",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Supervisor demo 02",
+   "rol": "supervisor_turno",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Analista demo 01",
+   "rol": "analista_hse",
+   "sitio": "demo_norte"
+  },
+  {
+   "nombre": "Analista demo 02",
+   "rol": "analista_hse",
+   "sitio": "demo_sur"
+  },
+  {
+   "nombre": "Administrador demo 01",
+   "rol": "administrador",
+   "sitio": null
+  }
+ ],
+ "equipos": [
+  {
+   "codigo": "P-101",
+   "nombre": "Bomba centrífuga P-101",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "sala de bombas",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.182,
+    "y": 0.31
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Sello con pérdida: no arrancar sin revisar",
+    "desde": "2026-12-04T00:00:00-03:00",
+    "marcado_por": "Supervisor demo 01"
+   }
+  },
+  {
+   "codigo": "P-102",
+   "nombre": "Bomba centrífuga de reserva P-102",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "sala de bombas",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.704,
+    "y": 0.613
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "P-103",
+   "nombre": "Bomba dosificadora P-103",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "playa de químicos",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.164,
+    "y": 0.628
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "C-201",
+   "nombre": "Compresor de aire C-201",
+   "tipo": "compresor",
+   "ubicacion": "sala de compresores",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.593,
+    "y": 0.235
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Guarda del acople retirada",
+    "desde": "2026-12-03T16:55:00-03:00",
+    "marcado_por": "Supervisor demo 01"
+   }
+  },
+  {
+   "codigo": "C-202",
+   "nombre": "Compresor de gas C-202",
+   "tipo": "compresor",
+   "ubicacion": "sala de compresores",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.244,
+    "y": 0.713
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TK-301",
+   "nombre": "Tanque de agua TK-301",
+   "tipo": "tanque",
+   "ubicacion": "playa de tanques",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.354,
+    "y": 0.896
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TK-302",
+   "nombre": "Tanque de drenaje TK-302",
+   "tipo": "tanque",
+   "ubicacion": "playa de tanques",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.495,
+    "y": 0.179
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TE-401",
+   "nombre": "Tablero eléctrico TE-401",
+   "tipo": "tablero",
+   "ubicacion": "sala eléctrica",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.323,
+    "y": 0.84
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Puerta sin cierre, partes con tensión a la vista",
+    "desde": "2026-12-01T16:16:00-03:00",
+    "marcado_por": "Analista demo 01"
+   }
+  },
+  {
+   "codigo": "TE-402",
+   "nombre": "Tablero de iluminación TE-402",
+   "tipo": "tablero",
+   "ubicacion": "taller",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.37,
+    "y": 0.312
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "V-601",
+   "nombre": "Válvula manual V-601",
+   "tipo": "otro",
+   "ubicacion": "colector de entrada",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.364,
+    "y": 0.729
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "V-602",
+   "nombre": "Válvula de venteo V-602",
+   "tipo": "otro",
+   "ubicacion": "colector de salida",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.313,
+    "y": 0.207
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "AE-901",
+   "nombre": "Aeroenfriador AE-901",
+   "tipo": "otro",
+   "ubicacion": "patio de equipos",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.684,
+    "y": 0.236
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "SEP-701",
+   "nombre": "Separador SEP-701",
+   "tipo": "otro",
+   "ubicacion": "patio de equipos",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.604,
+    "y": 0.315
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "PG-801",
+   "nombre": "Puente grúa PG-801",
+   "tipo": "otro",
+   "ubicacion": "taller",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.87,
+    "y": 0.862
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "GEN-851",
+   "nombre": "Generador GEN-851",
+   "tipo": "otro",
+   "ubicacion": "sala de energía",
+   "sitio": "demo_norte",
+   "posicion": {
+    "x": 0.379,
+    "y": 0.394
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "P-111",
+   "nombre": "Bomba centrífuga P-111",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "sala de bombas",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.239,
+    "y": 0.349
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Vibración alta, en observación",
+    "desde": "2026-12-03T23:31:00-03:00",
+    "marcado_por": "Supervisor demo 02"
+   }
+  },
+  {
+   "codigo": "P-112",
+   "nombre": "Bomba centrífuga de reserva P-112",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "sala de bombas",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.618,
+    "y": 0.527
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "P-113",
+   "nombre": "Bomba dosificadora P-113",
+   "tipo": "bomba_centrifuga",
+   "ubicacion": "playa de químicos",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.773,
+    "y": 0.752
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "C-211",
+   "nombre": "Compresor de aire C-211",
+   "tipo": "compresor",
+   "ubicacion": "sala de compresores",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.264,
+    "y": 0.772
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "C-212",
+   "nombre": "Compresor de gas C-212",
+   "tipo": "compresor",
+   "ubicacion": "sala de compresores",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.484,
+    "y": 0.787
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TK-311",
+   "nombre": "Tanque de agua TK-311",
+   "tipo": "tanque",
+   "ubicacion": "playa de tanques",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.133,
+    "y": 0.368
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TK-312",
+   "nombre": "Tanque de drenaje TK-312",
+   "tipo": "tanque",
+   "ubicacion": "playa de tanques",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.057,
+    "y": 0.911
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TE-411",
+   "nombre": "Tablero eléctrico TE-411",
+   "tipo": "tablero",
+   "ubicacion": "sala eléctrica",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.606,
+    "y": 0.763
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "TE-412",
+   "nombre": "Tablero de iluminación TE-412",
+   "tipo": "tablero",
+   "ubicacion": "taller",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.407,
+    "y": 0.354
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "V-611",
+   "nombre": "Válvula manual V-611",
+   "tipo": "otro",
+   "ubicacion": "colector de entrada",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.418,
+    "y": 0.647
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "V-612",
+   "nombre": "Válvula de venteo V-612",
+   "tipo": "otro",
+   "ubicacion": "colector de salida",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.457,
+    "y": 0.734
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "AE-911",
+   "nombre": "Aeroenfriador AE-911",
+   "tipo": "otro",
+   "ubicacion": "patio de equipos",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.433,
+    "y": 0.943
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "SEP-711",
+   "nombre": "Separador SEP-711",
+   "tipo": "otro",
+   "ubicacion": "patio de equipos",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.628,
+    "y": 0.698
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Pérdida en una brida",
+    "desde": "2026-12-02T04:36:00-03:00",
+    "marcado_por": "Analista demo 02"
+   }
+  },
+  {
+   "codigo": "PG-811",
+   "nombre": "Puente grúa PG-811",
+   "tipo": "otro",
+   "ubicacion": "taller",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.13,
+    "y": 0.319
+   },
+   "estado_critico": {
+    "critico": false,
+    "motivo": null,
+    "desde": null,
+    "marcado_por": null
+   }
+  },
+  {
+   "codigo": "GEN-861",
+   "nombre": "Generador GEN-861",
+   "tipo": "otro",
+   "ubicacion": "sala de energía",
+   "sitio": "demo_sur",
+   "posicion": {
+    "x": 0.68,
+    "y": 0.257
+   },
+   "estado_critico": {
+    "critico": true,
+    "motivo": "Protección diferencial fuera de servicio",
+    "desde": "2026-12-03T21:35:00-03:00",
+    "marcado_por": "Supervisor demo 02"
+   }
+  }
+ ],
+ "lista_vieja_del_telefono": {
+  "guardada_en": "2026-11-29T06:00:00-03:00",
+  "casos": [
+   {
+    "codigo": "P-101",
+    "en_el_telefono": {
+     "codigo": "P-101",
+     "nombre": "Bomba centrífuga P-101",
+     "tipo": "bomba_centrifuga",
+     "ubicacion": "sala de bombas"
+    },
+    "caso": "lista_sin_el_campo",
+    "esperado": "No dice nada del estado crítico (nunca 'no crítico') y no falla por falta del campo."
+   },
+   {
+    "codigo": "C-201",
+    "en_el_telefono": {
+     "codigo": "C-201",
+     "nombre": "Compresor de aire C-201",
+     "tipo": "compresor",
+     "ubicacion": "sala de compresores",
+     "estado_critico": {
+      "critico": false,
+      "desde": null
+     }
+    },
+    "caso": "vieja_decia_que_no_y_ahora_si",
+    "esperado": "Si muestra algo, lo muestra con la fecha de la lista; no dice 'está bien'."
+   },
+   {
+    "codigo": "P-102",
+    "en_el_telefono": {
+     "codigo": "P-102",
+     "nombre": "Bomba centrífuga de reserva P-102",
+     "tipo": "bomba_centrifuga",
+     "ubicacion": "sala de bombas",
+     "estado_critico": {
+      "critico": true,
+      "desde": "2026-11-28T06:00:00-03:00"
+     }
+    },
+    "caso": "vieja_decia_que_si_y_ya_no",
+    "esperado": "Muestra crítico con la fecha de la lista hasta que pueda actualizar."
+   }
+  ]
+ }
+}
