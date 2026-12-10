@@ -243,7 +243,7 @@ python tests/prueba_ia_simulada.py                         # modo de prueba de a
 python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (118 chequeos)
 python tests/prueba_config.py                              # dónde quedan .env, datos y registro, sin servidor (8 chequeos)
 python tests/prueba_migraciones.py                         # migraciones y copia previa, sin servidor (43 chequeos)
-python tests/prueba_rutas.py                               # las rutas de app/main.py, sin servidor (7 chequeos)
+python tests/prueba_rutas.py                               # las rutas de app/main.py y app/rutas, sin servidor (13 chequeos)
 python tests/datos/ia_proactiva/validar_conjunto.py        # conjunto de evaluación de la IA proactiva (66 chequeos)
 ```
 
@@ -367,7 +367,7 @@ Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
 - La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**.
 - En macOS o Linux: `pip install -r requirements.txt` y `python3 obsex_pc.py`. Opciones: `--puerto`, `--sin-tunel`, `--red` (acepta conexiones de la red local) y `--limpiar`.
 
-**Versión.** El archivo `VERSION` de la raíz es la fuente única del número (hoy 2.4.1). `fuentes_lanzador/comprobar_version.py` comprueba que `lanzador.rc` coincida con él (`app/main.py` la lee de ese archivo); `construir.sh` lo corre y no compila si no coinciden.
+**Versión.** El archivo `VERSION` de la raíz es la fuente única del número (hoy 2.4.1). `fuentes_lanzador/comprobar_version.py` comprueba que `lanzador.rc` coincida con él (`app/config.py` la lee de ese archivo); `construir.sh` lo corre y no compila si no coinciden.
 
 **Compilar el lanzador.** El código fuente está en `fuentes_lanzador/` (`lanzador.c` y `lanzador.rc`). Desde Linux o macOS, con Zig instalado (`pip install ziglang`):
 

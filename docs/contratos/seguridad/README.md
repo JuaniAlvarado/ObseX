@@ -34,7 +34,7 @@ python docs/contratos/seguridad/verificar_auditoria.py docs/contratos/seguridad/
 `comprobar.py` importa `app.main` en modo de prueba, con la carpeta de datos en un directorio temporal y las variables de claves
 vacías: no llama a ningún servicio ni usa claves.
 
-Cuando cambie una ruta en `app/main.py`, se actualiza `matriz_permisos.json` en el mismo pull request; `comprobar.py` falla si
+Cuando cambie una ruta en `app/rutas/`, se actualiza `matriz_permisos.json` en el mismo pull request; `comprobar.py` falla si
 falta una fila. Una ruta `prevista` que ya existe en el código se pasa a `existe`.
 
 Los datos de los ejemplos son ficticios (regla 7): identificadores inventados, sin personas, empresas ni yacimientos reales.
