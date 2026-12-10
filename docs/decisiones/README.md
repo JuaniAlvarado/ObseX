@@ -29,10 +29,13 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0006](0006-excepcion-regla-8-ingreso-corporativo.md) | Ingreso con la cuenta corporativa (OIDC): ¿excepción a la regla 8? | Propuesta |
 | [0007](0007-como-se-prueban-las-cosas.md) | Cómo se prueban las cosas: orquestador propio, CI también en Windows y falsos en Python | Aceptada (10/12/2026) |
 | [0008](0008-congelar-funciones-grandes-en-main.md) | Congelar las funciones grandes en `app/main.py` mientras se parte | Aceptada (10/12/2026) |
+| [0009](0009-estructura-de-app-por-modulos.md) | Estructura de `app/` por módulos: rutas, servicios y datos (con el mapa de `app/main.py` y el plan de H4) | Propuesta |
+| [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
-`docs/propuestas/README.md`, sección 3: ninguna está tomada.
+`docs/propuestas/README.md`, sección 3: el dueño aceptó 0004, 0005, 0007 y 0008 el 10/12/2026; 0006 sigue en discusión.
+0009 y 0010 preparan el hito H4 de `docs/propuestas/enterprise/roadmap.md`.
 
 ## Plantilla
 
