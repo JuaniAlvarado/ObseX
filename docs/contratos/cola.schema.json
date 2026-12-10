@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "obsex/cola.v2.item",
   "title": "Ítem de la cola del celular, IndexedDB v2 (ADR 0012 y 0025)",
-  "description": "El Blob del adjunto va en 'datos' y no se describe acá. Estados técnicos; los nombres en pantalla los propone producto-docs. Ronda (ADR 0025): 'ronda_item' es un 'sin_novedad' o 'no_accesible' (sin adjuntos, se envía en lote); 'ronda_cierre' cierra la ronda; una novedad es un 'registro' con ronda_id, secuencia y resultado 'con_novedad'. Coherencia en comprobar.py (coherencia_cola).",
+  "description": "El Blob del adjunto va en 'datos' y no se describe acá. Estados técnicos; los nombres en pantalla los propone producto-docs. Ronda (ADR 0025): 'ronda_item' es un 'sin_novedad' o 'no_accesible' (sin adjuntos, se envía en lote); 'ronda_cierre' cierra la ronda; una novedad es un 'registro' con ronda_id, secuencia y resultado 'con_novedad', y su ítem de ronda es el registro (sin id aparte). 'en_respaldo': guardado en la base obsex-respaldo porque obsex no abrió (ADR 0025, 5.1). Coherencia en comprobar.py (coherencia_cola).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -33,6 +33,7 @@
     "estado": {
       "type": "string",
       "enum": [
+        "en_respaldo",
         "guardado",
         "enviando_metadatos",
         "subiendo_adjunto",
@@ -96,7 +97,7 @@
         "maxLength": 40
       },
       "maxItems": 3,
-      "description": "Chips que tocó el operario. El chip 'positiva' (ADR 0025) llega a la ficha como positiva con fuente 'declarado'."
+      "description": "Chips que tocó el operario. El valor 'positiva' (en pantalla, el chip 'Buena práctica'; ADR 0025) llega a la ficha como positiva con fuente 'declarado'."
     },
     "hora_declarada": {
       "type": [
@@ -194,6 +195,123 @@
     "version_app": {
       "type": "string",
       "maxLength": 20
+    },
+    "usuario_al_guardar": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 254,
+      "description": "ADR 0025, 5.2: quién tenía la sesión abierta al tocar Guardar (el id del usuario de GET /api/acceso/estado desde H6; hasta H6, el correo en minúsculas); null si se guardó sin entrar, y en todo lo migrado de v1. La cookie de sesión va al enviar solo si es el mismo usuario de la sesión de ese momento; si no, sale sin ella y el servidor lo firma 'declarado'. En una ronda se fija al empezarla y se copia en cada ítem y en el cierre."
+    },
+    "vista_servidor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "consultado_en",
+        "estado",
+        "modo",
+        "observaciones",
+        "preguntas",
+        "puede_responder",
+        "respondido"
+      ],
+      "description": "ADR 0025, 5.3: la última respuesta del servidor sobre este registro, recortada a lo que muestra la tarjeta (sin la transcripción). Solo la reemplaza una más nueva: ni la falta de señal, ni una recarga, ni la migración, ni un 404 la borran (regla 5: el 'Avisar ya' sigue a la vista). Solo en un 'registro'.",
+      "properties": {
+        "consultado_en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40,
+          "description": "Hora del celular al recibirla; null en lo migrado de v1 ('antes de actualizar')."
+        },
+        "estado": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "modo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 20,
+          "description": "'simulado' se muestra con su rótulo (regla 1)."
+        },
+        "observaciones": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "urgente",
+              "motivo",
+              "prioridad",
+              "resumen",
+              "lugar",
+              "estado_revision"
+            ],
+            "properties": {
+              "urgente": {
+                "type": "boolean"
+              },
+              "motivo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 400
+              },
+              "prioridad": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              },
+              "resumen": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 400
+              },
+              "lugar": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "estado_revision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              }
+            }
+          }
+        },
+        "preguntas": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "puede_responder": {
+          "type": "boolean"
+        },
+        "respondido": {
+          "type": "boolean"
+        }
+      }
     },
     "ronda_id": {
       "type": [

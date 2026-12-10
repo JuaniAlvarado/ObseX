@@ -25,5 +25,7 @@
   "ultimo_status": 200,
   "ultimo_error": null,
   "reenvios_404": 0,
-  "version_app": "2.5.0"
+  "version_app": "2.5.0",
+  "usuario_al_guardar": null,
+  "vista_servidor": null
 }

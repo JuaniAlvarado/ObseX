@@ -43,6 +43,8 @@ ESQUEMAS = {
     "alerta_patron": "alerta_patron.schema.json",
     "sugerencia_capa": "sugerencia_capa.schema.json",
     "estado_equipo": "estado_equipo.schema.json",
+    "ronda_lote": "ronda_lote.schema.json",
+    "ronda_lote_respuesta": "ronda_lote_respuesta.schema.json",
     "ronda": "ronda.schema.json",
 }
 ESTADO_POR_FUENTE = {"relato": "dicho", "declarado": "dicho", "foto": "deducido", "deducido": "deducido", None: "faltante"}
@@ -515,6 +517,8 @@ def coherencia_ronda(r):
             errs.append(f"{ruta}: el registro va solo y siempre en 'con_novedad'")
         if i["resultado"] == "con_novedad" and i["visto"] is not None:
             errs.append(f"{ruta}: una novedad no se marca vista: se revisa en la bandeja")
+        if i["resultado"] == "con_novedad" and i["id"] != i["registro_id"]:
+            errs.append(f"{ruta}: una novedad no tiene id aparte: su id es el del registro (ADR 0025, 5.4)")
     if (r["cerrada_cliente"] is None) != (r["items_declarados"] is None):
         errs.append("cerrada_cliente e items_declarados van juntos")
     if r["items_declarados"] is not None and secs and max(secs) > r["items_declarados"]:
@@ -531,9 +535,26 @@ CAMPOS_RONDA_COLA = ("ronda_id", "secuencia", "resultado", "motivo", "como", "it
 
 
 def coherencia_cola(it):
-    """ADR 0025: un ítem de ronda lleva secuencia; la novedad va como registro; el cierre lleva cuántos ítems hubo."""
+    """ADR 0025: un ítem de ronda lleva secuencia; la novedad va como registro; el cierre lleva cuántos ítems hubo. 5.1 a
+    5.5: el respaldo guarda solo registros y aclaraciones sin enviar; con sesión, el nombre es el de la sesión; solo un
+    registro guarda la vista del servidor, y un urgente con su motivo; un ítem de ronda nunca va por la ruta vieja."""
     errs = []
     g = it.get
+    if it["estado"] == "en_respaldo":
+        if it["tipo"] not in ("registro", "aclaracion") or g("ronda_id"):
+            errs.append("el respaldo guarda registros y aclaraciones; la ronda no anota mientras obsex no abre (5.1)")
+        if it["intentos"] or it["metadatos_confirmados"] or g("ultimo_status") is not None:
+            errs.append("lo del respaldo no se envió todavía: se envía cuando pasa a la cola (5.1)")
+    if g("usuario_al_guardar") and not (g("reportante") or "").strip():
+        errs.append("con sesión, el nombre es el de la sesión (5.2)")
+    vista = g("vista_servidor")
+    if vista is not None:
+        if it["tipo"] != "registro":
+            errs.append("solo un registro guarda lo que dijo el servidor (5.3)")
+        if any(o["urgente"] and not (o["motivo"] or "").strip() for o in vista["observaciones"]):
+            errs.append("un urgente guarda su motivo: es el texto del 'Avisar ya' (5.3, regla 5)")
+    if it["tipo"] in ("ronda_item", "ronda_cierre") and it.get("reenvios_404", 0):
+        errs.append("un ítem de ronda nunca va por la ruta vieja: espera a que el servidor reciba rondas (5.5)")
     sec = g("secuencia")
     sec_ok = isinstance(sec, int) and not isinstance(sec, bool) and sec >= 1
     if it["tipo"] == "ronda_item":
@@ -564,11 +585,40 @@ def coherencia_cola(it):
     return errs
 
 
+def coherencia_ronda_lote(lote):
+    """ADR 0025, 5.6 y 5.8: al menos un ítem, en orden de secuencia, sin ids repetidos; motivo solo en no_accesible."""
+    errs = []
+    secs = [i["secuencia"] for i in lote["items"]]
+    if not secs:
+        errs.append("un lote lleva al menos un ítem")
+    if any(s < 1 for s in secs) or any(b <= a for a, b in zip(secs, secs[1:])):
+        errs.append("los ítems del lote van en orden de secuencia, desde 1 y sin repetir")
+    ids = [i["id"] for i in lote["items"]]
+    if len(set(ids)) != len(ids):
+        errs.append("dos ítems del lote con el mismo id")
+    for i in lote["items"]:
+        errs += _coherencia_resultado(i["resultado"], i["motivo"], f"$.items[secuencia {i['secuencia']}]")
+    return errs
+
+
+def coherencia_ronda_lote_respuesta(r):
+    """ADR 0025, 5.8: un resultado por ítem; el error va solo y siempre en 400 y 409."""
+    errs = []
+    ids = [x["id"] for x in r["resultados"]]
+    if len(set(ids)) != len(ids):
+        errs.append("dos resultados para el mismo ítem")
+    for x in r["resultados"]:
+        if (x["status"] in (400, 409)) != bool((x["error"] or "").strip()):
+            errs.append(f"{x['id']}: el error va solo y siempre en 400 y 409")
+    return errs
+
+
 COHERENCIA = {"ficha_v2": coherencia_ficha, "observacion_v1": coherencia_observacion_v1,
               "capa": coherencia_capa, "traspaso": coherencia_traspaso, "grupo": coherencia_grupo,
               "copiloto_respuesta": coherencia_copiloto, "alerta_patron": coherencia_alerta,
               "sugerencia_capa": coherencia_sugerencia, "estado_equipo": coherencia_estado_equipo,
-              "ronda": coherencia_ronda, "cola": coherencia_cola}
+              "ronda": coherencia_ronda, "cola": coherencia_cola, "ronda_lote": coherencia_ronda_lote,
+              "ronda_lote_respuesta": coherencia_ronda_lote_respuesta}
 
 
 # ------------------------------------------------------------------ 1 y 2: esquemas y ejemplos
@@ -971,8 +1021,10 @@ def _comprobar_campo(c):
             _falla_sql(c, it, ("i3", "principal", 3, "con_novedad", None, None)))
     chequeo("ronda: un 'sin_novedad' con registro se rechaza",
             _falla_sql(c, it, ("i3", "principal", 3, "sin_novedad", None, "r4")))
-    chequeo("ronda: una novedad con su registro se guarda",
-            not _falla_sql(c, it, ("i3", "principal", 3, "con_novedad", None, "r4")))
+    chequeo("ronda: una novedad con un id distinto del de su registro se rechaza (5.4)",
+            _falla_sql(c, it, ("i3", "principal", 3, "con_novedad", None, "r4")))
+    chequeo("ronda: una novedad con su registro se guarda, con el id del registro",
+            not _falla_sql(c, it, ("r4", "principal", 3, "con_novedad", None, "r4")))
     chequeo("ronda: un ítem de otro sitio que la ronda se rechaza (trigger)",
             _falla_sql(c, it, ("i4", "pad-07", 4, "sin_novedad", None, None), por="mismo sitio"))
     visto = "UPDATE ronda_items SET visto_por=?, visto_rol=?, visto_en='v' WHERE id=?"
@@ -981,10 +1033,17 @@ def _comprobar_campo(c):
     chequeo("ronda: marcarlo visto otra vez se rechaza",
             _falla_sql(c, visto, ("usr-hse-01", "analista_hse", "i1"), por="visto"))
     chequeo("ronda: una novedad no se marca vista (se revisa en la bandeja)",
-            _falla_sql(c, visto, ("usr-hse-01", "analista_hse", "i3")))
+            _falla_sql(c, visto, ("usr-hse-01", "analista_hse", "r4")))
     chequeo("ronda: un ítem no cambia de resultado",
             _falla_sql(c, "UPDATE ronda_items SET resultado='sin_novedad', motivo=NULL WHERE id='i2'", por="visto"))
     chequeo("ronda: un ítem no se borra", _falla_sql(c, "DELETE FROM ronda_items WHERE id='i1'", por="no se borra"))
+    chequeo("ronda: la firma no sube después (5.7)",
+            _falla_sql(c, "UPDATE rondas SET firma='sesion', usuario_id='usr-op-01' WHERE id='ro1'", por="primer pedido"))
+    chequeo("ronda: el sitio no cambia después (5.7)",
+            _falla_sql(c, "UPDATE rondas SET sitio='pad-07' WHERE id='ro1'", por="primer pedido"))
+    chequeo("ronda: el cierre se anota sin tocar la firma",
+            not _falla_sql(c, "UPDATE rondas SET cerrada_cliente='c', items_declarados=3, huella_cierre='h', "
+                              "modificado_en='m2' WHERE id='ro1'"))
 
 
 def comprobar_migraciones():
@@ -1101,7 +1160,8 @@ def comprobar_migraciones():
                               "'consultas_copiloto', 'estados_equipo', 'estados_equipo_sin_update', "
                               "'estados_equipo_sin_delete', 'estados_equipo_sitio', 'estados_equipo_vigente', "
                               "'acciones_sin_positiva', 'observaciones_positiva_sin_capa', 'rondas', 'ronda_items', "
-                              "'ronda_items_mismo_sitio', 'ronda_items_solo_visto', 'ronda_items_sin_delete')").fetchall())
+                              "'ronda_items_mismo_sitio', 'ronda_items_solo_visto', 'ronda_items_sin_delete', "
+                              "'rondas_firma_fija')").fetchall())
         c.close()
 
 

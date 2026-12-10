@@ -3,6 +3,11 @@
   "descripcion": "Máquina de estados de la cola del celular (ADR 0012; códigos y rondas, ADR 0025). 'inicio' y 'fin' no son estados: el ítem entra a IndexedDB y sale de IndexedDB.",
   "estados": [
     {
+      "id": "en_respaldo",
+      "descripcion": "En la base obsex-respaldo: obsex no abrió (otra pestaña vieja bloquea la actualización). Pasa a la cola cuando obsex abre.",
+      "en_pantalla": null
+    },
+    {
       "id": "guardado",
       "descripcion": "En IndexedDB; nada confirmado por el servidor.",
       "en_pantalla": null
@@ -34,6 +39,24 @@
     }
   ],
   "transiciones": [
+    {
+      "desde": "inicio",
+      "hacia": "en_respaldo",
+      "disparo": "persona",
+      "condicion": "Toca Guardar con obsex sin abrir (bloqueada o con error): se escribe en obsex-respaldo. Solo registros y aclaraciones; la ronda espera."
+    },
+    {
+      "desde": "en_respaldo",
+      "hacia": "guardado",
+      "disparo": "apertura",
+      "condicion": "obsex abrió: pasa a la cola con su uuid si no estaba (nunca pisa uno que avanzó) y después se borra del respaldo."
+    },
+    {
+      "desde": "en_respaldo",
+      "hacia": "fin",
+      "disparo": "persona",
+      "condicion": "Quitar, con confirmación: el relato no llegó y se pierde."
+    },
     {
       "desde": "inicio",
       "hacia": "guardado",
@@ -68,13 +91,19 @@
       "desde": "enviando_metadatos",
       "hacia": "esperando_reintento",
       "disparo": "servidor",
-      "condicion": "408, 429, 5xx, sin red, tiempo agotado, 401 o 403; o un 2xx sin el JSON esperado (portal de Wi-Fi)."
+      "condicion": "408, 429, 5xx, sin red, tiempo agotado, 401 o 403; o un 2xx sin el JSON esperado (portal de Wi-Fi), o un ítem del lote sin su resultado."
     },
     {
       "desde": "enviando_metadatos",
       "hacia": "requiere_atencion",
       "disparo": "servidor",
-      "condicion": "400 o 409 huella_distinta (en un lote de ronda, el resultado de ese ítem)."
+      "condicion": "400 o 409 huella_distinta. En un lote de ronda: el resultado de ese ítem, o un 400 al sobre o un 409 ronda_de_otra_persona (todos sus ítems)."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "enviando_metadatos",
+      "disparo": "servidor",
+      "condicion": "413 al lote de ronda: se parte a la mitad y se manda de nuevo en la misma pasada; un ítem solo con 413 va a requiere_atencion."
     },
     {
       "desde": "enviando_metadatos",

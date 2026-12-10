@@ -1,0 +1,51 @@
+{
+  "uuid": "5b8e2c1a-7d3f-4a90-b6e4-2f1c9d8a0e37",
+  "tipo": "registro",
+  "estado": "entregado",
+  "creado": "2026-12-10T10:16:00.000Z",
+  "registro_id": null,
+  "pregunta_id": null,
+  "opcion": null,
+  "reportante": "Operario de ejemplo",
+  "texto": "",
+  "equipo": "P-102",
+  "chips": [],
+  "hora_declarada": null,
+  "huella": null,
+  "metadatos_confirmados": true,
+  "adjuntos": [],
+  "intentos": 0,
+  "proximo_intento": null,
+  "ultimo_status": null,
+  "ultimo_error": null,
+  "reenvios_404": 0,
+  "version_app": "2.5.0",
+  "ronda_id": null,
+  "secuencia": null,
+  "resultado": null,
+  "motivo": null,
+  "como": null,
+  "items_declarados": null,
+  "iniciada_cliente": null,
+  "cerrada_cliente": null,
+  "usuario_al_guardar": null,
+  "vista_servidor": {
+    "consultado_en": "2026-12-10T10:20:05.000Z",
+    "estado": "listo",
+    "modo": "simulado",
+    "observaciones": [
+      {
+        "urgente": true,
+        "motivo": "Avisar ya. Olor a gas cerca de la bomba.",
+        "prioridad": "alta",
+        "resumen": "Olor a gas en la zona de la bomba P-102",
+        "lugar": "Bomba P-102",
+        "estado_revision": "pendiente"
+      }
+    ],
+    "preguntas": [],
+    "puede_responder": false,
+    "respondido": false,
+    "transcripcion": "Hay olor a gas al lado de la bomba."
+  }
+}

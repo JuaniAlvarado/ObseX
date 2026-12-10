@@ -1,0 +1,67 @@
+{
+  "version": "ronda.v1",
+  "id": "7c1e9a40-3b2d-4f6e-8a1c-5d9b0e2f4a61",
+  "sitio": "principal",
+  "firma": "sesion",
+  "reportante": "Operario de ejemplo",
+  "iniciada_cliente": "2026-12-10T09:05:00.000Z",
+  "cerrada_cliente": "2026-12-10T09:40:00.000Z",
+  "items_declarados": 4,
+  "confidencial": false,
+  "recibida": "2026-12-10T10:02:00+00:00",
+  "items": [
+    {
+      "id": "it-0001",
+      "secuencia": 1,
+      "equipo": "P-101",
+      "como": "qr",
+      "resultado": "sin_novedad",
+      "motivo": null,
+      "registro_id": null,
+      "creado_cliente": "2026-12-10T09:11:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": {
+        "usuario_id": "usr-sup-01",
+        "rol": "supervisor_turno",
+        "en": "2026-12-10T11:00:00+00:00"
+      }
+    },
+    {
+      "id": "it-0002",
+      "secuencia": 2,
+      "equipo": "C-201",
+      "como": "qr",
+      "resultado": "no_accesible",
+      "motivo": "Área con permiso de trabajo en curso",
+      "registro_id": null,
+      "creado_cliente": "2026-12-10T09:12:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": null
+    },
+    {
+      "id": "it-0003",
+      "secuencia": 3,
+      "equipo": "P-101",
+      "como": "selector",
+      "resultado": "con_novedad",
+      "motivo": null,
+      "registro_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b",
+      "creado_cliente": "2026-12-10T09:13:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": null
+    },
+    {
+      "id": "it-0004",
+      "secuencia": 4,
+      "equipo": "TK-301",
+      "como": "qr",
+      "resultado": "sin_novedad",
+      "motivo": null,
+      "registro_id": null,
+      "creado_cliente": "2026-12-10T09:14:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": null
+    }
+  ],
+  "faltan": []
+}
