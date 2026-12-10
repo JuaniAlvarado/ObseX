@@ -62,3 +62,21 @@ El mismo mensaje, con dos agregados: las métricas que pide su sistema de gesti�
 ([metricas.md](metricas.md), sección 3), y cada decisión deja quién la tomó y cuándo, para la trazabilidad de la Res. SRT 905/2015
 (normativa, "Qué implica", punto 3). Recomendamos presentar el piloto ante la Comisión **junto con** el cliente, no por separado
 (campo, recomendación 1).
+
+## Por qué esto no convierte a ObseX en una suite EHS
+
+Las capacidades de campo (estado crítico, positivas, ronda, confidencial y mapa) amplían **qué se puede contar desde el lugar y
+cómo se lo ve**. No son un sistema de gestión de seguridad, higiene y ambiente. Todas están **en plan**, no hechas.
+
+| Lo que sí hace (propuesto) | Lo que no hace |
+|---|---|
+| Un estado crítico **informativo** en el QR. | No emite ni controla permisos de trabajo, ni bloqueos y etiquetados (LOTO): la pantalla dice que no los reemplaza. |
+| Una ronda con tres resultados por equipo. | No es mantenimiento: sin planes, formularios por tipo de equipo, órdenes de trabajo ni repuestos. |
+| Positivas con un chip. | No es un programa de conducta: sin puntajes, rankings, premios ni cuotas. |
+| Un reporte confidencial custodiado. | No es una línea de denuncias ni un canal legal: no investiga casos ni reemplaza los canales oficiales. |
+| Un mapa de calor de condiciones abiertas. | No es un gemelo digital ni un sistema geográfico. |
+| Acciones que nacen de una observación (CAPA acotada, decisión confirmada 1). | No gestiona incidentes y accidentes, capacitaciones, equipos de protección, salud ocupacional, residuos, auditorías ni matrices legales. |
+
+Lo que ya usa el cliente (SAP, su sistema de gestión, su permiso de trabajo) sigue siendo la fuente de eso; ObseX le entrega
+observaciones (integración propuesta, H21). **Regla para decidir un pedido nuevo:** entra si sirve para capturar, revisar o
+cerrar una condición observada en campo; si necesita que ObseX sea el registro oficial de otro proceso, queda afuera.

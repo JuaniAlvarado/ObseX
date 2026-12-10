@@ -90,7 +90,7 @@ Una condición recurre cuando hay al menos 3 condiciones (umbral de ejemplo) con
 ventana cerrada de 30 días (ejemplo), con el número y la ventana a la vista. El objeto es el equipo o, si no hay, el lugar; la
 falla la decide el comparador del [ADR 0020](../decisiones/0020-agrupacion-de-reportes.md). Un grupo de reportes
 cuenta **una vez** y el mismo equipo con otra falla no suma. Solo cuentan condiciones revisadas y no simuladas.
-- Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación** del dueño.
+- Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), aprobada por el dueño el 10/12/2026.
 - **Propuesto** (H14). Hoy el informe del QR muestra las condiciones del equipo, pero no calcula recurrencia.
 
 ### Informe del equipo (o del QR)
@@ -141,6 +141,43 @@ En una respuesta del copiloto o en un borrador con IA, el identificador de una c
 **Verificada:** el servidor comprobó que existe, que es del sitio de quien pregunta y que no es simulada, y se muestra.
 **Quitada:** el servidor la sacó antes de mostrar la respuesta, y se cuenta ([metricas.md](metricas.md), 5.4).
 - **Propuesto** (H31; la misma regla ya está en el borrador del traspaso, H13).
+
+### Ronda
+Recorrida de inspección sobre una lista de equipos, que se hace con o sin señal. En cada equipo se escanea el QR con la cámara
+del teléfono y se deja un resultado: una condición, "Sin novedad" o "No accesible". Sin sesión se acepta como **declarado**.
+- **Propuesto** (C3). Quién arma la lista de equipos lo fija arquitectura.
+
+### Parte
+Lo que queda de una ronda hecha por una persona: cada equipo con su resultado. Una persona lo marca **"visto"**; eso no aprueba
+ninguna ficha, que se revisan de a una.
+- **Propuesto** (C3). **No confundir con** el traspaso (de turno).
+
+### Sin novedad
+Resultado de un equipo de la ronda: alguien lo miró y no tiene nada para contar. Se declara tocándolo, sin IA. No significa que
+el equipo esté seguro ni habilitado, y **nunca** se completa solo: un equipo no visitado queda sin dato (regla 3).
+- **Propuesto** (C3).
+
+### No accesible
+Resultado de un equipo de la ronda al que no se pudo llegar o ver. Lleva **motivo** obligatorio, sin IA. No es "Sin novedad".
+- **Propuesto** (C3).
+
+### Positiva
+Observación de algo que se hizo bien (buena práctica). La marca el operario con un chip; la IA solo puede proponerlo. No tiene
+prioridad y queda fuera de los indicadores de riesgo, del mapa de calor, de las acciones (CAPA) y de la recurrencia. Nunca se
+ordena ni se cuenta por persona.
+- **Propuesto** (C3). No es una condición insegura.
+
+### Estado crítico (de un equipo)
+Marca **informativa** sobre un equipo: etiqueta roja, restricción o verificar bloqueo. La ponen y la levantan el supervisor de
+turno o el Analista HSE; la IA nunca. Se ve en el QR, sin nombres y con la leyenda fija de que **no reemplaza el bloqueo y
+etiquetado**. Que un equipo no tenga marca no dice que esté seguro.
+- **Propuesto** (C3). **No confundir con** el peligro inmediato (que se avisa por radio o teléfono) ni con la prioridad "crítica"
+  del mapa (condiciones urgentes o de prioridad alta).
+
+### Confidencial custodiado
+Reporte cuya identidad no se muestra en las pantallas, exportes ni respuestas, pero queda **guardada bajo custodia** en la planta
+y se puede revelar solo con la intervención de **dos personas**, con motivo y registro. **No es anónimo.** Se habilita por planta.
+- **Propuesto** (C3), con revisión de un abogado antes de habilitarlo.
 
 ## Personas
 
