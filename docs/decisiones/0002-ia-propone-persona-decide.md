@@ -3,6 +3,7 @@
 - **Estado:** Aceptada (registra una decisión tomada durante el hackathon del 9/12/2026)
 - **Fecha de registro:** 10/12/2026
 - **Quién decide:** el equipo
+- **Origen:** reglas 2 y 3 de `CLAUDE.md` (la IA propone, decide una persona; no inventar datos), vigentes desde el hackathon. Lo redactó el agente de arquitectura el 10/12/2026; el estado "Aceptada" refleja que la regla ya rige, no una aprobación de este texto. **Falta que una persona del equipo confirme la redacción.**
 
 ## Contexto
 
