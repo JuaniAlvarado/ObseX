@@ -123,7 +123,7 @@ una persona desde la lista vigente del proveedor.
 - Al guardar una fila, si el gasto del día del sitio cruza el 80 % del tope, se inserta una fila en `alertas_ia (sitio, dia, 80)`.
   La clave primaria impide repetirla en el mismo día. Al cruzar el 100 %, otra con umbral 100: "opcionales apagados".
 - Cada alerta deja un evento en la auditoría (ADR 0017) y se ve en el panel del Administrador y en `/api/salud`.
-- Un aviso fuera de la aplicación (correo, mensaje) queda para cuando exista un canal (H12 escalamientos o H21). Hoy no hay
+- Un aviso fuera de la aplicación (correo, mensaje) queda para cuando exista un canal (H12 `avisos` o H21, ADR 0027). Hoy no hay
   canal, y no se agrega una dependencia para esto.
 
 ### 6. Qué suma `/api/salud` (H20b)
