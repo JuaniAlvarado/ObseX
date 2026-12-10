@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obsex.seguridad.qr_estado_equipo.v1",
   "title": "Estado crítico de equipo en el QR público (ADR 0026)",
-  "description": "Lo único que el informe público del QR publica de los estados críticos. Sin quién lo puso, su rol ni su id: additionalProperties=false lo impide. Sin estados vigentes, 'estados' va vacío y el aviso dice que eso no indica que el equipo esté liberado. La leyenda es fija.",
+  "description": "Lo único que el informe público del QR publica de los estados críticos. Sin quién lo puso, su rol ni su id: additionalProperties=false lo impide. Sin estados vigentes, 'estados' va vacío y el aviso dice que eso no indica que el equipo esté liberado. La leyenda es fija. Viaja igual en GET /api/equipos (estados_criticos de cada equipo, decisión 2 del dueño).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
         "required": [
           "tipo",
           "texto",
-          "desde"
+          "en"
         ],
         "properties": {
           "tipo": {
@@ -33,11 +33,12 @@
           },
           "texto": {
             "type": "string",
-            "maxLength": 200
+            "maxLength": 280
           },
-          "desde": {
+          "en": {
             "type": "string",
-            "maxLength": 40
+            "maxLength": 40,
+            "description": "Cuándo se puso (mismo nombre que estado_equipo.schema.json, ADR 0025)."
           }
         }
       }
@@ -53,6 +54,14 @@
       "enum": [
         "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado."
       ]
+    },
+    "copia_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Hora del servidor al armar la respuesta (ADR 0025); el celular muestra 'Estado al …'."
     }
   }
 }

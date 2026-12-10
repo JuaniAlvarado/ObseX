@@ -127,7 +127,9 @@
             "ronda.marcar_visto",
             "identidad.revelar",
             "plano.cargar",
-            "plano.ver"
+            "plano.ver",
+            "equipo_estado.historial",
+            "plano.ubicar"
           ],
           "properties": {
             "estado.ver": {
@@ -444,6 +446,18 @@
               "enum": [
                 "no"
               ]
+            },
+            "equipo_estado.historial": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "plano.ubicar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
             }
           }
         },
@@ -496,7 +510,9 @@
             "ronda.marcar_visto",
             "identidad.revelar",
             "plano.cargar",
-            "plano.ver"
+            "plano.ver",
+            "equipo_estado.historial",
+            "plano.ubicar"
           ],
           "properties": {
             "estado.ver": {
@@ -859,6 +875,18 @@
               "enum": [
                 "no"
               ]
+            },
+            "equipo_estado.historial": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "plano.ubicar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
             }
           }
         },
@@ -911,7 +939,9 @@
             "ronda.marcar_visto",
             "identidad.revelar",
             "plano.cargar",
-            "plano.ver"
+            "plano.ver",
+            "equipo_estado.historial",
+            "plano.ubicar"
           ],
           "properties": {
             "estado.ver": {
@@ -1307,6 +1337,22 @@
               ]
             },
             "plano.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo_estado.historial": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "plano.ubicar": {
               "type": "string",
               "enum": [
                 "no",
@@ -1365,7 +1411,9 @@
             "ronda.marcar_visto",
             "identidad.revelar",
             "plano.cargar",
-            "plano.ver"
+            "plano.ver",
+            "equipo_estado.historial",
+            "plano.ubicar"
           ],
           "properties": {
             "estado.ver": {
@@ -1774,6 +1822,22 @@
                 "sitio",
                 "todos"
               ]
+            },
+            "equipo_estado.historial": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "plano.ubicar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
             }
           }
         },
@@ -1826,7 +1890,9 @@
             "ronda.marcar_visto",
             "identidad.revelar",
             "plano.cargar",
-            "plano.ver"
+            "plano.ver",
+            "equipo_estado.historial",
+            "plano.ubicar"
           ],
           "properties": {
             "estado.ver": {
@@ -2192,6 +2258,18 @@
               ]
             },
             "plano.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "equipo_estado.historial": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "plano.ubicar": {
               "type": "string",
               "enum": [
                 "no"
@@ -2271,7 +2349,9 @@
               "ronda.marcar_visto",
               "identidad.revelar",
               "plano.cargar",
-              "plano.ver"
+              "plano.ver",
+              "equipo_estado.historial",
+              "plano.ubicar"
             ]
           },
           "regla": {
@@ -2360,7 +2440,9 @@
                 "ronda.marcar_visto",
                 "identidad.revelar",
                 "plano.cargar",
-                "plano.ver"
+                "plano.ver",
+                "equipo_estado.historial",
+                "plano.ubicar"
               ]
             }
           },

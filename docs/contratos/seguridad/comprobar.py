@@ -53,8 +53,8 @@ IA = ("copiloto.preguntar", "grupo.ver", "grupo.vincular", "grupo.desvincular", 
 IA_LECTURA = ("copiloto.preguntar", "grupo.ver", "patron.ver", "capa.sugerir")
 LECTURA = {"estado.ver", "registro.ver_estado", "equipo.listar", "equipo.informe", "bandeja.ver", "observacion.ver",
            "evidencia.ver", "acceso.estado", "auditoria.ver", "auditoria.verificar", "api.documentacion", "estaticos.ver",
-           "grupo.ver", "patron.ver", "capa.sugerir", "copiloto.preguntar", "pc.estado", "ronda.ver", "plano.ver"}
-DERIVADAS = ("ronda.ver", "plano.ver", "identidad.revelar")  # ADR 0026: no leen más que observacion.ver
+           "grupo.ver", "patron.ver", "capa.sugerir", "copiloto.preguntar", "pc.estado", "ronda.ver", "plano.ver", "equipo_estado.historial"}
+DERIVADAS = ("ronda.ver", "plano.ver", "plano.ubicar", "equipo_estado.historial", "identidad.revelar")  # ADR 0026: no leen más que observacion.ver
 CON_SESION = ("supervisor_turno", "analista_hse")
 
 
@@ -93,6 +93,8 @@ def semantica_evento(ev):
             errs.append(f"{tipo}: el Administrador (y nadie sin sesión) no revela identidades")
         if tipo != "identidad.revelacion_pedida" and (not datos.get("solicitante") or datos.get("solicitante") == actor.get("id")):
             errs.append(f"{tipo}: la decide otra persona, distinta de quien la pidió")
+    if tipo in ("observacion.positiva_cambiada", "plano.observacion_ubicada", "ronda.item_visto") and actor.get("tipo") != "usuario":
+        errs.append(f"{tipo}: lo hace una persona con sesión, nunca {actor.get('tipo')} (regla 2)")
     if tipo == "ronda.registrada" and datos.get("confidencial"):
         errs.append("ronda.registrada: una ronda nunca es confidencial")
     if tipo == "ronda.registrada" and actor.get("tipo") in ("anonimo", None) and datos.get("firma") != "declarado":

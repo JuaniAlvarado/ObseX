@@ -168,7 +168,7 @@ la extracción de a poco: mil preguntas de una fila cada una chocan con él al l
 ### 7. Agrupación
 
 - **Un grupo es de un solo sitio.** Al crear el grupo se fija su sitio; vincular exige que la observación sea del mismo sitio, en
-  la misma transacción, y la base lo refuerza: en la migración 0016 (ADR 0020) `grupo_miembros` lleva `sitio`, y los
+  la misma transacción, y la base lo refuerza: en la migración 0021 (ADR 0020) `grupo_miembros` lleva `sitio`, y los
   triggers `grupo_miembros_mismo_sitio` (al insertar) y `grupo_miembros_mismo_sitio_vincular` (al pasar a `vinculado`) abortan
   si el sitio del registro no es el del grupo, aunque el servicio tenga un error. Las sugerencias de la IA se calculan dentro de un sitio: nunca proponen juntar
   observaciones de sitios distintos.
@@ -191,8 +191,8 @@ la extracción de a poco: mil preguntas de una fila cada una chocan con él al l
 
 | Tabla | Qué guarda | Cuánto dura | Qué queda en la auditoría |
 |---|---|---|---|
-| `consultas_copiloto` (ADR 0021, migración 0019) | Quién, sitio, cuándo, la pregunta, las consultas con sus parámetros, los ids devueltos, las citas, modo y modelo | **90 días** desde `momento` (`borrar_desde`); un trabajo diario borra las vencidas. El número lo confirma el dueño | Solo `hash_pregunta` y `hash_respuesta` en `copiloto.consulta`, con la retención de la auditoría (5 años o más, ADR 0017). Al borrar la fila el evento queda y el hash ya no apunta a ningún texto |
-| `fichas_texto` (ADR 0020, migración 0015, FTS5) | Copia del resumen y de campos de la ficha para buscar | **Lo mismo que la ficha, nunca más**: se borra en la misma transacción que la ficha (retención del ADR 0017, descarte o pedido de supresión del titular, Ley 25.326). Es un índice: se puede reconstruir desde las fichas | Nada propio: los eventos de la ficha ya están |
+| `consultas_copiloto` (ADR 0021, migración 0024) | Quién, sitio, cuándo, la pregunta, las consultas con sus parámetros, los ids devueltos, las citas, modo y modelo | **90 días** desde `momento` (`borrar_desde`); un trabajo diario borra las vencidas. El número lo confirma el dueño | Solo `hash_pregunta` y `hash_respuesta` en `copiloto.consulta`, con la retención de la auditoría (5 años o más, ADR 0017). Al borrar la fila el evento queda y el hash ya no apunta a ningún texto |
+| `fichas_texto` (ADR 0020, migración 0020, FTS5) | Copia del resumen y de campos de la ficha para buscar | **Lo mismo que la ficha, nunca más**: se borra en la misma transacción que la ficha (retención del ADR 0017, descarte o pedido de supresión del titular, Ley 25.326). Es un índice: se puede reconstruir desde las fichas | Nada propio: los eventos de la ficha ya están |
 
 - Ninguna de las dos se copia a la auditoría ni a un respaldo con otra retención. Un respaldo que las incluya se borra o
   vence con el mismo plazo.

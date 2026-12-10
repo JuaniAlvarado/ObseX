@@ -9,8 +9,9 @@
   bloqueo) en el QR. Decisiones del dueño aprobadas el mismo día (abajo).
 - **Se apoya en:** ADR 0016 (roles, sitios, firma "declarado"), 0017 (auditoría), 0018 (evidencias y entradas), 0023 (IA sobre
   el historial); `docs/investigacion/normativa.md` (Ley 25.326, AAIP); reglas 1, 2, 4, 5, 6 y 7 de `CLAUDE.md`
-- **En paralelo:** ADR 0025 de arquitectura (modelo de datos, contratos de ronda y de estado de equipo). Este ADR fija los
-  controles; los nombres de tablas y rutas son de ese ADR y se alinean cuando esté.
+- **Se alinea con:** ADR 0025 de arquitectura (modelo de datos, rutas, contratos de ronda y de estado de equipo). Este ADR
+  fija los controles y los nombres de acciones, roles y eventos y qué es público; las rutas, las tablas y los campos son del
+  0025. Alineado el 10/12/2026 con `docs/propuestas/campo/alineacion-ola1.md` (sección seguridad-datos).
 - **Contrato:** `docs/contratos/seguridad/matriz_permisos.json` (acciones nuevas), `evento_auditoria.schema.json` (eventos
   nuevos), `casos-negativos.md` (grupo 7)
 
@@ -55,7 +56,9 @@ Lo que hay hoy (verificado en `app/main.py` de `equipo-y-propuestas`, 049be3b):
 #### 1.1 Dónde queda la identidad
 
 - Un registro confidencial guarda `confidencial = 1` y, en `registros`, **`reportante`, `usuario_id` y `dispositivo_id` en
-  NULL**. Un `CHECK` de la base lo exige (pedido a arquitectura en el ADR 0025).
+  NULL**. Un `CHECK` de la base lo exige. Lo escribe seguridad-datos en la migración **0018 `identidad_por_sitio`** (reservada
+  en el ADR 0025, sección 6), junto con la política por sitio (apagada de entrada) y la tabla de custodia, cuando lleguen H6,
+  H7 y el dictamen del abogado.
 - La identidad (usuario o dispositivo, y el nombre declarado si lo hay) va a una tabla aparte, `custodia_identidades`
   (`registro_id`, `sitio`, `seudonimo`, `identidad_cifrada`, `creado_en`), escrita en la **misma transacción** que el registro.
   `identidad_cifrada` se cifra con una clave propia de custodia (`CUSTODIA_CLAVE` en la configuración, nunca en la base ni en
@@ -64,7 +67,9 @@ Lo que hay hoy (verificado en `app/main.py` de `equipo-y-propuestas`, 049be3b):
   reportes confidenciales de la misma persona **no se pueden enlazar** entre sí.
 - Solo hay confidencial si hay una identidad que custodiar: con sesión o con credencial de dispositivo. Sin ninguna de las dos,
   el celular ofrece "anónimo" (no se guarda identidad). **Nunca se rechaza el envío** (regla 4).
-- Una **ronda nunca es confidencial**: el servidor lo rechaza en el contrato de la ronda, y el celular no ofrece la opción.
+- Una **ronda nunca es confidencial**: el contrato de la ronda fija `confidencial = false` y el celular no ofrece la opción. Si
+  igual llega marcada, **se acepta y se ignora la marca** (regla 4: la cola no se traba), y la migración 0018 no custodia un
+  registro con `ronda_id`.
 
 #### 1.2 Cómo se revela (dos personas, nunca el Administrador)
 
@@ -132,8 +137,8 @@ Separar la clave (por ejemplo, en manos de un tercero) es una mejora para despu�
 | Se publica en el QR | No se publica nunca |
 |---|---|
 | `tipo`: `etiqueta_roja`, `restriccion` o `verificar_bloqueo` | Quién lo puso o lo levantó, su rol, su correo o su id |
-| `texto`: hasta 200 caracteres, escrito por la persona (el formulario avisa "No escribas nombres") | El historial completo (solo los estados vigentes; el historial lo ven quienes tienen sesión) |
-| `desde`: fecha y hora en que se puso | Ids internos, sitio, dispositivo |
+| `texto`: hasta 280 caracteres (contrato del ADR 0025), escrito por la persona (el formulario avisa "No escribas nombres") | El historial completo (solo los estados vigentes; el historial lo ven quienes tienen sesión) |
+| `en`: fecha y hora en que se puso (mismo nombre que `estado_equipo.schema.json`) | Ids internos, sitio, dispositivo |
 | La leyenda fija (2.3) | Cualquier palabra que lo muestre "liberado", "seguro" u "OK" |
 
 - Levantar un estado **no publica nada nuevo**: el QR deja de mostrarlo. Sin estados vigentes, el QR dice "No hay estados
@@ -142,7 +147,10 @@ Separar la clave (por ejemplo, en manos de un tercero) es una mejora para despu�
   anónimo, el Operario, el Administrador, el dispositivo y la IA, nunca: la matriz lo fija y `comprobar.py` rechaza un evento
   `equipo_estado.*` sin persona con sesión.
 - Historial de solo agregado: levantar es un evento nuevo (`equipo_estado.levantado`), no un `DELETE` ni un `UPDATE` del texto.
-  La tabla lleva un trigger que aborta el borrado (pedido a arquitectura, ADR 0025).
+  La tabla `estados_equipo` (migración 0015, ADR 0025) lleva triggers que abortan el borrado y la edición. Se levanta **por
+  tipo vigente**: `POST /api/equipos/{codigo}/estados/{tipo}/levantar`.
+- El historial con la persona (vista interna) lo ven quienes tienen `equipo_estado.historial` (Supervisor y Analista de su
+  sitio), en `GET /api/equipos/{codigo}/estados`. Nunca el anónimo ni el Administrador.
 - En el informe del QR, además, se sacan las fichas sin revisar (`pendiente`): hoy se publica su resumen escrito por la IA. Se
   muestran solo como "N condiciones en revisión", sin texto. Y no se muestran las confidenciales (1.3).
 
@@ -150,15 +158,17 @@ Separar la clave (por ejemplo, en manos de un tercero) es una mejora para despu�
 
 El túnel rápido (`*.trycloudflare.com`) publica en internet todo lo que no pide sesión. Con la URL, cualquiera puede:
 
-- listar **todos** los equipos (`GET /api/equipos`: código, nombre, tipo y ubicación);
+- listar **todos** los equipos (`GET /api/equipos`: código, nombre, tipo y ubicación) y, desde ahora, sus estados críticos;
 - leer el informe de cualquier equipo por su código, y con eso las condiciones abiertas, su prioridad y, desde ahora, sus
   estados críticos.
 
 La URL cambia en cada arranque y no está indexada, pero se comparte por QR y por mensajes. Controles:
 
 - El informe del QR solo publica lo de 2.1; nada con nombres.
-- `GET /api/equipos` sigue sin sesión, porque la captura sin señal la necesita (regla 4), pero devuelve solo código, nombre y
-  tipo; la ubicación detallada pasa a pedir sesión.
+- `GET /api/equipos` sigue sin sesión, porque la captura sin señal la necesita (regla 4). Decisión 2 del dueño: el estado
+  crítico viaja en esa lista, para verlo sin señal. Devuelve código, nombre, tipo, `copia_en` (hora del servidor al armar la
+  lista) y, en cada equipo, `estados_criticos` en la vista pública de 2.1: tipo, texto y fecha, sin nombre, sin id y sin
+  sitio. La ubicación detallada pasa a pedir sesión.
 - Tope por IP en el informe y la lista (mismo mecanismo que los límites de H6), para que no se recorra todo el catálogo.
 - Para un piloto con datos reales, la recomendación sigue siendo `URL_PUBLICA` con un dominio propio y no el túnel rápido.
 
@@ -180,12 +190,17 @@ En el QR, en la ficha del equipo y en la pantalla de poner un estado, siempre vi
 
 - `ronda.registrar` es `todos` para cualquier rol, fijo en el esquema (regla 4): sin sesión entra con firma **"declarado"**; con
   credencial de dispositivo, con el dispositivo; con sesión, con la persona.
-- Una ronda **no puede ser confidencial** (1.1). Si el celular manda `confidencial` en una ronda, el servidor lo ignora y la
-  firma queda como corresponda; `comprobar.py` rechaza un evento `ronda.registrada` con `confidencial: true`.
-- Los puntos "sin novedad" no pasan por la IA ni por ElevenLabs: se guardan tal cual. Solo un punto con novedad genera un
-  registro que sigue el camino de siempre.
-- `ronda.marcar_visto` lo hace una persona, **de a una ronda**: la ruta recibe un id; una lista responde 400. Marcar visto no
-  aprueba ninguna ficha (regla 2).
+- Rutas (ADR 0025): el celular manda los ítems en lote por `POST /api/v1/rondas/{ronda_id}/items`, el cierre por
+  `PUT /api/v1/rondas/{ronda_id}` y un `con_novedad` por `PUT /api/v1/registros/{id}` con `ronda`; todas con
+  `ronda.registrar`, sin sesión. El parte se lee con `GET /api/rondas` y `GET /api/rondas/{ronda_id}` (`ronda.ver`).
+- Una ronda **no puede ser confidencial** (1.1). Si el celular manda `confidencial` en una ronda, se acepta y se ignora la
+  marca, y la firma queda como corresponda; `comprobar.py` rechaza un evento `ronda.registrada` con `confidencial: true`.
+- Los ítems `sin_novedad` y `no_accesible` no pasan por la IA ni por ElevenLabs: se guardan tal cual. Solo un `con_novedad`
+  genera un registro que sigue el camino de siempre.
+- `ronda.marcar_visto` lo hace una persona, **de a un ítem** `sin_novedad` o `no_accesible`:
+  `POST /api/rondas/{ronda_id}/items/{item_id}/visto`. No hay ruta para marcar varios ítems ni la ronda entera (decisión 4 del
+  dueño), y cada ítem deja su evento `ronda.item_visto`. Un `con_novedad` no se marca visto: se revisa en la bandeja. Marcar
+  visto no aprueba ninguna ficha (regla 2).
 - `ronda.ver`: Operario `propio`; Supervisor y Analista `sitio`; Administrador `no` (como con los relatos).
 
 ### 4. Observaciones positivas
@@ -194,6 +209,8 @@ En el QR, en la ficha del equipo y en la pantalla de poner un estado, siempre vi
   backend-ia). No entra en el mapa de calor de riesgo.
 - Nunca es métrica por persona: no hay ruta ni indicador que cuente positivas por reportante, y el copiloto no responde
   preguntas por persona (ADR 0023). Sí se pueden contar por sitio, sector o equipo.
+- Marcar o desmarcar `positiva` lo hace una persona al revisar (la IA solo lo propone en `datos_ia`) y deja el evento
+  `observacion.positiva_cambiada`, con actor persona; `comprobar.py` rechaza ese evento con actor `ia`.
 - Una positiva puede ser confidencial, con las mismas reglas de 1.
 
 ### 5. Plano de planta y mapa de calor
@@ -203,6 +220,9 @@ En el QR, en la ficha del equipo y en la pantalla de poner un estado, siempre vi
   observaciones.
 - El archivo del plano pasa por los controles de entrada del ADR 0018 (tipo por bytes, tamaño, sin EXIF) y queda en la carpeta
   de datos, nunca en `static/`.
+- Ubicar una observación tocando el plano (después del piloto, ADR 0025 sección 7) es `plano.ubicar`: Supervisor y Analista
+  de su sitio, nunca más que `observacion.ver`; la IA no ubica. Deja `plano.observacion_ubicada`. La ruta la fija el 0025 al
+  llegar a H36; la de la matriz es provisoria.
 - Celdas con pocas observaciones: si tiene menos de 5 e incluye una confidencial, se junta con la celda vecina o no se pinta
   (1.4).
 - Un plano real de una planta es información sensible del cliente: no va en el repositorio, ni en capturas ni en videos sin
@@ -214,20 +234,25 @@ En el QR, en la ficha del equipo y en la pantalla de poner un estado, siempre vi
 |---|---|---|---|---|---|---|
 | `equipo_estado.poner` | no | no | sitio | sitio | no | anónimo, Operario y Administrador `no` |
 | `equipo_estado.levantar` | no | no | sitio | sitio | no | ídem |
+| `equipo_estado.historial` | no | no | sitio | sitio | no | anónimo, Operario y Administrador `no` |
 | `ronda.registrar` | todos | todos | todos | todos | todos | `todos` para cualquier rol (regla 4) |
 | `ronda.ver` | no | propio | sitio | sitio | no | anónimo y Administrador `no` |
 | `ronda.marcar_visto` | no | no | sitio | sitio | no | anónimo, Operario y Administrador `no` |
 | `identidad.revelar` | no | no | no | sitio | no | anónimo, Operario y Administrador `no`; nunca `todos` |
 | `plano.cargar` | no | no | no | sitio | no | anónimo, Operario y Administrador `no` |
 | `plano.ver` | no | no | sitio | sitio | no | anónimo, Operario y Administrador `no` |
+| `plano.ubicar` | no | no | sitio | sitio | no | anónimo, Operario y Administrador `no` |
 
-Regla semántica nueva en `comprobar.py`: `ronda.ver`, `plano.ver` e `identidad.revelar` nunca superan `observacion.ver` del
+Regla semántica nueva en `comprobar.py`: `ronda.ver`, `plano.ver`, `plano.ubicar`, `equipo_estado.historial` e
+`identidad.revelar` nunca superan `observacion.ver` del
 rol. Reglas sobre eventos: `equipo_estado.*` solo con una persona con sesión (Supervisor o Analista); `identidad.revelada` con
 dos personas distintas y ninguna Administrador; `ronda.registrada` nunca confidencial; `registro.recibido` confidencial solo con
-actor custodiado.
+actor custodiado; `observacion.positiva_cambiada` y `plano.observacion_ubicada` solo con una persona.
 
 Eventos nuevos: `equipo_estado.puesto`, `equipo_estado.levantado` (objeto `equipo`; `tipo_estado`, `hash_texto`,
-`estado_id`); `ronda.registrada`, `ronda.vista` (objeto `ronda`; `firma`, `puntos`, `sin_novedad`); `identidad.revelacion_pedida`,
+`estado_id`); `ronda.registrada` (objeto `ronda`; `firma`, `items`, `sin_novedad`, `no_accesible`); `ronda.item_visto`
+(objeto `ronda_item`, id `{ronda_id}/{item_id}`); `observacion.positiva_cambiada` (objeto `observacion`; `positiva`);
+`plano.observacion_ubicada` (objeto `observacion`); `identidad.revelacion_pedida`,
 `identidad.revelada`, `identidad.revelacion_rechazada` (objeto `registro`; `motivo_revelacion`, `hash_motivo`, `solicitante`);
 `plano.cargado` (objeto `plano`; `hash_archivo`). Actor nuevo: `custodiado`. Campo nuevo: `confidencial`.
 
@@ -236,7 +261,7 @@ Eventos nuevos: `equipo_estado.puesto`, `equipo_estado.levantado` (objeto `equip
 | Regla | Cómo la respeta |
 |---|---|
 | 1. Nada simulado como real | Los planos y estados de ejemplo son inventados y rotulados; el mapa en modo de prueba lleva "simulado" |
-| 2. La IA propone, decide una persona | La IA no pone ni levanta estados, no marca rondas como vistas, no revela; marcar visto no aprueba |
+| 2. La IA propone, decide una persona | La IA no pone ni levanta estados, no marca ítems como vistos, no cambia `positiva`, no ubica en el plano, no revela; marcar visto no aprueba |
 | 4. Sin señal primero | Ronda y confidencial se envían sin sesión; el confidencial sin identidad pasa a anónimo; el aviso de pocas personas no frena |
 | 5. Peligro inmediato | El estado crítico no reemplaza el aviso por radio ni el bloqueo; leyenda fija y regla 13 propuesta |
 | 6. Secretos | `CUSTODIA_CLAVE` en la configuración, nunca en la base, el repositorio ni la documentación |
@@ -258,9 +283,10 @@ Eventos nuevos: `equipo_estado.puesto`, `equipo_estado.levantado` (objeto `equip
 
 ## Qué necesita de otros
 
-- **arquitectura (ADR 0025):** `registros.confidencial` con `CHECK` (reportante, usuario y dispositivo NULL); tabla
-  `custodia_identidades`; tabla de estados de equipo de solo agregado con trigger contra borrado; contrato de ronda que no
-  acepte `confidencial`; positiva sin prioridad; nombres finales de rutas.
+- **seguridad-datos (este ADR):** la migración 0018 `identidad_por_sitio` (`registros.confidencial` con su `CHECK`, la política
+  por sitio y `custodia_identidades`) y los módulos `confidencial.py` y `custodia.py`, cuando lleguen H6, H7 y el abogado.
+- **arquitectura (ADR 0025):** ya fija la tabla de estados de solo agregado con triggers, el contrato de ronda con
+  `confidencial = false`, la positiva sin prioridad y las rutas; falta la ruta de `plano.ubicar` al llegar a H36.
 - **backend-ia:** borrar el audio confidencial al guardar la transcripción; el informe del QR sin fichas pendientes ni
   confidenciales.
 - **plataforma-entrega:** sin IP de `POST /api/registros` en el registro de accesos; recomendación de `URL_PUBLICA` para el
