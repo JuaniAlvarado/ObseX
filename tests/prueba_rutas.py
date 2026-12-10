@@ -182,6 +182,10 @@ def main():
     principal = texto("main.py")
     chequeo("app/main.py no tiene SQL (c.execute) ni importa sqlite3: las consultas están en app/bd",
             "c.execute" not in principal and not re.search(r"^\s*import sqlite3\b", principal, re.M))
+    # Desde el paso 6 las rutas no leen la base: de app/bd solo queda iniciarla (esquema); el resto va por app/servicios.
+    de_bd = re.findall(r"^from \.bd(?:\.(\w+))? import (.+)$", principal, re.M)
+    chequeo("app/main.py solo usa app/bd para iniciar la base: las rutas leen y escriben por app/servicios",
+            de_bd == [("", "esquema as bd_esquema")], de_bd)
 
     version = (RAIZ / "VERSION").read_text(encoding="utf-8").strip() or "desconocida"
     chequeo("título y versión de la aplicación", app.title == "ObseX" and app.version == version, (app.title, app.version))

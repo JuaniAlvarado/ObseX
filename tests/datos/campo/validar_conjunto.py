@@ -30,8 +30,8 @@ from comun import chequeo, terminar   # noqa: E402
 import generar                          # noqa: E402
 
 ARCHIVOS = ("conjunto.json", "rondas.json", "relatos.json", "modo_prueba.json")
-TIPOS_EQUIPO = {"bomba_centrifuga", "compresor", "tanque", "tablero", "otro"}   # como app/main.py
-EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")                              # como app/main.py
+TIPOS_EQUIPO = {"bomba_centrifuga", "compresor", "tanque", "tablero", "otro"}   # como app/servicios/equipos.py
+EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")                              # como app/servicios/equipos.py
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")                                    # como app/main.py
 RESULTADOS = {"sin_novedad", "no_accesible", "observacion"}
 TRAMPAS = {"cortes", "repetidos", "al_reves", "reloj_atrasado", "incompleta", "equipo_dos_veces"}

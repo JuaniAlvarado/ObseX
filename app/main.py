@@ -3,10 +3,7 @@
 Una sola aplicación: sirve la página del celular, la del revisor, la de equipos y la API, con SQLite.
 Arranque:  python iniciar.py      (o: python -m uvicorn app.main:app --host 0.0.0.0 --port 8000)
 """
-import csv
 import hmac
-import io
-import json
 import re
 import subprocess
 import sys
@@ -20,13 +17,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import acceso, config, ia
-from .bd import equipos as bd_equipos, esquema as bd_esquema, observaciones as bd_observaciones, registros as bd_registros
-from .bd.conexion import ahora, conexion
+from . import acceso, config
+from .bd import esquema as bd_esquema
 from . import pc as pc_app
-from .servicios import archivos, procesamiento
+from .servicios import archivos, equipos, procesamiento, registros, revision
+from .servicios.exportar import csv_observaciones
 from .servicios.errores import Rechazo
-from .validar import validar
 
 
 
@@ -40,11 +36,6 @@ def _leer_version():
 
 VERSION = _leer_version()
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
-EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
-TIPOS_EQUIPO = ("bomba_centrifuga", "compresor", "tanque", "tablero", "otro")
-MAX_AUDIO = 25 * 1024 * 1024
-MAX_FOTO = 8 * 1024 * 1024
-RANGO = {"alta": 0, "media": 1, "baja": 2}
 
 bd_esquema.iniciar()
 
@@ -187,32 +178,21 @@ def exigir_pin(request: Request):
 NOSNIFF = {"X-Content-Type-Options": "nosniff"}
 
 
-def _codigo_equipo(texto):
-    cod = (texto or "").strip().upper()
-    return cod if EQ_OK.match(cod) else None
-
-
 # ------------------------------------------------------------------ API pública (celular)
 
 @app.get("/api/estado")
 def estado(request: Request):
-    with conexion() as c:
-        out = {
-            "ok": True, "version": VERSION,
-            "modo_estructura": config.modo_estructura(),
-            "modo_transcripcion": config.modo_transcripcion(),
-            "modelo": config.modelo_anthropic() if config.modo_estructura() == "real" else None,
-            "stt_modelo": config.modelo_stt() if config.modo_transcripcion() == "real" else None,
-            "requiere_pin": (not acceso.configurado()) and bool(config.clave("PIN_REVISOR")) and not _es_local(request),
-            "requiere_sesion": acceso.configurado(),
-            "url_publica": config.url_publica() or None,
-            "procesando": bd_registros.contar_en_curso(c),
-            "pendientes": bd_observaciones.contar_por_estado(c, "pendiente"),
-            "aprobadas": bd_observaciones.contar_por_estado(c, "aprobada", "corregida"),
-            "registros": bd_registros.contar(c),
-            "equipos": bd_equipos.contar(c),
-        }
-    return out
+    return {
+        "ok": True, "version": VERSION,
+        "modo_estructura": config.modo_estructura(),
+        "modo_transcripcion": config.modo_transcripcion(),
+        "modelo": config.modelo_anthropic() if config.modo_estructura() == "real" else None,
+        "stt_modelo": config.modelo_stt() if config.modo_transcripcion() == "real" else None,
+        "requiere_pin": (not acceso.configurado()) and bool(config.clave("PIN_REVISOR")) and not _es_local(request),
+        "requiere_sesion": acceso.configurado(),
+        "url_publica": config.url_publica() or None,
+        **registros.contadores(),
+    }
 
 
 @app.post("/api/registros")
@@ -226,75 +206,19 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
         reportante = quien["nombre"]          # con sesión, el registro queda a nombre de quien la inició
     audio_datos = await audio.read() if audio is not None else b""
     foto_datos = await foto.read() if foto is not None else b""
-    texto = (texto or "").strip()[:4000]
-    if not audio_datos and not texto:
-        raise HTTPException(400, "Falta el audio o el texto")
-    if len(audio_datos) > MAX_AUDIO:
-        raise HTTPException(413, "Archivo demasiado grande")
-    with conexion() as c:
-        existente = bd_registros.uno(c, id)
-    if existente:
-        return {"id": id, "estado": existente["estado"], "duplicado": True}
-    a_nombre = a_tipo = f_nombre = f_tipo = None
-    foto_descartada = False
-    if audio_datos:
-        a_tipo = archivos.tipo_audio(audio.content_type)
-        a_nombre = f"{id}.{archivos.EXT_AUDIO[a_tipo]}"
-        archivos.guardar("audios", a_nombre, audio_datos)
-    if foto_datos:
-        # El tipo sale de los bytes, no del Content-Type del cliente. Si no es JPG, PNG ni WebP, o pasa de 8 MB, el
-        # registro entra igual sin la foto (regla 4: un 4xx haría que el celular lo descarte entero).
-        f_tipo = archivos.tipo_foto(foto_datos[:16]) if len(foto_datos) <= MAX_FOTO else None
-        if f_tipo:
-            f_nombre = f"{id}.{archivos.EXT_FOTO[f_tipo]}"
-            archivos.guardar("fotos", f_nombre, foto_datos)
-        else:
-            foto_descartada = True
-    with conexion() as c:
-        nuevo = bd_registros.insertar(c, id, creado[:40], ahora(), reportante.strip()[:60], texto or None,
-                                      a_nombre, a_tipo, f_nombre, f_tipo, _codigo_equipo(equipo))
-    if not nuevo:   # el mismo registro llegó dos veces a la vez: entró el otro
-        return {"id": id, "estado": "recibido", "duplicado": True}
+    audio_tipo = audio.content_type if audio is not None else None
+    resp, nuevo = registros.recibir(id, creado, reportante, texto, audio_datos, audio_tipo, foto_datos, equipo)
+    if not nuevo:
+        return resp
     bg.add_task(procesamiento.procesar_seguro, id)
-    resp = {"id": id, "estado": "recibido", "duplicado": False}
-    if foto_descartada:
-        resp["foto_descartada"] = True
     return JSONResponse(resp, status_code=201)
-
-
-def _vista_registro(c, row):
-    items, preguntas = [], []
-    revisado = False
-    for o in bd_observaciones.de_registro(c, row["id"]):
-        ia_d = json.loads(o["datos_ia"])
-        fin = json.loads(o["datos_final"])
-        if o["estado"] != "pendiente":
-            revisado = True
-        if ia_d.get("repregunta") and ia_d["repregunta"] not in preguntas:
-            preguntas.append(ia_d["repregunta"])
-        items.append({
-            "idx": o["idx"], "resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"],
-            "urgente": bool(fin["urgente_ahora"]), "motivo": fin["motivo_prioridad"],
-            "faltantes": fin["faltantes"], "lugar": fin["lugar"], "estado_revision": o["estado"],
-            "origen": o["origen"], "resuelta": bool(o["resuelta_en"]),
-        })
-    return {
-        "id": row["id"], "estado": row["estado"], "modo": row["modo"], "error": row["error"], "equipo": row["equipo"],
-        "transcripcion": row["transcripcion"], "transcripcion_limpia": row["transcripcion_limpia"],
-        "observaciones": items, "preguntas": preguntas, "respondido": bool(row["respondido"]),
-        "puede_responder": row["estado"] == "listo" and not row["respondido"] and not revisado and bool(preguntas),
-    }
 
 
 @app.get("/api/registros/{rid}")
 def ver_registro(rid: str):
     if not ID_OK.match(rid):
         raise HTTPException(400, "id inválido")
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-        if not row:
-            raise HTTPException(404, "No existe")
-        return _vista_registro(c, row)
+    return registros.ver(rid)
 
 
 @app.post("/api/registros/{rid}/respuesta")
@@ -303,33 +227,12 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
     if not ID_OK.match(rid):
         raise HTTPException(400, "id inválido")
     audio_datos = await audio.read() if audio is not None else b""
-    texto = (texto or "").strip()[:2000]
-    if not audio_datos and not texto:
-        raise HTTPException(400, "Falta el audio o el texto")
-    if len(audio_datos) > MAX_AUDIO:
-        raise HTTPException(413, "Archivo demasiado grande")
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-        if not row:
-            raise HTTPException(404, "No existe el registro")
-        if row["respondido"]:
-            return {"id": rid, "duplicado": True}
-        vista = _vista_registro(c, row)
-        if not vista["puede_responder"]:
-            raise HTTPException(409, "Este registro ya no admite respuesta")
-    # Se reserva con un solo UPDATE condicionado: de dos respuestas simultáneas, una sola lanza el reproceso.
-    with conexion() as c:
-        if not bd_registros.reservar_respuesta(c, rid):
-            return {"id": rid, "duplicado": True}
-    nombre = tipo = None
-    if audio_datos:
-        tipo = archivos.tipo_audio(audio.content_type)
-        nombre = f"{rid}-respuesta.{archivos.EXT_AUDIO[tipo]}"
-        archivos.guardar("audios", nombre, audio_datos)
-    with conexion() as c:
-        bd_registros.guardar_respuesta(c, rid, texto or None, nombre, tipo)
+    audio_tipo = audio.content_type if audio is not None else None
+    resp, nueva = registros.responder(rid, texto, audio_datos, audio_tipo)
+    if not nueva:
+        return resp
     bg.add_task(procesamiento.reprocesar_seguro, rid)
-    return JSONResponse({"id": rid, "duplicado": False}, status_code=201)
+    return JSONResponse(resp, status_code=201)
 
 
 # ------------------------------------------------------------------ inicio de sesión
@@ -419,9 +322,7 @@ def acceso_salir(request: Request):
 
 @app.get("/api/equipos")
 def listar_equipos():
-    with conexion() as c:
-        equipos = bd_equipos.listar(c)
-    return {"equipos": equipos}
+    return {"equipos": equipos.listar()}
 
 
 @app.post("/api/equipos")
@@ -429,158 +330,34 @@ async def guardar_equipo(request: Request):
     """Alta o corrección de un equipo (con PIN si está configurado)."""
     exigir_pin(request)
     cuerpo = await request.json()
-    codigo = _codigo_equipo(cuerpo.get("codigo"))
-    nombre = str(cuerpo.get("nombre") or "").strip()[:90]
-    tipo = cuerpo.get("tipo") if cuerpo.get("tipo") in TIPOS_EQUIPO else "otro"
-    ubicacion = str(cuerpo.get("ubicacion") or "").strip()[:90]
-    if not codigo:
-        raise HTTPException(400, "Código inválido: letras, números, guion o guion bajo, hasta 24 caracteres")
-    if not nombre:
-        raise HTTPException(400, "Falta el nombre")
-    with conexion() as c:
-        bd_equipos.guardar(c, codigo, nombre, tipo, ubicacion, ahora())
-    return {"ok": True, "codigo": codigo}
+    return {"ok": True, "codigo": equipos.guardar(cuerpo)}
 
 
 @app.get("/api/equipos/{codigo}/informe")
 def informe_equipo(codigo: str):
     """Lo que ve quien escanea el QR: las condiciones registradas en ese equipo. Sin nombres de personas."""
-    codigo = (codigo or "").strip().upper()
-    with conexion() as c:
-        eq = bd_equipos.uno(c, codigo)
-        filas = bd_observaciones.de_equipo(c, codigo)
-    if not eq and not filas:
-        raise HTTPException(404, "Equipo no encontrado")
-    items = []
-    tot = {"total": 0, "en_revision": 0, "abiertas": 0, "resueltas": 0, "urgentes_abiertas": 0}
-    for f in filas:
-        if f["estado"] == "descartada":
-            continue
-        fin = json.loads(f["datos_final"])
-        est = "resuelta" if f["resuelta_en"] else ("en_revision" if f["estado"] == "pendiente" else "revisada")
-        tot["total"] += 1
-        tot["en_revision"] += est == "en_revision"
-        tot["resueltas"] += est == "resuelta"
-        tot["abiertas"] += est != "resuelta"
-        tot["urgentes_abiertas"] += bool(fin["urgente_ahora"]) and est != "resuelta"
-        items.append({"resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"], "urgente": bool(fin["urgente_ahora"]),
-                      "estado": est, "recibido": f["recibido"], "resuelta_en": f["resuelta_en"]})
-    return {"equipo": eq or {"codigo": codigo, "nombre": None, "tipo": None, "ubicacion": None}, "registrado": bool(eq),
-            "items": items, "totales": tot}
+    return equipos.informe(codigo)
 
 
 # ------------------------------------------------------------------ API del revisor
 
-def _item_bandeja(f):
-    fin = json.loads(f["o_final"])
-    return {
-        "registro_id": f["id"], "idx": f["o_idx"], "resumen": fin["resumen"], "prioridad": fin["prioridad_sugerida"],
-        "urgente": bool(fin["urgente_ahora"]), "lugar": fin["lugar"], "tipo": fin["tipo_condicion"],
-        "estado": f["o_estado"], "origen": f["o_origen"], "recibido": f["recibido"], "modo": f["modo"],
-        "reportante": f["reportante"], "tiene_foto": bool(f["foto"]), "tiene_audio": bool(f["audio"]),
-        "faltantes": fin["faltantes"], "respondido": bool(f["respondido"]), "equipo": f["equipo"],
-        "equipo_nombre": f["e_nombre"], "resuelta": bool(f["o_resuelta"]),
-        "registro_estado": f["estado"], "puede_reintentar": _puede_reintentar(f["estado"], f["o_origen"], f["o_estado"]),
-    }
-
-
-def _puede_reintentar(estado_registro, origen, estado_obs):
-    """Solo lo que quedó 'a mano' por una falla del servicio y nadie revisó todavía."""
-    return estado_registro == "a_mano" and origen == "manual" and estado_obs == "pendiente"
-
-
 @app.get("/api/bandeja")
 def bandeja(request: Request, filtro: str = "pendientes"):
     exigir_pin(request)
-    with conexion() as c:
-        filas = bd_observaciones.para_bandeja(c)
-        procesando = bd_registros.contar_en_curso(c)
-        # Registros que todavía no tienen ninguna observación y no terminaron: no salen en el JOIN de arriba,
-        # así que van aparte para que nada quede invisible (un "olor a gas" sin ordenar se tiene que ver).
-        sueltos = bd_registros.sin_observaciones(c)
-    sin_ordenar = [] if filtro == "aprobadas" else [{
-        "registro_id": f["id"], "estado": f["estado"], "recibido": f["recibido"], "reportante": f["reportante"],
-        "equipo": f["equipo"], "equipo_nombre": f["e_nombre"], "modo": f["modo"], "error": f["error"],
-        "relato": ia.cortar_por_palabra(" ".join(x for x in (f["texto_tipeado"], f["transcripcion"]) if x), 140),
-        "tiene_foto": bool(f["foto"]), "tiene_audio": bool(f["audio"]),
-    } for f in sueltos]
-    items = []
-    for f in filas:
-        it = _item_bandeja(f)
-        if filtro == "pendientes" and it["estado"] != "pendiente":
-            continue
-        if filtro == "aprobadas" and it["estado"] not in ("aprobada", "corregida"):
-            continue
-        items.append(it)
-    items.sort(key=lambda x: (not x["urgente"], RANGO.get(x["prioridad"], 1), x["recibido"]))
-    return {"items": items, "procesando": procesando, "sin_ordenar": sin_ordenar}
+    return revision.bandeja(filtro)
 
 
 @app.get("/api/observaciones/{rid}/{idx}")
 def detalle(request: Request, rid: str, idx: int):
     exigir_pin(request)
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-        o = bd_observaciones.una(c, rid, idx)
-        if not row or not o:
-            raise HTTPException(404, "No existe")
-        total = bd_observaciones.contar_de_registro(c, rid)
-        eq = bd_equipos.uno(c, row["equipo"])
-    return {
-        "registro_id": rid, "idx": idx, "estado": o["estado"], "origen": o["origen"], "revisado_en": o["revisado_en"],
-        "revisor": o["revisor"], "resuelta_en": o["resuelta_en"],
-        "datos_ia": json.loads(o["datos_ia"]), "datos_final": json.loads(o["datos_final"]),
-        "recibido": row["recibido"], "creado_cliente": row["creado_cliente"], "reportante": row["reportante"],
-        "texto_tipeado": row["texto_tipeado"], "transcripcion": row["transcripcion"],
-        "transcripcion_limpia": row["transcripcion_limpia"], "respuesta": row["respuesta_transcripcion"] or row["respuesta_texto"],
-        "modo": row["modo"], "modo_stt": row["modo_stt"], "error": row["error"], "intentos_ia": row["intentos_ia"],
-        "ms_total": row["ms_total"], "tiene_audio": bool(row["audio"]), "tiene_foto": bool(row["foto"]),
-        "observaciones_en_registro": total, "registro_estado": row["estado"],
-        "puede_reintentar": _puede_reintentar(row["estado"], o["origen"], o["estado"]),
-        "equipo": (dict(eq, registrado=True) if eq else
-                   ({"codigo": row["equipo"], "nombre": None, "ubicacion": None, "registrado": False} if row["equipo"] else None)),
-    }
+    return revision.detalle(rid, idx)
 
 
 @app.put("/api/observaciones/{rid}/{idx}")
 async def revisar(request: Request, rid: str, idx: int):
     exigir_pin(request)
     cuerpo = await request.json()
-    accion = cuerpo.get("accion")
-    if accion not in ("aprobar", "descartar", "resolver", "reabrir"):
-        raise HTTPException(400, "accion inválida")
-    esq_obs = ia.esquema()["properties"]["observaciones"]["items"]
-    with conexion() as c:
-        o = bd_observaciones.una(c, rid, idx)
-        if not o:
-            raise HTTPException(404, "No existe")
-        if accion in ("resolver", "reabrir"):
-            if o["estado"] not in ("aprobada", "corregida"):
-                raise HTTPException(409, "Primero hay que aprobarla")
-            bd_observaciones.marcar_resuelta(c, rid, idx, ahora() if accion == "resolver" else None)
-            return {"ok": True, "estado": o["estado"], "resuelta": accion == "resolver"}
-        final = json.loads(o["datos_final"])
-        if accion == "aprobar":
-            if "datos" in cuerpo:
-                errs = validar(esq_obs, cuerpo["datos"])
-                if errs:
-                    raise HTTPException(422, "; ".join(errs[:5]))
-                final = cuerpo["datos"]
-            estado = "aprobada" if final == json.loads(o["datos_ia"]) else "corregida"
-        else:
-            estado = "descartada"
-        # Quién revisó: con sesión, el correo de la sesión (el cuerpo no cuenta). Sin sesión, el nombre que escribió
-        # la persona, rotulado como declarado: nadie lo comprobó.
-        quien = _sesion(request)
-        if quien:
-            firma = quien["email"]
-        else:
-            nombre = str(cuerpo.get("revisor") or "").strip()[:40]
-            firma = f"{nombre} (nombre declarado)" if nombre else ""
-        # El control va en el mismo UPDATE: si el registro se está procesando, esta ficha puede estar por cambiar.
-        if not bd_observaciones.guardar_revision(c, rid, idx, final, estado, ahora(), firma):
-            raise HTTPException(409, "El registro se está volviendo a ordenar. Esperá a que termine y abrilo de nuevo.")
-    return {"ok": True, "estado": estado}
+    return revision.revisar(rid, idx, cuerpo, _sesion(request))
 
 
 @app.post("/api/registros/{rid}/reintentar")
@@ -591,93 +368,31 @@ def reintentar(request: Request, rid: str, bg: BackgroundTasks):
     exigir_pin(request)
     if not ID_OK.match(rid):
         raise HTTPException(400, "id inválido")
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-        if not row:
-            raise HTTPException(404, "No existe")
-        if row["estado"] != "a_mano":
-            return {"id": rid, "estado": row["estado"], "duplicado": True}
-        # El cambio de estado y el control de "nadie la revisó" van en el mismo UPDATE: dos clics lanzan un solo proceso.
-        if not bd_registros.tomar_para_reintento(c, rid):
-            actual = bd_registros.uno(c, rid)
-            if actual["estado"] == "a_mano":
-                raise HTTPException(409, "Una persona ya revisó este registro: no se vuelve a ordenar")
-            return {"id": rid, "estado": actual["estado"], "duplicado": True}
-    bg.add_task(procesamiento.reintentar_proceso, rid, row["error"], row["intentos_ia"])
-    return JSONResponse({"id": rid, "estado": "procesando", "duplicado": False}, status_code=202)
+    resp, previo = revision.pedir_reintento(rid)
+    if previo is None:
+        return resp
+    bg.add_task(procesamiento.reintentar_proceso, rid, *previo)
+    return JSONResponse(resp, status_code=202)
 
 
 @app.get("/api/registros/{rid}/audio")
 def ver_audio(request: Request, rid: str):
     exigir_pin(request)
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-    if not row or not row["audio"]:
-        raise HTTPException(404, "Sin audio")
-    ruta = archivos.ruta_datos("audios", row["audio"])
-    if not ruta.is_file():
-        raise HTTPException(404, "Sin audio")
-    # Los registros guardados hasta 2.4.1 tienen el tipo que mandaba el cliente: se sirve solo uno de la lista fija.
-    return FileResponse(ruta, media_type=archivos.tipo_audio(row["audio_tipo"]), headers=NOSNIFF)
+    ruta, tipo = archivos.audio_del_registro(rid)
+    return FileResponse(ruta, media_type=tipo, headers=NOSNIFF)
 
 
 @app.get("/api/registros/{rid}/foto")
 def ver_foto(request: Request, rid: str):
     exigir_pin(request)
-    with conexion() as c:
-        row = bd_registros.uno(c, rid)
-    if not row or not row["foto"]:
-        raise HTTPException(404, "Sin foto")
-    ruta = archivos.ruta_datos("fotos", row["foto"])
-    if not ruta.is_file():
-        raise HTTPException(404, "Sin foto")
-    # El tipo se vuelve a decidir por los bytes: los guardados hasta 2.4.1 pueden tener cualquier cosa guardada.
-    with open(ruta, "rb") as f:
-        tipo = archivos.tipo_foto(f.read(16))
-    if not tipo:
-        raise HTTPException(404, "Sin foto")
+    ruta, tipo = archivos.foto_del_registro(rid)
     return FileResponse(ruta, media_type=tipo, headers=NOSNIFF)
-
-
-COLUMNAS = ["registro_id", "n", "recibido", "reportante", "equipo_codigo", "equipo_nombre", "estado_revision",
-            "corregida_por_revisor", "resuelta_en", "resumen", "tipo_condicion", "lugar", "tarea_en_curso", "descripcion",
-            "potencial_dano", "exposicion_personas", "control_afectado", "accion_inmediata", "casi_accidente_o_evento",
-            "urgente_ahora", "prioridad_final", "prioridad_sugerida_ia", "motivo_prioridad", "faltantes", "inferido",
-            "modo_ia", "revisado_en"]
-
-
-_INICIO_FORMULA = ("=", "+", "-", "@", "\t", "\r")
-
-
-def _celda(v):
-    """Una celda de texto que una planilla tomaría como fórmula lleva un apóstrofo adelante."""
-    if isinstance(v, str) and v.startswith(_INICIO_FORMULA):
-        return "'" + v
-    return v
 
 
 @app.get("/api/export.csv")
 def exportar(request: Request, filtro: str = "aprobadas"):
     exigir_pin(request)
-    with conexion() as c:
-        filas = bd_observaciones.para_exportar(c)
-    sal = io.StringIO()
-    w = csv.writer(sal, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-    w.writerow(COLUMNAS)
-    for f in filas:
-        if filtro == "aprobadas" and f["estado"] not in ("aprobada", "corregida"):
-            continue
-        fin, orig = json.loads(f["datos_final"]), json.loads(f["datos_ia"])
-        w.writerow(_celda(v) for v in [f["registro_id"], f["idx"] + 1, f["recibido"], f["reportante"], f["equipo"] or "", f["e_nombre"] or "",
-                    f["estado"], "sí" if f["estado"] == "corregida" else "no", f["resuelta_en"] or "", fin["resumen"],
-                    fin["tipo_condicion"], fin["lugar"] or "", fin["tarea_en_curso"] or "", fin["descripcion"],
-                    fin["potencial_dano"] or "", fin["exposicion_personas"], fin["control_afectado"] or "",
-                    fin["accion_inmediata"] or "", "sí" if fin["casi_accidente_o_evento"] else "no",
-                    "sí" if fin["urgente_ahora"] else "no", fin["prioridad_sugerida"], orig["prioridad_sugerida"],
-                    fin["motivo_prioridad"], ", ".join(fin["faltantes"]), ", ".join(fin["inferido"]), f["modo"],
-                    f["revisado_en"] or ""])
-    cuerpo = "﻿" + sal.getvalue()
-    return Response(cuerpo, media_type="text/csv; charset=utf-8",
+    return Response(csv_observaciones(filtro), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="observaciones.csv"'})
 
 
