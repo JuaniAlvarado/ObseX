@@ -13,6 +13,8 @@ Acompañan a este documento:
   con sus capturas, el contraste calculado y el traspaso a frontend-campo (empezar por su `README.md`).
 - `docs/propuestas/diseno/ia-proactiva/`: prototipos de agrupación, patrones, sugerencia de CAPA y "Preguntale a ObseX", en los
   dos temas (empezar por su `README.md`).
+- `docs/propuestas/diseno/campo/`: prototipos de la expansión de campo (ronda, parte, estado crítico, buenas prácticas, reporte
+  confidencial y mapa de calor), en los dos temas (empezar por su `README.md`).
 
 Cómo leer este documento:
 
