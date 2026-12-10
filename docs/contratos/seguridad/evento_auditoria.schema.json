@@ -72,7 +72,15 @@
         "equipo.guardado",
         "config.cambiada",
         "permiso.denegado",
-        "auditoria.verificada"
+        "auditoria.verificada",
+        "copiloto.consulta",
+        "copiloto.limite",
+        "grupo.creado",
+        "grupo.vinculado",
+        "grupo.desvinculado",
+        "grupo.sugerencia_rechazada",
+        "alerta.generada",
+        "capa.sugerida"
       ]
     },
     "actor": {
@@ -147,7 +155,10 @@
             "sistema",
             "auditoria",
             "config",
-            "sesion"
+            "sesion",
+            "grupo",
+            "consulta",
+            "alerta"
           ]
         },
         "id": {
@@ -270,7 +281,9 @@
           "type": "string",
           "enum": [
             "ok",
-            "error"
+            "error",
+            "rechazada",
+            "limite"
           ]
         },
         "error_clase": {
@@ -514,6 +527,77 @@
           ],
           "maxLength": 64,
           "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "hash_pregunta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "largo_pregunta": {
+          "type": "integer",
+          "description": "Caracteres de la pregunta. El texto no se guarda acá (ADR 0023)."
+        },
+        "herramientas": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "filas_leidas": {
+          "type": "integer"
+        },
+        "citas": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": "Ids de observaciones citadas en la respuesta, ya verificadas. No son datos personales."
+        },
+        "citas_descartadas": {
+          "type": "integer",
+          "description": "Citas del modelo que no estaban en lo leído en esa consulta."
+        },
+        "sitios_consultados": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "cupo_restante": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "grupo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "observacion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "origen_sugerencia": {
+          "type": "string",
+          "enum": [
+            "ia",
+            "persona"
+          ]
         }
       }
     },

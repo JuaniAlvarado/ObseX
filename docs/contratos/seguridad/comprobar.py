@@ -7,7 +7,9 @@
 2. La cadena de auditoría de ejemplo verifica bien y las dos alteradas fallan en la fila esperada.
 3. Cada ruta de app.routes (importando app.main en modo de prueba, con datos en una carpeta temporal) tiene su fila en la
    matriz, y cada fila "existe" está en app.routes. Las filas "prevista" pueden faltar.
-4. Reglas que el esquema no puede expresar: toda acción de la matriz la usa alguna ruta o está prevista.
+4. Reglas que el esquema no puede expresar (semántica): toda acción la usa alguna ruta o está prevista; lo de la IA
+   (ADR 0023) nunca tiene más alcance que observacion.ver para ese rol, y una ruta de la IA no lleva acciones de escritura.
+   Los ejemplos *.semantica-invalido.json validan contra el esquema y fallan acá.
 Sale con 0 si todo está bien.
 """
 import json
@@ -41,6 +43,33 @@ def cargar(p):
     return json.loads(Path(p).read_text(encoding="utf-8"))
 
 
+ORDEN = {"no": 0, "por_id": 1, "propio": 2, "sitio": 3, "todos": 4, "solo_local": 0}
+IA = ("copiloto.preguntar", "alerta.ver", "capa.sugerencia.ver", "grupo.vincular", "grupo.desvincular")
+IA_LECTURA = ("copiloto.preguntar", "alerta.ver", "capa.sugerencia.ver")
+LECTURA = {"estado.ver", "registro.ver_estado", "equipo.listar", "equipo.informe", "bandeja.ver", "observacion.ver",
+           "evidencia.ver", "acceso.estado", "auditoria.ver", "auditoria.verificar", "api.documentacion", "estaticos.ver",
+           "alerta.ver", "capa.sugerencia.ver", "copiloto.preguntar", "pc.estado"}
+
+
+def semantica(m):
+    """Errores que el esquema no puede ver. Lista vacía si la matriz cumple."""
+    errs = []
+    for rol, perm in m["roles"].items():
+        for acc in IA:
+            if acc in perm and ORDEN[perm[acc]] > ORDEN[perm["observacion.ver"]]:
+                errs.append(f"{rol}.{acc}={perm[acc]} supera observacion.ver={perm['observacion.ver']} (ADR 0023)")
+    for r in m["rutas"]:
+        if set(r["acciones"]) & set(IA_LECTURA):
+            escritura = sorted(set(r["acciones"]) - LECTURA)
+            if escritura:
+                errs.append(f"{r['metodo']} {r['ruta']}: la IA no escribe, y la ruta suma {escritura}")
+    if m["roles"]["anonimo"]["registro.crear"] != "todos":
+        errs.append("regla 4: registro.crear tiene que ser 'todos' sin sesión")
+    if m["roles"]["administrador"]["observacion.aprobar"] != "no":
+        errs.append("el Administrador no aprueba")
+    return errs
+
+
 ESQ = {"matriz": cargar(AQUI / "matriz_permisos.schema.json"), "evento": cargar(AQUI / "evento_auditoria.schema.json")}
 
 print("Esquemas y ejemplos")
@@ -49,7 +78,10 @@ chequeo("matriz_permisos.json valida", not validar(ESQ["matriz"], matriz), valid
 for p in sorted((AQUI / "ejemplos").glob("*.json")):
     esq = ESQ["matriz"] if p.name.startswith("matriz-") else ESQ["evento"]
     errs = validar(esq, cargar(p))
-    if p.name.endswith(".valido.json"):
+    if p.name.endswith(".semantica-invalido.json"):
+        sem = semantica(cargar(p))
+        chequeo(f"{p.name} valida el esquema pero falla la semántica ({sem[0] if sem else 'sin error'})", not errs and bool(sem), errs[:2])
+    elif p.name.endswith(".valido.json"):
         chequeo(f"{p.name} valida", not errs, errs[:3])
     else:
         chequeo(f"{p.name} no valida ({errs[0] if errs else 'sin error'})", bool(errs))
@@ -92,6 +124,9 @@ sin_ruta = sorted(set(next(iter(matriz["roles"].values()))) - usadas)
 chequeo("toda acción de la matriz la usa alguna ruta (actual o prevista)", not sin_ruta, sin_ruta)
 for rol, acc in (("anonimo", "registro.crear"), ("anonimo", "registro.responder")):
     chequeo(f"regla 4: {rol} puede {acc}", matriz["roles"][rol][acc] in ("todos", "por_id"))
+for nombre, m in (("matriz_permisos.json", matriz), ("variante B", cargar(AQUI / "ejemplos" / "matriz-variante-b.valido.json"))):
+    sem = semantica(m)
+    chequeo(f"{nombre}: lo de la IA no supera lo que cada rol ya lee y no escribe (ADR 0023)", not sem, sem)
 chequeo("el Administrador no aprueba ni descarta", matriz["roles"]["administrador"]["observacion.aprobar"] == "no"
         and matriz["roles"]["administrador"]["observacion.descartar"] == "no")
 

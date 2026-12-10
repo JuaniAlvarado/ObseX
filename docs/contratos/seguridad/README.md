@@ -1,17 +1,18 @@
 # Contratos de seguridad
 
-Dueño: seguridad-datos. Estado: **Propuesta** (acompañan a los ADR 0016, 0017 y 0018, que todavía no están aceptados).
+Dueño: seguridad-datos. Acompañan a los ADR 0016, 0017 y 0018 (aceptados el 10/12/2026) y al 0023 (Propuesta): lo que suma
+el 0023 (las acciones de la IA, sus eventos y el grupo 6 de casos negativos) está en Propuesta hasta que el dueño lo acepte.
 El resto de `docs/contratos/` es de arquitectura.
 
 | Archivo | Qué fija |
 |---|---|
 | `matriz_permisos.schema.json` | Forma de la matriz de permisos. Las reglas fijas van como `enum`: `registro.crear` es `todos` para cualquier rol (regla 4), el Administrador y el Operario no aprueban ni descartan, el anónimo no ve nada protegido, y no existe ninguna acción para editar o borrar la auditoría. |
-| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 32 rutas que hoy tiene `app.routes` más las previstas (H3, ADR 0017 y 0018, H6). |
+| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 33 rutas que hoy tiene `app.routes` más las previstas (ADR 0017, 0018 y 0023, H6), y las cinco acciones de la IA proactiva (ADR 0023). |
 | `evento_auditoria.schema.json` | Forma de un evento de la auditoría (ADR 0017). `datos` admite solo una lista cerrada de campos: no entran el relato, la transcripción, contraseñas ni claves. |
 | `verificar_auditoria.py` | Verificador de referencia de la cadena de hashes, paso a paso como en el ADR 0017. Lo puede correr un tercero sobre una exportación en JSON Lines. |
 | `comprobar.py` | Corre todo lo de abajo. |
-| `ejemplos/` | `*.valido.json` y `*.invalido.json` para cada esquema; `cadena-valida.jsonl` y dos cadenas alteradas (una fila editada, una borrada). |
-| `casos-negativos.md` | Casos de prueba negativos para la Ola 3. |
+| `ejemplos/` | `*.valido.json` y `*.invalido.json` para cada esquema; `*.semantica-invalido.json`, que validan el esquema pero rompen una regla que solo ve `comprobar.py` (la IA no lee más que el rol, la ruta del copiloto no escribe); `cadena-valida.jsonl` y dos cadenas alteradas (una fila editada, una borrada). |
+| `casos-negativos.md` | Casos de prueba negativos para la Ola 3, con la prueba que verifica cada grupo; el grupo 6 es el del copiloto (ADR 0023). |
 
 Los esquemas usan solo las palabras que entiende `app/validar.py` (`type`, `enum`, `required`, `properties`,
 `additionalProperties: false`, `items`, `maxItems`, `maxLength`): no hace falta ninguna dependencia. Lo que esas palabras no
