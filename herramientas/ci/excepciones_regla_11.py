@@ -18,7 +18,4 @@ EXCEPCIONES = {
     ('static/holograma.js', 'rgba(0,0,0,0)'): "10/12/2026 · líneas 183",
     ('static/holograma.js', 'rgba(2,14,20,0.88)'): "10/12/2026 · líneas 277",
     ('static/holograma.js', 'rgba(30,150,180,0.22)'): "10/12/2026 · líneas 183",
-    # static/pc.js: 2 colores; decide plataforma-entrega (QR negro sobre blanco; con diseno-ux)
-    ('static/pc.js', '#000'): "10/12/2026 · líneas 39",
-    ('static/pc.js', '#fff'): "10/12/2026 · líneas 38",
 }

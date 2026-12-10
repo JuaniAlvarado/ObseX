@@ -29,14 +29,16 @@ document.querySelectorAll('#pc-nav button').forEach((b) => b.addEventListener('c
 
 function svgQR(texto) {
   const qr = qrcode(0, 'M'); qr.addData(texto); qr.make();
-  const n = qr.getModuleCount(), m = 3, lado = n + m * 2;
+  const n = qr.getModuleCount(), m = 4, lado = n + m * 2;   // 4 módulos de margen: se lee bien también sobre el tema noche
   let d = '';
   for (let f = 0; f < n; f++) for (let c = 0; c < n; c++) if (qr.isDark(f, c)) d += 'M' + (c + m) + ' ' + (f + m) + 'h1v1h-1z';
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + lado + ' ' + lado); svg.setAttribute('role', 'img'); svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-label', 'Código QR para abrir ObseX en el celular');
-  const fondo = document.createElementNS(NS, 'rect'); fondo.setAttribute('width', lado); fondo.setAttribute('height', lado); fondo.setAttribute('fill', '#fff');
-  const camino = document.createElementNS(NS, 'path'); camino.setAttribute('d', d); camino.setAttribute('fill', '#000');
+  const fondo = document.createElementNS(NS, 'rect'); fondo.setAttribute('width', lado); fondo.setAttribute('height', lado);
+  const camino = document.createElementNS(NS, 'path'); camino.setAttribute('d', d);
+  // Papel blanco y tinta casi negra en los dos temas (máximo contraste). Van por style: un atributo fill no entiende var().
+  fondo.style.fill = 'var(--qr-papel)'; camino.style.fill = 'var(--qr-tinta)';
   svg.append(fondo, camino);
   return svg;
 }
