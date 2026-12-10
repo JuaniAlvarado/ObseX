@@ -44,7 +44,7 @@ NEUTRALIZAR = ("ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "ANTHROPIC_URL", "ELEV
                "OBSEX_CLOUDFLARED", "OBSEX_NAVEGADOR")
 
 sys.path.insert(0, str(TESTS))
-from comun import RESUMEN  # noqa: E402  (el formato de la última línea de cada prueba)
+from comun import RESUMEN, es_la_instancia  # noqa: E402  (formato del resumen y huella de la instancia)
 
 PUERTO_OCUPADO = ("Address already in use", "address already in use", "10048", "Errno 98", "Errno 48")
 
@@ -125,55 +125,17 @@ class Puertos:
         raise Falla("no encontré un puerto libre")
 
 
-def borrar_huella(archivo, segundos=10):
-    """En Windows el servidor puede tener el archivo abierto un instante después de servirlo: se reintenta. Tiene que
-    desaparecer sí o sí (prueba_escritorio cuenta con que no haya foto de fondo)."""
-    t0 = time.time()
-    while True:
-        try:
-            archivo.unlink(missing_ok=True)
-            return
-        except PermissionError:
-            if time.time() - t0 > segundos:
-                raise Falla(f"no pude borrar la huella {archivo}: la instancia la sigue teniendo abierta")
-            time.sleep(0.2)
-
-
 def verificar_que_es_el_nuestro(base, datos, proceso, puerto, log):
-    """Que el servidor que contesta en `base` sea la instancia que arrancamos y no otro que ya estaba en el puerto.
-
-    Se deja una huella única como foto de fondo en la carpeta de datos de la instancia (`portada.img`, que el servidor sirve
-    en /portada.jpg leyendo esa carpeta) y se la pide por HTTP: solo nuestra instancia la puede devolver. Después se borra,
-    así la prueba arranca con la carpeta como estaba. No hace falta ningún cambio en la aplicación."""
+    """Que el servidor que contesta en `base` sea la instancia que arrancamos y no otro que ya estaba en el puerto
+    (con la huella de `comun.es_la_instancia`, que después se borra: prueba_escritorio cuenta con que no haya foto de fondo)."""
     if proceso.poll() is not None:
         texto = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
         if any(t in texto for t in PUERTO_OCUPADO):
             raise Falla(f"el puerto {puerto} está ocupado por otro proceso: la instancia no lo pudo tomar (ver {log.name})")
         raise Falla(f"la instancia terminó al arrancar (código {proceso.returncode}, ver {log.name})")
-    huella = b"\x89PNG\r\n\x1a\n" + b"obsex-huella-" + os.urandom(16).hex().encode()
-    archivo = Path(datos) / "portada.img"
-    archivo.write_bytes(huella)
-    try:
-        try:
-            with urllib.request.urlopen(base + "/portada.jpg", timeout=5) as r:
-                devuelto = r.read()
-        except Exception:
-            devuelto = None
-    finally:
-        borrar_huella(archivo)
-    if devuelto != huella:
+    if not es_la_instancia(base, datos):
         raise Falla(f"en el puerto {puerto} contesta otro servidor, no la instancia que arrancó esta prueba: "
                     "liberá el puerto o usá otro --puerto-inicial")
-
-
-def esperar_puertos_libres(puertos, segundos=180):
-    """Para las pruebas con puerto fijo interno: espera a que otro proceso (otra corrida, otro agente) los suelte."""
-    t0 = time.time()
-    while time.time() - t0 < segundos:
-        if all(puerto_libre(p) for p in puertos):
-            return True
-        time.sleep(2)
-    return False
 
 
 def responde(url, segundos=45, proceso=None):
@@ -315,24 +277,24 @@ def con_navegador():
 
 
 def preparar_llamadas_externas(ctx):
-    return [], (8111, 8112)          # la prueba arranca su app y su servidor falso en puertos fijos
+    return []                        # arranca su app y su servidor falso en puertos que elige el sistema
 
 
 def preparar_modelo_sin_forzar(ctx):
-    return [], ()                    # su servidor falso toma un puerto que elige el sistema
+    return []                        # su servidor falso toma un puerto que elige el sistema
 
 
 def preparar_ia_simulada(ctx):
-    return [], ()                    # sin servidor: prueba app/ia.py en modo de prueba
+    return []                        # sin servidor: prueba app/ia.py en modo de prueba
 
 
 def preparar_api(ctx):
-    return [ctx.servidor_comun()], ()
+    return [ctx.servidor_comun()]
 
 
 def preparar_navegador(ctx):
     con_navegador()
-    return [ctx.servidor_comun(), str(ctx.registros / "capturas-navegador")], ()
+    return [ctx.servidor_comun(), str(ctx.registros / "capturas-navegador")]
 
 
 def preparar_cliente_v0(ctx):
@@ -354,7 +316,7 @@ def preparar_cliente_v0(ctx):
         igual = False
     if p.poll() is not None or not igual:
         raise Falla(f"en el puerto {puerto} contesta otro servidor, no el de la página de ejemplo (ver {log.name})")
-    return [front, api], ()
+    return [front, api]
 
 
 def preparar_acceso(ctx):
@@ -364,7 +326,7 @@ def preparar_acceso(ctx):
         raise Omitida(motivo)
     # sin túnel, como en la integración continua; el navegador falso evita que se abra una ventana de verdad
     base = ctx.instancia("acceso", "obsex_pc.py", ["--sin-tunel"], {"OBSEX_NAVEGADOR": falsos["OBSEX_NAVEGADOR"]})
-    return [base, str(ctx.registros / "capturas-acceso")], ()
+    return [base, str(ctx.registros / "capturas-acceso")]
 
 
 def preparar_escritorio(ctx):
@@ -373,7 +335,7 @@ def preparar_escritorio(ctx):
     if falsos is None:
         raise Omitida(motivo)
     base = ctx.instancia("escritorio", "obsex_pc.py", [], falsos)
-    return [base, str(ctx.registros / "capturas-escritorio")], ()
+    return [base, str(ctx.registros / "capturas-escritorio")]
 
 
 COMUN = ("api", "navegador", "cliente_v0")   # comparten el servidor de Contexto.servidor_comun
@@ -397,23 +359,14 @@ def correr_una(ctx, nombre):
     t0 = time.time()
     res = {"nombre": nombre, "bien": None, "falla": None, "estado": "", "detalle": "", "segundos": 0.0}
     try:
-        for intento in range(3):
-            ctx.datos_prueba = None
-            argumentos, fijos = preparar(ctx)
-            if fijos and not esperar_puertos_libres(fijos):
-                raise Falla(f"los puertos fijos {fijos} siguen ocupados por otro proceso")
-            log = ctx.log(nombre)
-            with open(log, "w", encoding="utf-8", errors="replace") as arch:
-                r = subprocess.run([sys.executable, str(TESTS / archivo), *argumentos], cwd=str(RAIZ),
-                                   env=entorno_base(ctx.datos_prueba or ctx.datos(nombre)), stdout=arch, stderr=subprocess.STDOUT,
-                                   stdin=subprocess.DEVNULL, timeout=ctx.args.limite)
-            salida = log.read_text(encoding="utf-8", errors="replace")
-            if fijos and r.returncode != 0 and any(t in salida for t in PUERTO_OCUPADO) and intento < 2:
-                print(f"   {nombre}: otro proceso tomó un puerto fijo, espero y reintento", flush=True)
-                ctx.procesos.apagar_todo()
-                time.sleep(10)
-                continue
-            break
+        ctx.datos_prueba = None
+        argumentos = preparar(ctx)
+        log = ctx.log(nombre)
+        with open(log, "w", encoding="utf-8", errors="replace") as arch:
+            r = subprocess.run([sys.executable, str(TESTS / archivo), *argumentos], cwd=str(RAIZ),
+                               env=entorno_base(ctx.datos_prueba or ctx.datos(nombre)), stdout=arch, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, timeout=ctx.args.limite)
+        salida = log.read_text(encoding="utf-8", errors="replace")
         cuentas = RESUMEN.findall(salida)
         if cuentas:
             res["bien"], res["falla"] = int(cuentas[-1][0]), int(cuentas[-1][1])

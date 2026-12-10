@@ -15,21 +15,13 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from comun import chequeo, esperador, terminar
+
 base = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 capturas = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 if capturas:
     capturas.mkdir(parents=True, exist_ok=True)
-ok = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok, fallos
-    if cond:
-        ok += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
+esperar = esperador(25, 0.4)
 
 
 def estado():
@@ -58,19 +50,6 @@ def escribir(pag, texto):
     if pag.is_visible("#btn-escribir"):
         pag.click("#btn-escribir")
     pag.fill("#texto", texto)
-
-
-def esperar(cond, seg=25, paso=0.4):
-    t0 = time.time()
-    while time.time() - t0 < seg:
-        try:
-            v = cond()
-            if v:
-                return v
-        except Exception:
-            pass
-        time.sleep(paso)
-    return None
 
 
 with sync_playwright() as pw:
@@ -139,8 +118,10 @@ with sync_playwright() as pw:
     pag.fill("#reportante", "Operador de prueba")
     pag.click("#btn-enviar")
     esperar(lambda: pag.locator(".reg").count() >= 1, 8)
-    esperar(lambda: "Guardado en el celular" in pag.inner_text("#lista"), 5)
-    chequeo("aparece en la lista como guardado en el celular", "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista"))
+    # text_content (el DOM) y no inner_text (lo dibujado): con la computadora cargada, inner_text a veces todavía no traía
+    # la línea de estado de la tarjeta recién pintada, aunque ya estaba (se vio en el detalle de la falla, un instante después)
+    guardado = esperar(lambda: "Guardado en el celular" in (pag.locator("#lista").text_content() or ""), 15)
+    chequeo("aparece en la lista como guardado en el celular", guardado is not None, pag.locator("#lista").text_content())
     if sin_voz:
         chequeo("después de guardar vuelve a ofrecer escribir primero", pag.is_visible("#vista-texto") and pag.is_hidden("#btn-grabar"))
     # segundo registro, escrito
@@ -165,9 +146,9 @@ with sync_playwright() as pw:
     pag.evaluate("window.dispatchEvent(new Event('online'))")
     llegaron = esperar(lambda: estado()["registros"] == inicial + 2, 30)
     chequeo("llegan los 2 registros, una sola vez cada uno", bool(llegaron), estado())
-    time.sleep(8)  # espera un par de latidos para ver que no se reenvíe
+    # sin dormir 8 s: cuando el celular ya no tiene nada sin enviar no va a reenviar, y recién ahí se cuenta
+    esperar(lambda: "sin enviar" not in pag.inner_text("#cuenta"), 15)
     chequeo("no se duplican con los reintentos", estado()["registros"] == inicial + 2, estado())
-    esperar(lambda: "sin enviar" not in pag.inner_text("#cuenta"), 10)
     chequeo("el contador de pendientes se vacía", "sin enviar" not in pag.inner_text("#cuenta"), pag.inner_text("#cuenta"))
     chequeo("se ve 'Prioridad' ya ordenada por el servidor", esperar(lambda: "Prioridad" in pag.inner_text("#lista"), 25) is not None, pag.inner_text("#lista"))
 
@@ -233,11 +214,16 @@ with sync_playwright() as pw:
     chequeo("el detalle trae audio/relato y campos editables", rev.is_visible("#f-descripcion"))
     rev.fill("#f-lugar", "Pad 3, separador")
     chequeo("al editar, el botón pasa a 'Corregir y aprobar'", "Corregir" in rev.inner_text(".rev-acciones .primario"), rev.inner_text(".rev-acciones .primario"))
+    refrescos = []
+    rev.on("response", lambda r: refrescos.append(r.url) if "/api/bandeja" in r.url else None)
+    marca_refresco = 0
     rev.click(".rev-acciones .primario")
     chequeo("queda corregida", esperar(lambda: "corregida" in rev.inner_text("#detalle"), 8) is not None, rev.inner_text("#detalle")[:200])
     n_apr = estado()["aprobadas"]
     chequeo("el servidor cuenta 1 aprobada más", n_apr == aprobadas_antes + 1, (aprobadas_antes, n_apr))
-    time.sleep(4.5)  # un refresco de la bandeja: ya no está en "Pendientes", pero el resultado propio sigue a la vista
+    # en vez de 4,5 s fijos: esperar a que la bandeja se haya refrescado sola al menos una vez después de aprobar
+    # (la acción pide una lista enseguida; la segunda respuesta ya es la del refresco periódico de 4 s)
+    esperar(lambda: len(refrescos) >= marca_refresco + 2, 15)
     chequeo("lo que se acaba de aprobar sigue a la vista aunque salió de 'Pendientes'", "corregida" in rev.inner_text("#detalle"), rev.inner_text("#detalle")[:200])
     rev.locator(".item").first.click()
     rev.wait_for_selector("#f-resumen", timeout=8000)
@@ -311,21 +297,18 @@ with sync_playwright() as pw:
     print("Instructivo tipo holograma")
     pag.click('#eq-tabs button[data-t="instructivo"]')
     pag.wait_for_selector("#holo", state="visible", timeout=8000)
-    time.sleep(1.2)
     MEDIR = """() => { const c = document.getElementById('holo'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let claros = 0, ambar = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] + d[i+1] + d[i+2] > 260) claros++; if (d[i] > 190 && d[i+1] > 130 && d[i+2] < 150 && d[i] > d[i+2] + 60) ambar++; }
       return { claros, ambar, w: c.width, h: c.height }; }"""
-    m1 = pag.evaluate(MEDIR)
+    m1 = esperar(lambda: (lambda m: m if m["claros"] > 3000 else None)(pag.evaluate(MEDIR)), 10) or pag.evaluate(MEDIR)
     chequeo("el modelo 3D se dibuja", m1["claros"] > 3000, m1)
     a1 = pag.evaluate("document.getElementById('holo').toDataURL().length")
-    time.sleep(0.6)
-    a2 = pag.evaluate("document.getElementById('holo').toDataURL().length")
+    a2 = esperar(lambda: (lambda a: a if a != a1 else None)(pag.evaluate("document.getElementById('holo').toDataURL().length")), 5) or a1
     chequeo("y se mueve (dos cuadros distintos)", a1 != a2, (a1, a2))
     chequeo("arranca en 'Cómo funciona'", "impulsor" in pag.inner_text("#paso-detalle"), pag.inner_text("#paso-detalle"))
     pag.screenshot(path=str(capturas / "10_instructivo.png")) if capturas else None
     pag.locator(".paso", has_text="Guarda del acople").click()
-    time.sleep(1.5)
-    m2 = pag.evaluate(MEDIR)
+    m2 = esperar(lambda: (lambda m: m if m["ambar"] > m1["ambar"] + 150 else None)(pag.evaluate(MEDIR)), 10) or pag.evaluate(MEDIR)
     chequeo("al elegir un paso cambia el texto", "colocada y firme" in pag.inner_text("#paso-detalle"), pag.inner_text("#paso-detalle"))
     chequeo("y la parte se resalta en ámbar", m2["ambar"] > m1["ambar"] + 150, (m1, m2))
     pag.screenshot(path=str(capturas / "11_instructivo_guarda.png")) if capturas else None
@@ -430,7 +413,7 @@ with sync_playwright() as pw:
     dialogos = []
     pag.once("dialog", lambda d: (dialogos.append(d.message), d.dismiss()))
     tarjeta_err.locator("button", has_text="Quitar de la lista").click()
-    time.sleep(1)
+    esperar(lambda: dialogos, 5)
     chequeo("'Quitar' un registro sin enviar pide confirmación", bool(dialogos) and "se pierde" in dialogos[0], dialogos)
     chequeo("cancelar 'Quitar' conserva el registro", pag.locator(".reg").count() == n_antes and tarjeta_err.count() == 1, pag.locator(".reg").count())
     captura(pag, "16_requiere_atencion.png")
@@ -491,5 +474,4 @@ with sync_playwright() as pw:
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()
 
-print(f"\n{ok} chequeos bien, {fallos} con falla")
-sys.exit(1 if fallos else 0)
+terminar()

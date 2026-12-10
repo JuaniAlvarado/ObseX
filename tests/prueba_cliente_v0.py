@@ -24,9 +24,13 @@ with sync_playwright() as pw:
     pag = ctx.new_page(); errores = []
     pag.on("pageerror", lambda e: errores.append(str(e)))
     pag.on("console", lambda m: errores.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text and "ERR_INTERNET_DISCONNECTED" not in m.text else None)
+    # antes de abrir la página, que la API conteste (si no, el primer chequeo mediría el servidor y no el cliente)
+    esperar(lambda: json.loads(urllib.request.urlopen(api + "/api/estado", timeout=5).read()).get("ok"), 30)
     pag.goto(front + "/ejemplo.html?api=" + api)
-    chequeo("desde otro origen, ve el servidor (CORS) y dice 'Con conexión'", esperar(lambda: pag.inner_text("#red") == "Con conexión", 10) is not None, pag.inner_text("#red"))
-    chequeo("trae la lista de equipos", esperar(lambda: pag.locator("#equipo option").count() >= 6, 10) is not None, pag.locator("#equipo option").count())
+    # El cliente reconsulta el servidor en cada latido (3 s): con la computadora cargada, 10 s a veces no alcanzaban.
+    # Un error de CORS de verdad no se tapa con más tiempo: no conecta nunca y además lo agarra "sin errores de JavaScript".
+    chequeo("desde otro origen, ve el servidor (CORS) y dice 'Con conexión'", esperar(lambda: pag.inner_text("#red") == "Con conexión", 30) is not None, pag.inner_text("#red"))
+    chequeo("trae la lista de equipos", esperar(lambda: pag.locator("#equipo option").count() >= 6, 30) is not None, pag.locator("#equipo option").count())
     items_antes = bandeja()                     # el servidor puede venir con registros de otras pruebas
     previos = {i["registro_id"] for i in items_antes}
     antes = len(items_antes)                    # la bandeja trae una fila por observación, no por registro
