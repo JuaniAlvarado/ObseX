@@ -14,6 +14,17 @@ RAIZ = Path(__file__).resolve().parent.parent
 ESTATICOS = RAIZ / "static"          # las páginas: vienen con el programa, no son datos
 
 
+def _leer_version():
+    """La versión sale del archivo VERSION de la raíz: es la misma que usan el lanzador y las Releases."""
+    try:
+        return (RAIZ / "VERSION").read_text(encoding="utf-8").strip() or "desconocida"
+    except OSError:
+        return "desconocida"
+
+
+VERSION = _leer_version()
+
+
 def carpeta_config():
     """Carpeta del .env: OBSEX_CONFIG o la raíz del proyecto."""
     return Path(os.environ.get("OBSEX_CONFIG") or RAIZ)

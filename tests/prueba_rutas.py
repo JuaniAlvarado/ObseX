@@ -107,19 +107,30 @@ def _parametros(ruta):
     return ", ".join(partes) or "-"
 
 
+def efectivas(app):
+    """[(dirección, ruta)] en el orden en que se buscan. Desde FastAPI 0.166, app.include_router deja en app.routes un nodo
+    por router en vez de copiar sus rutas: fastapi.routing.iter_route_contexts las abre, con la dirección que atienden."""
+    try:
+        from fastapi.routing import iter_route_contexts
+    except ImportError:                     # FastAPI anterior: include_router copiaba las rutas a app.routes
+        return [(getattr(r, "path", ""), r) for r in app.routes]
+    return [(c.path if c.path is not None else getattr(c.original_route, "path", ""), c.original_route)
+            for c in iter_route_contexts(app.routes)]
+
+
 def describir(app):
-    """(rutas, mount): la descripción ordenada de cada ruta y la lista de los `mount`, en el orden de app.routes."""
+    """(rutas, mount): la descripción ordenada de cada ruta y la lista de los `mount`, en el orden en que se buscan."""
     from fastapi.routing import APIRoute
     from starlette.routing import Mount
     rutas, montajes = [], []
-    for i, r in enumerate(app.routes):
+    for i, (camino, r) in enumerate(efectivas(app)):
         if isinstance(r, Mount):
             montajes.append((i, r))
             continue
         metodos = ",".join(sorted(r.methods or []))
         modo = "async" if inspect.iscoroutinefunction(r.endpoint) else "sync"
         params = _parametros(r) if isinstance(r, APIRoute) else "-"
-        rutas.append(f"{metodos} {r.path} · {r.name} · {modo} · {params}")
+        rutas.append(f"{metodos} {camino} · {r.name} · {modo} · {params}")
     return sorted(rutas), montajes
 
 
@@ -159,8 +170,9 @@ def main():
     chequeo("hay un solo mount", len(montajes) == 1, [m.path for _, m in montajes])
     if montajes:
         i, m = montajes[-1]
-        chequeo("el mount de static/ es la última ruta (no tapa /portada.jpg ni /revisor)", i == len(app.routes) - 1,
-                f"está en la posición {i} de {len(app.routes)}")
+        total = len(efectivas(app))
+        chequeo("el mount de static/ es la última ruta (no tapa /portada.jpg ni /revisor)",
+                i == total - 1 and app.routes[-1] is m, f"está en la posición {i} de {total}")
         sf = m.app
         chequeo("el mount sirve static/ en la raíz, con html=True y nombre 'static'",
                 type(sf).__name__ == "StaticFiles" and m.path == "" and m.name == "static" and sf.html is True
@@ -186,6 +198,9 @@ def main():
     de_bd = re.findall(r"^from \.bd(?:\.(\w+))? import (.+)$", principal, re.M)
     chequeo("app/main.py solo usa app/bd para iniciar la base: las rutas leen y escriben por app/servicios",
             de_bd == [("", "esquema as bd_esquema")], de_bd)
+    rutas = texto("rutas/*.py")
+    chequeo("app/rutas no importa app/bd: lee y escribe por app/servicios",
+            not re.search(r"^\s*from \.\.bd\b|^\s*from app\.bd\b|^\s*import app\.bd\b", rutas, re.M))
 
     version = (RAIZ / "VERSION").read_text(encoding="utf-8").strip() or "desconocida"
     chequeo("título y versión de la aplicación", app.title == "ObseX" and app.version == version, (app.title, app.version))

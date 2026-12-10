@@ -141,10 +141,18 @@ for k in ("ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "PIN_REVISOR", "USUARIOS", 
     os.environ[k] = ""   # vacías: app/config.py no las pisa con el .env (no se lee ninguna clave)
 from app.main import app  # noqa: E402
 
+try:
+    # Desde FastAPI 0.166, app.include_router (app/rutas, ADR 0009) deja en app.routes un nodo por router en vez de copiar
+    # sus rutas: iter_route_contexts las abre, con la dirección que atienden.
+    from fastapi.routing import iter_route_contexts  # noqa: E402
+    efectivas = [(c.path, c.original_route) for c in iter_route_contexts(app.routes)]
+except ImportError:   # FastAPI anterior: include_router copiaba las rutas a app.routes
+    efectivas = [(getattr(r, "path", None), r) for r in app.routes]
+
 en_app = set()
-for ruta in app.routes:
+for camino, ruta in efectivas:
     metodos = sorted((getattr(ruta, "methods", None) or {"GET"}) - {"HEAD"})
-    camino = getattr(ruta, "path", "") or "/"
+    camino = camino or getattr(ruta, "path", "") or "/"
     for m in metodos:
         en_app.add((m, camino))
 en_matriz = {(f["metodo"], f["ruta"]): f for f in matriz["rutas"]}
