@@ -22,8 +22,8 @@ EXCLUIDOS = {
     "static/revisor.js": "bandeja del revisor: se usa en la PC, con conexión (10/12/2026, a confirmar por frontend-campo)",
     "static/equipos.html": "equipos y QR: se usa en la PC, con conexión (10/12/2026, a confirmar por frontend-campo)",
     "static/equipos.js": "equipos y QR: se usa en la PC, con conexión (10/12/2026, a confirmar por frontend-campo)",
-    "static/pc.html": "ventana de la aplicación de PC, siempre local (10/12/2026, a confirmar por frontend-campo)",
-    "static/pc.js": "ventana de la aplicación de PC, siempre local (10/12/2026, a confirmar por frontend-campo)",
+    "static/pc.html": "ventana de la aplicación de PC, siempre local (10/12/2026, confirmado por plataforma-entrega, su dueño)",
+    "static/pc.js": "ventana de la aplicación de PC, siempre local (10/12/2026, confirmado por plataforma-entrega, su dueño)",
     "static/vendor/qrcode.js": "lo usan equipos y la PC, con conexión (10/12/2026, a confirmar por frontend-campo)",
     "static/icons/icon-512.png": "ícono grande del manifiesto; el celular lo pide al instalar, con conexión "
                                  "(10/12/2026, a confirmar por frontend-campo)",
