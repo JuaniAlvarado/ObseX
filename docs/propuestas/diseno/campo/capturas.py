@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 AQUI = Path(__file__).resolve().parent
 SALIDA = AQUI / "capturas"
 SALIDA.mkdir(exist_ok=True)
-PAGINAS = ["a-ronda", "b-parte-de-ronda", "c-estado-critico", "d-buena-practica", "e-confidencial", "f-plano"]
+PAGINAS = ["a-ronda", "b-parte-de-ronda", "c-estado-critico", "d-buena-practica", "e-confidencial", "f-plano", "g-poner-levantar"]
 DE_CELULAR = {"a-ronda", "c-estado-critico", "d-buena-practica", "e-confidencial"}   # 56 px también en la captura ancha
 ANCHOS = {"celular": (390, 844, 56), "escritorio": (1366, 768, 48)}
 
@@ -37,14 +37,20 @@ def controles(nombre):
     if re.findall(r"<script\b[^>]*>", h) != ['<script src="tema.js">']: malos.append("hay otro script además de tema.js")
     for atributos, t in re.findall(r"<button\b([^>]*)>(.*?)</button>", h):
         if re.search(r"(vincular|aprobar|visto|crear|revelar|cerrar)\b.*\btod[oa]s?\b", t, re.I) and "igual" not in t: malos.append(f"botón en lote: {t}")
-        if re.search(r"liberar|levantar|quitar (el )?estado", t, re.I): malos.append(f"botón que levanta un estado: {t}")
-        if re.fullmatch(r"enviar pedido de revelación|guardar como no accesible|guardar hallazgo|pasar a condición|usar el equipo elegido|guardar ubicación", t, re.I) \
+        if nombre != "g-poner-levantar" and re.search(r"liberar|levantar|quitar (el )?estado", t, re.I): malos.append(f"botón que levanta un estado: {t}")
+        if re.fullmatch(r"enviar pedido de revelación|guardar como no accesible|guardar hallazgo|pasar a condición|usar el equipo elegido|guardar ubicación|guardar novedad|poner el estado", t, re.I) \
                 and "disabled" not in atributos:
             malos.append(f"debe nacer apagado: {t}")
-    for s, primera in re.findall(r'<select id="(prio|eq|mot|sec)">\s*<option([^>]*)>', h):
+    for s, primera in re.findall(r'<select id="(prio|eq|mot|sec|tipo)">\s*<option([^>]*)>', h):
         if 'value=""' not in primera: malos.append(f"el selector {s} no empieza vacío")
     for primero in re.findall(r'aria-pressed="(true|false)"', h)[:1]:
         if primero != "false": malos.append("un conmutador arranca prendido")
+    if re.search(r"visto\b.*\b(parte|ronda|tod[oa]s)\b", " ".join(re.findall(r"<button\b[^>]*>(.*?)</button>", h)), re.I):
+        malos.append("«visto» en lote")
+    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and re.search(r"liberad|habilitad", h, re.I):
+        malos.append("dice «liberado» o «habilitado»")
+    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and "estado-eq" in h and "Solo informativo: no reemplaza el bloqueo y etiquetado." not in h:
+        malos.append("falta la leyenda del contrato")
     if nombre == "c-estado-critico":
         if re.search(r"liberad", h, re.I): malos.append("dice «liberado»")
         if re.search(r"declarado|A\. Paz", h): malos.append("el QR muestra un nombre")

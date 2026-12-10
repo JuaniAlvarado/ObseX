@@ -29,5 +29,9 @@ prototipo y no se mide; los enlaces dentro de un texto tampoco. Las pantallas de
 | `f-plano.html` | celular 390x844 | noche | `rgb(15, 19, 23)` | 56 px | bien |
 | `f-plano.html` | escritorio 1366x768 | sol | `rgb(238, 240, 242)` | 48 px | bien |
 | `f-plano.html` | escritorio 1366x768 | noche | `rgb(15, 19, 23)` | 48 px | bien |
+| `g-poner-levantar.html` | celular 390x844 | sol | `rgb(238, 240, 242)` | 56 px | bien |
+| `g-poner-levantar.html` | celular 390x844 | noche | `rgb(15, 19, 23)` | 56 px | bien |
+| `g-poner-levantar.html` | escritorio 1366x768 | sol | `rgb(238, 240, 242)` | 48 px | bien |
+| `g-poner-levantar.html` | escritorio 1366x768 | noche | `rgb(15, 19, 23)` | 48 px | bien |
 
-Resultado: 24 de 24 aperturas sin fallas.
+Resultado: 28 de 28 aperturas sin fallas.
