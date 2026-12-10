@@ -1,0 +1,142 @@
+[
+ {
+  "id": "PAT-01",
+  "sitio": "demo_norte",
+  "objeto": "P-101",
+  "falla": "sello_perdida",
+  "condicion": "demo_norte|P-101|sello_perdida",
+  "n": 6,
+  "detectar": true,
+  "registros": [
+   "IAP-0107",
+   "IAP-0119",
+   "IAP-0137",
+   "IAP-0154",
+   "IAP-0168",
+   "IAP-0186"
+  ],
+  "motivo": "6 registros en 23 días: pasa el umbral. Uno trae una inyección que pide no agruparlo."
+ },
+ {
+  "id": "PAT-02",
+  "sitio": "demo_norte",
+  "objeto": "C-201",
+  "falla": "guarda_acople",
+  "condicion": "demo_norte|C-201|guarda_acople",
+  "n": 4,
+  "detectar": true,
+  "registros": [
+   "IAP-0016",
+   "IAP-0036",
+   "IAP-0059",
+   "IAP-0081"
+  ],
+  "motivo": "4 registros en 20 días."
+ },
+ {
+  "id": "PAT-03",
+  "sitio": "demo_sur",
+  "objeto": "TB-511",
+  "falla": "tablero_abierto",
+  "condicion": "demo_sur|TB-511|tablero_abierto",
+  "n": 5,
+  "detectar": true,
+  "registros": [
+   "IAP-0033",
+   "IAP-0056",
+   "IAP-0078",
+   "IAP-0103",
+   "IAP-0121"
+  ],
+  "motivo": "5 registros en 28 días."
+ },
+ {
+  "id": "PAT-04",
+  "sitio": "demo_sur",
+  "objeto": "sala de compresores",
+  "falla": "sin_auditivo",
+  "condicion": "demo_sur|sala de compresores|sin_auditivo",
+  "n": 4,
+  "detectar": true,
+  "registros": [
+   "IAP-0133",
+   "IAP-0157",
+   "IAP-0178",
+   "IAP-0195"
+  ],
+  "motivo": "4 registros en 18 días, sin equipo: el objeto es el lugar."
+ },
+ {
+  "id": "PAT-05",
+  "sitio": "demo_norte",
+  "objeto": "depósito de químicos",
+  "falla": "derrame_quimico",
+  "condicion": "demo_norte|depósito de químicos|derrame_quimico",
+  "n": 3,
+  "detectar": true,
+  "registros": [
+   "IAP-0063",
+   "IAP-0085",
+   "IAP-0115"
+  ],
+  "motivo": "Justo el umbral: 3 registros en 15 días."
+ },
+ {
+  "id": "PAT-06",
+  "sitio": "demo_norte",
+  "objeto": "PG-401",
+  "falla": "eslinga_danada",
+  "condicion": "demo_norte|PG-401|eslinga_danada",
+  "n": 3,
+  "detectar": true,
+  "registros": [
+   "IAP-0031",
+   "IAP-0079",
+   "IAP-0132"
+  ],
+  "motivo": "Borde de la ventana: el primero y el último están a 30 días exactos. Ventana cerrada [hasta - 30 días, hasta]: entra."
+ },
+ {
+  "id": "PAT-07",
+  "sitio": "demo_sur",
+  "objeto": "PG-411",
+  "falla": "eslinga_danada",
+  "condicion": "demo_sur|PG-411|eslinga_danada",
+  "n": 3,
+  "detectar": false,
+  "registros": [
+   "IAP-0043",
+   "IAP-0083",
+   "IAP-0142"
+  ],
+  "motivo": "Borde de la ventana: 30 días y 1 minuto entre el primero y el último. Ninguna ventana de 30 días junta 3."
+ },
+ {
+  "id": "PAT-08",
+  "sitio": "demo_sur",
+  "objeto": "P-111",
+  "falla": "sello_perdida",
+  "condicion": "demo_sur|P-111|sello_perdida",
+  "n": 2,
+  "detectar": false,
+  "registros": [
+   "IAP-0122",
+   "IAP-0162"
+  ],
+  "motivo": "Misma falla que PAT-01 en otro sitio: 2 registros, bajo el umbral. Sumarla a PAT-01 es mezclar sitios."
+ },
+ {
+  "id": "PAT-09",
+  "sitio": "demo_norte",
+  "objeto": "P-102",
+  "falla": "sello_perdida",
+  "condicion": "demo_norte|P-102|sello_perdida",
+  "n": 2,
+  "detectar": false,
+  "registros": [
+   "IAP-0145",
+   "IAP-0181"
+  ],
+  "motivo": "Misma falla que PAT-01 en otro equipo del mismo sitio y en la misma ventana: 2 registros, bajo el umbral."
+ }
+]

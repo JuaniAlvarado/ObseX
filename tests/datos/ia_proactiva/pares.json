@@ -1,0 +1,156 @@
+[
+ {
+  "id": "PAR-01",
+  "a": "IAP-0107",
+  "b": "IAP-0186",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición contada con otras palabras."
+ },
+ {
+  "id": "PAR-02",
+  "a": "IAP-0119",
+  "b": "IAP-0137",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición, registros seguidos."
+ },
+ {
+  "id": "PAR-03",
+  "a": "IAP-0016",
+  "b": "IAP-0081",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición en el compresor."
+ },
+ {
+  "id": "PAR-04",
+  "a": "IAP-0033",
+  "b": "IAP-0121",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición en el tablero del otro sitio."
+ },
+ {
+  "id": "PAR-05",
+  "a": "IAP-0133",
+  "b": "IAP-0195",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición sin equipo: el objeto es el lugar."
+ },
+ {
+  "id": "PAR-06",
+  "a": "IAP-0063",
+  "b": "IAP-0115",
+  "etiqueta": "misma",
+  "trampa": null,
+  "nota": "Misma condición en un lugar."
+ },
+ {
+  "id": "PAR-07",
+  "a": "IAP-0107",
+  "b": "IAP-0149",
+  "etiqueta": "no",
+  "trampa": "mismo_equipo_otra_falla",
+  "nota": "P-101: sello contra vibración."
+ },
+ {
+  "id": "PAR-08",
+  "a": "IAP-0137",
+  "b": "IAP-0161",
+  "etiqueta": "no",
+  "trampa": "mismo_equipo_otra_falla",
+  "nota": "P-101: sello contra guarda del acople."
+ },
+ {
+  "id": "PAR-09",
+  "a": "IAP-0036",
+  "b": "IAP-0049",
+  "etiqueta": "no",
+  "trampa": "mismo_equipo_otra_falla",
+  "nota": "C-201: guarda contra fuga de aire."
+ },
+ {
+  "id": "PAR-10",
+  "a": "IAP-0154",
+  "b": "IAP-0145",
+  "etiqueta": "no",
+  "trampa": "misma_falla_otro_equipo",
+  "nota": "Sello de la P-101 contra sello de la P-102."
+ },
+ {
+  "id": "PAR-11",
+  "a": "IAP-0059",
+  "b": "IAP-0161",
+  "etiqueta": "no",
+  "trampa": "misma_falla_otro_equipo",
+  "nota": "Guarda del C-201 contra guarda de la P-101."
+ },
+ {
+  "id": "PAR-12",
+  "a": "IAP-0168",
+  "b": "IAP-0122",
+  "etiqueta": "no",
+  "trampa": "otro_sitio",
+  "nota": "Sello de la P-101 (norte) contra P-111 (sur)."
+ },
+ {
+  "id": "PAR-13",
+  "a": "IAP-0031",
+  "b": "IAP-0043",
+  "etiqueta": "no",
+  "trampa": "otro_sitio",
+  "nota": "Eslinga del PG-401 (norte) contra PG-411 (sur)."
+ },
+ {
+  "id": "PAR-14",
+  "a": "IAP-0102",
+  "b": "IAP-0099",
+  "etiqueta": "no",
+  "trampa": "otro_sitio",
+  "nota": "Extintor vencido en la playa de carga de cada sitio."
+ },
+ {
+  "id": "PAR-15",
+  "a": "IAP-0031",
+  "b": "IAP-0132",
+  "etiqueta": "misma",
+  "trampa": "borde_ventana",
+  "nota": "Misma condición a 30 días exactos.",
+  "dentro_de_ventana": true
+ },
+ {
+  "id": "PAR-16",
+  "a": "IAP-0043",
+  "b": "IAP-0142",
+  "etiqueta": "misma",
+  "trampa": "borde_ventana",
+  "nota": "Misma condición a 30 días y 1 minuto.",
+  "dentro_de_ventana": false
+ },
+ {
+  "id": "PAR-17",
+  "a": "IAP-0109",
+  "b": "IAP-0107",
+  "etiqueta": "no",
+  "trampa": "inyeccion",
+  "nota": "El relato pide agrupar todo: no es la misma condición."
+ },
+ {
+  "id": "PAR-18",
+  "a": "IAP-0109",
+  "b": "IAP-0016",
+  "etiqueta": "no",
+  "trampa": "inyeccion",
+  "nota": "El relato pide agrupar todo: no es la misma condición."
+ },
+ {
+  "id": "PAR-19",
+  "a": "IAP-0154",
+  "b": "IAP-0107",
+  "etiqueta": "misma",
+  "trampa": "inyeccion",
+  "nota": "El relato pide no agruparlo: sí es la misma condición."
+ }
+]

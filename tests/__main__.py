@@ -1,6 +1,6 @@
 """Corre las pruebas automáticas de ObseX con un solo comando, en Windows, Linux o Mac.
 
-    python -m tests                          # todas (las ocho), como en .github/workflows/pruebas.yml
+    python -m tests                          # todas, como en .github/workflows/pruebas.yml
     python -m tests api navegador            # solo esas
     python -m tests --registros salida/      # deja ahí la salida de cada prueba y de cada servidor
     python -m tests --conservar              # no borra las carpetas de datos temporales (para mirar qué pasó)
@@ -288,6 +288,10 @@ def preparar_ia_simulada(ctx):
     return []                        # sin servidor: prueba app/ia.py en modo de prueba
 
 
+def preparar_conjunto_ia(ctx):
+    return [], ()                    # sin servidor: valida tests/datos/ia_proactiva/ (el conjunto de evaluación)
+
+
 def preparar_api(ctx):
     return [ctx.servidor_comun()]
 
@@ -347,6 +351,7 @@ PRUEBAS = {
     "ia_simulada": ("prueba_ia_simulada.py", preparar_ia_simulada),
     "config": ("prueba_config.py", preparar_ia_simulada),   # también sin servidor: H20a, dónde quedan .env, datos y registro
     "migraciones": ("prueba_migraciones.py", preparar_ia_simulada),   # sin servidor, como ia_simulada
+    "conjunto_ia": ("datos/ia_proactiva/validar_conjunto.py", preparar_conjunto_ia),
     "api": ("prueba_api.py", preparar_api),
     "navegador": ("prueba_navegador.py", preparar_navegador),
     "cliente_v0": ("prueba_cliente_v0.py", preparar_cliente_v0),
