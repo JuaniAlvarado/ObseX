@@ -59,6 +59,9 @@ implementado), app/db.py como capa de compatibilidad, ia.esquema(), .gitignore (
 
 ### Agregado
 
+- "Registrar sin entrar" en el celular: con el inicio de sesión configurado, quien captura puede guardar y enviar sin
+  entrar (regla 4); la bandeja sigue pidiendo sesión. Falta probarlo en un celular real (`static/acceso.js`, `static/app.js`).
+
 - Aviso **"Qué se envía y a quién"** en el celular (tarea T5), visible sin sesión y sin conexión: el relato, la foto y el
   equipo van al servidor de la empresa; el audio a ElevenLabs; el texto, la foto y los datos del equipo a Anthropic; el
   nombre del reportante no sale del servidor; la dirección pública pasa por Cloudflare; en modo de prueba no sale nada.
@@ -103,7 +106,7 @@ implementado), app/db.py como capa de compatibilidad, ia.esquema(), .gitignore (
 
 ### Cambiado
 
-- Aspecto: dos temas sólidos (sol, el que se ve; noche, definido en el CSS pero todavía sin control para elegirlo), marca
+- Aspecto: dos temas sólidos (sol por defecto; noche con el botón de tema de la cabecera, guardado en el equipo y aplicado sin conexión, `static/tema.js`), marca
   petróleo en lugar de naranja, lo tocable en el celular mide 56 px, el rojo se usa solo para riesgo a personas y la
   prioridad tiene forma además de color. Las pantallas de trabajo ya no tienen vidrio ni foto de fondo; la foto elegida en
   la PC se ve solo en la pantalla de ingreso. Falta verlo en celulares reales, con sol y guantes (`static/estilos.css`,
