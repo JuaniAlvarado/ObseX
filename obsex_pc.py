@@ -31,15 +31,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-if not (RAIZ / ".env").exists() and (RAIZ / ".env.example").exists():
-    shutil.copyfile(RAIZ / ".env.example", RAIZ / ".env")
-
 from app import acceso, config, pc  # noqa: E402
 
-# Abierto desde ObseX.exe no hay consola: lo que se imprime va a datos/obsex.log
+# Sin .env (primera vez), se crea desde .env.example en la carpeta de configuración (OBSEX_CONFIG o la del programa)
+if not config.ruta_env().exists():
+    config.asegurar_env()
+    config.cargar_env()
+
+# Abierto desde ObseX.exe no hay consola: lo que se imprime va a obsex.log, en la carpeta de datos
 SIN_CONSOLA = sys.stdout is None or sys.stderr is None
 if SIN_CONSOLA:
-    _registro = open(config.datos_dir() / "obsex.log", "a", encoding="utf-8", buffering=1)
+    _registro = open(config.ruta_registro(), "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = _registro
     print(f"\n==== ObseX abierto {time.strftime('%Y-%m-%d %H:%M:%S')} ====")
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0) if (sys.platform == "win32" and SIN_CONSOLA) else 0
