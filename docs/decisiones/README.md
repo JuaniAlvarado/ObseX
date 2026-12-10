@@ -40,6 +40,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Aceptada (10/12/2026) |
 | [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Aceptada (10/12/2026) |
 | [0019](0019-analisis-estatico-con-herramienta-externa.md) | Análisis estático de Python con una herramienta externa (ruff) solo en la integración continua | Aceptada (10/12/2026) |
+| [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
