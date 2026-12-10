@@ -44,8 +44,10 @@
 .secuencia > li.sin-hacer, .secuencia > li.noacc { border: var(--borde-control-ancho) dashed var(--texto); }
 .secuencia > li.grupo-sn { padding: 0; }
 .grupo-sn summary { display: list-item; list-style-position: inside; line-height: var(--control-alto); padding: 0 var(--e-3); cursor: pointer; font-weight: 700; }
-.grupo-sn ul { margin: 0; padding: 0 var(--e-3) var(--e-3) var(--e-6); font-size: var(--tx-s); }
+.grupo-sn ul { margin: 0; padding: 0 var(--e-3) var(--e-3); font-size: var(--tx-s); }
 .secuencia p { margin: var(--e-1) 0 0; }
+.aviso-ia + .aviso-ia { margin-top: 0; }
+.tarjeta .estado-eq:last-child { margin-bottom: 0; }
 
 /* ---------- estado crítico del equipo ---------- */
 .estado-eq { border: 3px solid var(--texto); border-radius: var(--r-tarjeta); background: var(--superficie); overflow: hidden; margin-bottom: var(--e-3); }
