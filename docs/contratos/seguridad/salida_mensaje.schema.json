@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/seguridad/salida_mensaje.v1",
+  "title": "Mensaje que sale hacia un sistema del cliente (ADR 0028)",
+  "description": "Sobre de revisión: el canal, si el destino tiene incluye_texto y el cuerpo. El cuerpo lo define el ADR 0027; acá solo se revisa que no lleve nada fuera de la lista de campos permitidos.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "canal",
+    "incluye_texto",
+    "cuerpo"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "salida_mensaje.v1"
+      ]
+    },
+    "canal": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "teams",
+        "correo"
+      ]
+    },
+    "incluye_texto": {
+      "type": "boolean",
+      "description": "true solo si el destino tiene el texto aprobado por una segunda persona."
+    },
+    "cuerpo": {
+      "type": "object",
+      "description": "Lo que sale. comprobar.py revisa cada clave, en cualquier nivel, contra politica_salida.json."
+    }
+  }
+}

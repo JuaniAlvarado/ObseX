@@ -48,6 +48,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0025](0025-capacidades-de-campo.md) | Capacidades de campo: estado crítico de equipo, observaciones positivas, ronda sin señal, reporte confidencial y plano | Propuesta (las decisiones de producto, aprobadas por el dueño el 10/12/2026) |
 | [0026](0026-identidad-confidencial-y-estado-critico.md) | Identidad confidencial custodiada y revelada entre dos, estado crítico de equipo en el QR sin nombres, rondas, positivas y plano: controles de seguridad | Propuesta |
 | [0027](0027-integraciones-y-avisos.md) | Integraciones y avisos: reglas de aviso sobre lo revisado, escalamiento que solo avisa, despachador con webhooks firmados e importación de equipos con planchas de QR | Propuesta (las once decisiones de producto, aprobadas por el dueño el 10/12/2026) |
+| [0028](0028-seguridad-de-la-salida.md) | Seguridad de la salida: webhooks firmados, claves de integración, cliente contra SSRF, mensaje mínimo, avisos e importación de equipos | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -71,6 +72,9 @@ aviso (solo sobre lo revisado), el escalamiento que solo avisa, un despachador p
 importación de equipos con planchas de QR. Escribe el SQL de la 0010 (`avisos`) y la 0013 (`integracion_salida`), que
 estaban reservadas sin SQL, y suma la 0026 (`importacion_equipos`). La firma, la protección contra SSRF, los secretos y la
 matriz son del 0028 (seguridad-datos).
+0028 fija los controles de seguridad de la salida hacia sistemas del cliente (firma de webhooks, claves de integración,
+cliente contra SSRF, límites, qué puede salir, avisos e importación de equipos); el motor y sus contratos son del 0027
+(arquitectura).
 
 ## Plantilla
 

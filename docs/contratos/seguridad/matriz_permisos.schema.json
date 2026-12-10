@@ -129,7 +129,12 @@
             "plano.cargar",
             "plano.ver",
             "equipo_estado.historial",
-            "plano.ubicar"
+            "plano.ubicar",
+            "integracion.configurar",
+            "integracion.log_ver",
+            "integracion.aprobar_texto",
+            "alertas.configurar",
+            "equipo.importar"
           ],
           "properties": {
             "estado.ver": {
@@ -458,6 +463,36 @@
               "enum": [
                 "no"
               ]
+            },
+            "integracion.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.log_ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.aprobar_texto": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alertas.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "equipo.importar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
             }
           }
         },
@@ -512,7 +547,12 @@
             "plano.cargar",
             "plano.ver",
             "equipo_estado.historial",
-            "plano.ubicar"
+            "plano.ubicar",
+            "integracion.configurar",
+            "integracion.log_ver",
+            "integracion.aprobar_texto",
+            "alertas.configurar",
+            "equipo.importar"
           ],
           "properties": {
             "estado.ver": {
@@ -887,6 +927,36 @@
               "enum": [
                 "no"
               ]
+            },
+            "integracion.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.log_ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.aprobar_texto": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alertas.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "equipo.importar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
             }
           }
         },
@@ -941,7 +1011,12 @@
             "plano.cargar",
             "plano.ver",
             "equipo_estado.historial",
-            "plano.ubicar"
+            "plano.ubicar",
+            "integracion.configurar",
+            "integracion.log_ver",
+            "integracion.aprobar_texto",
+            "alertas.configurar",
+            "equipo.importar"
           ],
           "properties": {
             "estado.ver": {
@@ -1358,6 +1433,36 @@
                 "no",
                 "sitio",
                 "todos"
+              ]
+            },
+            "integracion.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.log_ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.aprobar_texto": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alertas.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "equipo.importar": {
+              "type": "string",
+              "enum": [
+                "no"
               ]
             }
           }
@@ -1413,7 +1518,12 @@
             "plano.cargar",
             "plano.ver",
             "equipo_estado.historial",
-            "plano.ubicar"
+            "plano.ubicar",
+            "integracion.configurar",
+            "integracion.log_ver",
+            "integracion.aprobar_texto",
+            "alertas.configurar",
+            "equipo.importar"
           ],
           "properties": {
             "estado.ver": {
@@ -1838,6 +1948,40 @@
                 "sitio",
                 "todos"
               ]
+            },
+            "integracion.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "integracion.log_ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
+            },
+            "integracion.aprobar_texto": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
+            },
+            "alertas.configurar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
+            },
+            "equipo.importar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
             }
           }
         },
@@ -1892,7 +2036,12 @@
             "plano.cargar",
             "plano.ver",
             "equipo_estado.historial",
-            "plano.ubicar"
+            "plano.ubicar",
+            "integracion.configurar",
+            "integracion.log_ver",
+            "integracion.aprobar_texto",
+            "alertas.configurar",
+            "equipo.importar"
           ],
           "properties": {
             "estado.ver": {
@@ -2273,6 +2422,41 @@
               "type": "string",
               "enum": [
                 "no"
+              ]
+            },
+            "integracion.configurar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "integracion.log_ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "integracion.aprobar_texto": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alertas.configurar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "equipo.importar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
               ]
             }
           }
@@ -2351,7 +2535,12 @@
               "plano.cargar",
               "plano.ver",
               "equipo_estado.historial",
-              "plano.ubicar"
+              "plano.ubicar",
+              "integracion.configurar",
+              "integracion.log_ver",
+              "integracion.aprobar_texto",
+              "alertas.configurar",
+              "equipo.importar"
             ]
           },
           "regla": {
@@ -2442,7 +2631,12 @@
                 "plano.cargar",
                 "plano.ver",
                 "equipo_estado.historial",
-                "plano.ubicar"
+                "plano.ubicar",
+                "integracion.configurar",
+                "integracion.log_ver",
+                "integracion.aprobar_texto",
+                "alertas.configurar",
+                "equipo.importar"
               ]
             }
           },

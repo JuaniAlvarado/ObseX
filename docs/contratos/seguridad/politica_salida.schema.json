@@ -1,0 +1,392 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/seguridad/politica_salida.v1",
+  "title": "Política de salida: firma, claves, cliente contra SSRF, límites y qué puede salir (ADR 0028)",
+  "description": "Valores que el servidor aplica a toda salida hacia sistemas del cliente. Lo que el esquema no puede expresar (rangos, lista base de redes, lista de pruebas solo en 'pruebas') lo revisa comprobar.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "entorno",
+    "esquemas",
+    "puertos",
+    "seguir_redirecciones",
+    "usar_proxy_del_entorno",
+    "verificar_tls",
+    "tls_minimo",
+    "validar_ip_en_cada_envio",
+    "conectar_a_ip_validada",
+    "rechazar_si_alguna_ip_bloqueada",
+    "redes_bloqueadas",
+    "redes_privadas_permitidas",
+    "lista_pruebas",
+    "firma",
+    "claves_integracion",
+    "tiempos",
+    "limites",
+    "cuerpo",
+    "canales_encendidos"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "politica_salida.v1"
+      ]
+    },
+    "entorno": {
+      "type": "string",
+      "enum": [
+        "pruebas",
+        "piloto",
+        "produccion"
+      ],
+      "description": "'pruebas' solo con MODO=simulado: es el único que admite lista_pruebas."
+    },
+    "esquemas": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "https"
+        ]
+      },
+      "description": "Solo https (ADR 0028, 4.1). La lista de pruebas admite http a loopback, aparte."
+    },
+    "puertos": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "integer"
+      },
+      "description": "Solo 443 (comprobar.py)."
+    },
+    "seguir_redirecciones": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "usar_proxy_del_entorno": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "verificar_tls": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "tls_minimo": {
+      "type": "string",
+      "enum": [
+        "1.2",
+        "1.3"
+      ]
+    },
+    "validar_ip_en_cada_envio": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "conectar_a_ip_validada": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "Contra el DNS rebinding (ADR 0028, 4.5)."
+    },
+    "rechazar_si_alguna_ip_bloqueada": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "redes_bloqueadas": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "string",
+        "maxLength": 43
+      },
+      "description": "Además de todo lo que no es is_global. comprobar.py exige la lista base completa."
+    },
+    "redes_privadas_permitidas": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 43
+      },
+      "description": "OBSEX_SALIDA_REDES_PERMITIDAS (decisión 9): solo rangos dentro de RFC 1918, CGNAT o ULA."
+    },
+    "lista_pruebas": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "description": "OBSEX_SALIDA_PRUEBAS: host:puerto en loopback; vacía salvo en 'pruebas'."
+    },
+    "firma": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algoritmo",
+        "formato",
+        "contenido",
+        "prefijo_secreto",
+        "secreto_bytes",
+        "firmas_max",
+        "tolerancia_s",
+        "ventana_rotacion_h",
+        "ventana_rotacion_h_max",
+        "dedup_receptor_dias_min"
+      ],
+      "properties": {
+        "algoritmo": {
+          "type": "string",
+          "enum": [
+            "HMAC-SHA256"
+          ]
+        },
+        "formato": {
+          "type": "string",
+          "enum": [
+            "v1"
+          ]
+        },
+        "contenido": {
+          "type": "string",
+          "enum": [
+            "{webhook-id}.{webhook-timestamp}.{cuerpo}"
+          ]
+        },
+        "prefijo_secreto": {
+          "type": "string",
+          "enum": [
+            "whsec_"
+          ]
+        },
+        "secreto_bytes": {
+          "type": "integer"
+        },
+        "firmas_max": {
+          "type": "integer"
+        },
+        "tolerancia_s": {
+          "type": "integer"
+        },
+        "ventana_rotacion_h": {
+          "type": "integer"
+        },
+        "ventana_rotacion_h_max": {
+          "type": "integer"
+        },
+        "dedup_receptor_dias_min": {
+          "type": "integer"
+        }
+      }
+    },
+    "claves_integracion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prefijo",
+        "bytes",
+        "hash",
+        "vence_dias",
+        "vence_dias_max",
+        "convivencia_dias_max",
+        "cache_revocacion_s",
+        "alcances"
+      ],
+      "properties": {
+        "prefijo": {
+          "type": "string",
+          "enum": [
+            "obsk_"
+          ]
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "hash": {
+          "type": "string",
+          "enum": [
+            "SHA-256"
+          ]
+        },
+        "vence_dias": {
+          "type": "integer"
+        },
+        "vence_dias_max": {
+          "type": "integer"
+        },
+        "convivencia_dias_max": {
+          "type": "integer"
+        },
+        "cache_revocacion_s": {
+          "type": "integer"
+        },
+        "alcances": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "leer",
+              "leer_pendientes",
+              "equipos:escribir"
+            ]
+          }
+        }
+      }
+    },
+    "tiempos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conectar_s",
+        "total_s",
+        "respuesta_max_bytes"
+      ],
+      "properties": {
+        "conectar_s": {
+          "type": "integer"
+        },
+        "total_s": {
+          "type": "integer"
+        },
+        "respuesta_max_bytes": {
+          "type": "integer"
+        }
+      }
+    },
+    "limites": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "api_por_clave_min",
+        "api_rafaga",
+        "api_por_clave_dia",
+        "clave_invalida_por_ip_min",
+        "importar_por_hora",
+        "importar_filas_max",
+        "importar_bytes_max",
+        "envios_en_vuelo_por_destino",
+        "teams_por_s",
+        "correo_por_hora",
+        "avisos_por_observacion",
+        "fallas_para_suspender",
+        "entregas_retencion_dias"
+      ],
+      "properties": {
+        "api_por_clave_min": {
+          "type": "integer"
+        },
+        "api_rafaga": {
+          "type": "integer"
+        },
+        "api_por_clave_dia": {
+          "type": "integer"
+        },
+        "clave_invalida_por_ip_min": {
+          "type": "integer"
+        },
+        "importar_por_hora": {
+          "type": "integer"
+        },
+        "importar_filas_max": {
+          "type": "integer"
+        },
+        "importar_bytes_max": {
+          "type": "integer"
+        },
+        "envios_en_vuelo_por_destino": {
+          "type": "integer"
+        },
+        "teams_por_s": {
+          "type": "integer"
+        },
+        "correo_por_hora": {
+          "type": "integer"
+        },
+        "avisos_por_observacion": {
+          "type": "integer"
+        },
+        "fallas_para_suspender": {
+          "type": "integer"
+        },
+        "entregas_retencion_dias": {
+          "type": "integer"
+        }
+      }
+    },
+    "cuerpo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "campos_permitidos",
+        "campos_texto",
+        "campos_prohibidos"
+      ],
+      "properties": {
+        "campos_permitidos": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "campos_texto": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "resumen",
+              "descripcion"
+            ]
+          },
+          "description": "Solo con incluye_texto aprobado por una segunda persona, y nunca en un confidencial."
+        },
+        "campos_prohibidos": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "canales_encendidos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "webhook",
+        "teams",
+        "correo"
+      ],
+      "properties": {
+        "webhook": {
+          "type": "boolean"
+        },
+        "teams": {
+          "type": "boolean"
+        },
+        "correo": {
+          "type": "boolean"
+        }
+      },
+      "description": "De entrada todo apagado en el piloto (decisión 10). Sin Slack."
+    }
+  }
+}

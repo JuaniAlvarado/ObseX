@@ -1,0 +1,30 @@
+{
+  "version": "salida_mensaje.v1",
+  "canal": "webhook",
+  "incluye_texto": false,
+  "cuerpo": {
+    "tipo": "obsex.aviso",
+    "version": "1",
+    "evento": "observacion.aprobada",
+    "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69:0",
+    "registro_id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69",
+    "idx": 0,
+    "sitio": "pad-07",
+    "equipo": {
+      "codigo": "BOM-012",
+      "codigo_externo": "10004512",
+      "sistema_externo": "cmms"
+    },
+    "estado": "aprobada",
+    "critico": true,
+    "motivo_critico": "urgente_ahora",
+    "prioridad": "alta",
+    "tipo_condicion": "condicion_insegura",
+    "urgente_ahora": true,
+    "revisado_en": "2026-12-12T15:42:10Z",
+    "modo": "real",
+    "confidencial": false,
+    "enlace": "https://obsex.ejemplo.test/revisor#3f6c2a9e:0",
+    "reportante": "Persona de ejemplo"
+  }
+}

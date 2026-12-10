@@ -14,8 +14,14 @@
    nunca por el Administrador, ronda nunca confidencial, confidencial solo con actor custodiado).
    Los ejemplos *.semantica-invalido.json validan contra el esquema y fallan acá. Los qr-*.json validan contra
    qr_estado_equipo.schema.json (lo que publica el QR del estado crítico, sin nombres).
+5. Salida (ADR 0028): politica_salida.json y los politica-*.json contra politica_salida.schema.json, con sus reglas (lista
+   base de redes bloqueadas, excepciones solo dentro de RFC 1918, CGNAT o ULA, lista de pruebas solo en 'pruebas' y en
+   loopback, tolerancia de la firma, nada prohibido entre los campos permitidos); los salida-*.json contra
+   salida_mensaje.schema.json, con cada clave del cuerpo dentro de la lista de campos permitidos; los eventos de integración
+   (configura solo el Administrador, el texto lo aprueba otra persona, ningún dato con forma de secreto).
 Sale con 0 si todo está bien.
 """
+import ipaddress
 import json
 import os
 import sys
@@ -80,6 +86,9 @@ def semantica(m):
         errs.append("regla 4: registro.crear tiene que ser 'todos' sin sesión")
     if m["roles"]["administrador"]["observacion.aprobar"] != "no":
         errs.append("el Administrador no aprueba")
+    for r in m["rutas"]:
+        if "integracion.configurar" in r["acciones"] and r["contexto"] != "solo_local":
+            errs.append(f"{r['metodo']} {r['ruta']}: integracion.configurar solo desde la propia computadora (ADR 0028)")
     return errs
 
 
@@ -101,23 +110,168 @@ def semantica_evento(ev):
         errs.append("ronda.registrada sin sesión: la firma es 'declarado' (regla 4)")
     if datos.get("confidencial") and tipo != "ronda.registrada" and (actor.get("tipo") != "custodiado" or actor.get("rol")):
         errs.append(f"{tipo} confidencial: el actor es 'custodiado' (seudónimo), nunca el usuario ni el dispositivo")
+    errs += semantica_salida_evento(tipo, actor, datos)
+    return errs
+
+
+SOLO_ADMIN = ("integracion.destino_guardado", "integracion.secreto_rotado", "integracion.clave_creada",
+              "integracion.clave_revocada", "integracion.texto_pedido")
+HEX = set("0123456789abcdef")
+
+
+def semantica_salida_evento(tipo, actor, datos):
+    """ADR 0028: quién hace cada cosa de la salida, y nada con forma de secreto en los datos (casos A8)."""
+    errs = []
+    es_admin = actor.get("tipo") == "usuario" and actor.get("rol") == "administrador"
+    if tipo in SOLO_ADMIN and not es_admin:
+        errs.append(f"{tipo}: solo el Administrador, desde la propia computadora (ADR 0028)")
+    if tipo == "integracion.destino_suspendido" and not (es_admin or actor.get("tipo") == "sistema"):
+        errs.append(f"{tipo}: lo suspende el Administrador o el sistema por fallas seguidas")
+    if tipo == "integracion.texto_aprobado":
+        if not (actor.get("tipo") == "usuario" and actor.get("rol") == "analista_hse"):
+            errs.append(f"{tipo}: lo aprueba un Analista HSE; el Administrador nunca (ADR 0028)")
+        if not datos.get("solicitante") or datos.get("solicitante") == actor.get("id"):
+            errs.append(f"{tipo}: lo aprueba otra persona, distinta de quien lo pidió")
+    if tipo in ("integracion.salida_bloqueada", "integracion.entrega_abandonada") and actor.get("tipo") != "sistema":
+        errs.append(f"{tipo}: lo registra el sistema, no {actor.get('tipo')}")
+    if tipo == "alertas.reglas_cambiadas" and not (actor.get("tipo") == "usuario" and actor.get("rol") == "analista_hse"):
+        errs.append(f"{tipo}: lo cambia un Analista HSE del sitio")
+    if tipo == "equipo.importacion" and not (actor.get("tipo") == "integracion" or (
+            actor.get("tipo") == "usuario" and actor.get("rol") in ("analista_hse", "administrador"))):
+        errs.append(f"{tipo}: importa un Analista HSE, el Administrador o una clave con equipos:escribir")
+    if actor.get("tipo") == "integracion" and not str(actor.get("id") or "").startswith("obsk_"):
+        errs.append("actor 'integracion': el id es el prefijo de la clave (obsk_...)")
+    for k in ("huella_secreto", "huella_anterior"):
+        v = datos.get(k)
+        if v is not None and (len(v) != 16 or not set(v) <= HEX):
+            errs.append(f"{k}: 16 hexadecimales del SHA-256, nunca el secreto (regla 6)")
+    host = datos.get("host")
+    if host and any(c in host for c in "/?@#:= "):
+        errs.append("host: solo el nombre, sin ruta, consulta, puerto ni credenciales (la URL de Teams es secreta)")
+    pila = [datos, actor]
+    while pila:
+        x = pila.pop()
+        valores = x.values() if isinstance(x, dict) else x if isinstance(x, list) else [x]
+        for v in valores:
+            if isinstance(v, (dict, list)):
+                pila.append(v)
+            elif isinstance(v, str) and ("whsec_" in v or "sig=" in v or (v.startswith("obsk_") and len(v) > 11)):
+                errs.append(f"un dato con forma de secreto ({v[:8]}…): nunca va en la auditoría (regla 6, A8)")
+    return errs
+
+
+BASE_PRIVADAS = [ipaddress.ip_network(r) for r in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+                                                    "fc00::/7")]
+LOOPBACK = ("127.0.0.1", "::1", "[::1]", "localhost")
+
+
+def semantica_politica(p, base_bloqueadas):
+    """ADR 0028, sección 4: lo que el esquema de la política no puede expresar."""
+    errs = []
+    faltan = sorted(set(base_bloqueadas) - set(p["redes_bloqueadas"]))
+    if faltan:
+        errs.append(f"redes_bloqueadas sin {faltan}")
+    for r in p["redes_privadas_permitidas"]:
+        try:
+            red = ipaddress.ip_network(r)
+        except ValueError:
+            errs.append(f"red permitida inválida: {r}")
+            continue
+        if not any(red.version == b.version and red.subnet_of(b) for b in BASE_PRIVADAS):
+            errs.append(f"red permitida {r}: solo dentro de RFC 1918, CGNAT o ULA (nunca loopback, metadatos ni pública)")
+    if p["lista_pruebas"] and p["entorno"] != "pruebas":
+        errs.append(f"lista_pruebas en '{p['entorno']}': solo vale con MODO=simulado (entorno 'pruebas')")
+    for x in p["lista_pruebas"]:
+        host = x.rsplit(":", 1)[0]
+        if host not in LOOPBACK or ":" not in x:
+            errs.append(f"lista_pruebas {x}: solo loopback con puerto")
+    if p["puertos"] != [443]:
+        errs.append("puertos: solo 443")
+    f = p["firma"]
+    if not 0 < f["tolerancia_s"] <= 300:
+        errs.append("firma.tolerancia_s: hasta 300 segundos (contra reenvíos)")
+    if not 24 <= f["secreto_bytes"] <= 64 or f["firmas_max"] != 2             or f["ventana_rotacion_h"] > f["ventana_rotacion_h_max"] or f["ventana_rotacion_h_max"] > 168:
+        errs.append("firma: secreto de 24 a 64 bytes, dos firmas como máximo, ventana hasta 168 h")
+    if f["dedup_receptor_dias_min"] < 4:
+        errs.append("firma.dedup_receptor_dias_min: tiene que cubrir los reintentos (unas 76 horas)")
+    c = p["claves_integracion"]
+    if c["bytes"] < 32 or c["cache_revocacion_s"] != 0 or c["vence_dias"] > c["vence_dias_max"] or c["vence_dias_max"] > 365:
+        errs.append("claves_integracion: 32 bytes o más, revocación sin caché, vencimiento hasta 365 días")
+    cu = p["cuerpo"]
+    malos = sorted((set(cu["campos_permitidos"]) | set(cu["campos_texto"])) & set(cu["campos_prohibidos"]))
+    if malos:
+        errs.append(f"cuerpo: campos prohibidos entre los permitidos: {malos}")
+    for k in ("relato", "transcripcion", "reportante", "revisor", "nombre", "usuario_id", "dispositivo_id", "correo",
+              "exposicion_personas", "seudonimo"):
+        if k not in cu["campos_prohibidos"]:
+            errs.append(f"cuerpo.campos_prohibidos sin '{k}'")
+    return errs
+
+
+def semantica_salida(msg, p):
+    """ADR 0028, secciones 5 y 6: cada clave del cuerpo, en cualquier nivel, en la lista de permitidos."""
+    errs, cu, cuerpo = [], p["cuerpo"], msg["cuerpo"]
+    permitidos = set(cu["campos_permitidos"])
+    texto = set(cu["campos_texto"])
+    pila = [cuerpo]
+    while pila:
+        x = pila.pop()
+        for k, v in (x.items() if isinstance(x, dict) else []):
+            if k in cu["campos_prohibidos"]:
+                errs.append(f"'{k}' nunca sale (relato, nombres o identidad)")
+            elif k in texto:
+                if not msg["incluye_texto"]:
+                    errs.append(f"'{k}': texto sin incluye_texto aprobado por una segunda persona")
+                if cuerpo.get("confidencial"):
+                    errs.append(f"'{k}': un confidencial nunca sale con texto (ADR 0026)")
+            elif k not in permitidos:
+                errs.append(f"'{k}' no está en la lista de campos permitidos")
+            if isinstance(v, dict):
+                pila.append(v)
+    if cuerpo.get("modo") not in ("real", "simulado"):
+        errs.append("modo: 'real' o 'simulado', siempre (regla 1)")
+    if cuerpo.get("confidencial"):
+        for k, v in cuerpo.items():
+            if k.endswith("_en") and isinstance(v, str) and len(v) > 10:
+                errs.append(f"{k}: un confidencial sale solo con el día (ADR 0026, 1.4)")
     return errs
 
 
 ESQ = {"matriz": cargar(AQUI / "matriz_permisos.schema.json"), "evento": cargar(AQUI / "evento_auditoria.schema.json"),
-       "qr": cargar(AQUI / "qr_estado_equipo.schema.json")}
+       "qr": cargar(AQUI / "qr_estado_equipo.schema.json"), "politica": cargar(AQUI / "politica_salida.schema.json"),
+       "salida": cargar(AQUI / "salida_mensaje.schema.json")}
+politica = cargar(AQUI / "politica_salida.json")
+BLOQUEADAS_BASE = list(politica["redes_bloqueadas"])
+
+
+def elegir(nombre):
+    """Esquema y semántica de cada ejemplo, por el prefijo del archivo."""
+    if nombre.startswith("matriz-"):
+        return ESQ["matriz"], semantica
+    if nombre.startswith("qr-"):
+        return ESQ["qr"], lambda x: []
+    if nombre.startswith("politica-"):
+        return ESQ["politica"], lambda x: semantica_politica(x, BLOQUEADAS_BASE)
+    if nombre.startswith("salida-"):
+        return ESQ["salida"], lambda x: semantica_salida(x, politica)
+    return ESQ["evento"], semantica
+
 
 print("Esquemas y ejemplos")
 matriz = cargar(AQUI / "matriz_permisos.json")
 chequeo("matriz_permisos.json valida", not validar(ESQ["matriz"], matriz), validar(ESQ["matriz"], matriz)[:3])
+errs = validar(ESQ["politica"], politica) + semantica_politica(politica, BLOQUEADAS_BASE)
+chequeo("politica_salida.json valida y cumple sus reglas (ADR 0028)", not errs, errs[:3])
+chequeo("piloto: ningún canal de salida encendido de entrada y sin lista de pruebas (decisión 10)",
+        not any(politica["canales_encendidos"].values()) and not politica["lista_pruebas"] and politica["entorno"] == "piloto")
 for p in sorted((AQUI / "ejemplos").glob("*.json")):
-    esq = ESQ["matriz"] if p.name.startswith("matriz-") else ESQ["qr"] if p.name.startswith("qr-") else ESQ["evento"]
+    esq, sem_fn = elegir(p.name)
     errs = validar(esq, cargar(p))
     if p.name.endswith(".semantica-invalido.json"):
-        sem = semantica(cargar(p))
+        sem = [] if errs else sem_fn(cargar(p))
         chequeo(f"{p.name} valida el esquema pero falla la semántica ({sem[0] if sem else 'sin error'})", not errs and bool(sem), errs[:2])
     elif p.name.endswith(".valido.json"):
-        sem = [] if p.name.startswith("qr-") else semantica(cargar(p))
+        sem = [] if errs else sem_fn(cargar(p))
         chequeo(f"{p.name} valida", not errs and not sem, (errs + sem)[:3])
     else:
         chequeo(f"{p.name} no valida ({errs[0] if errs else 'sin error'})", bool(errs))
@@ -177,6 +331,11 @@ for rol in ("anonimo", "operario", "administrador"):
 chequeo("el Administrador no revela identidades ni pone estados de equipo (ADR 0026)",
         all(matriz["roles"]["administrador"][a] == "no" for a in ("identidad.revelar", "equipo_estado.poner",
                                                                      "equipo_estado.levantar")))
+chequeo("integraciones: configura solo el Administrador desde la PC; el texto lo aprueba un Analista, nunca él (ADR 0028)",
+        matriz["roles"]["administrador"]["integracion.configurar"] == "solo_local"
+        and all(matriz["roles"][r]["integracion.configurar"] == "no" for r in matriz["roles"] if r != "administrador")
+        and matriz["roles"]["administrador"]["integracion.aprobar_texto"] == "no"
+        and all(matriz["roles"][r]["alertas.configurar"] == "no" for r in matriz["roles"] if r != "analista_hse"))
 chequeo("el Administrador no aprueba ni descarta", matriz["roles"]["administrador"]["observacion.aprobar"] == "no"
         and matriz["roles"]["administrador"]["observacion.descartar"] == "no")
 
