@@ -1,8 +1,11 @@
 # ObseX hacia una plataforma industrial: plan por hitos
 
-Fecha: 10/12/2026. Base: commit `ffe9a2e`. **Propuesta sin aprobar.** El diagnóstico que la justifica está en
-[diagnostico.md](diagnostico.md). Los tamaños y sprints son estimaciones sin medir [O]: **S** = días, **M** = 1 a 3 semanas,
-**L** = más de un mes, para el equipo actual.
+Fecha: 10/12/2026. Base: commit `ffe9a2e`; actualizado sobre `3bbf34c` con la investigación de Vaca Muerta
+([../../investigacion/README.md](../../investigacion/README.md), sección 6), que el dueño aprobó sumar el 10/12/2026. El
+diagnóstico que justifica el plan está en [diagnostico.md](diagnostico.md). La ubicación de cada cambio en los hitos es
+propuesta del área de arquitectura. Los tamaños y sprints son estimaciones sin medir [O]: **S** = días, **M** = 1 a 3 semanas,
+**L** = más de un mes, para el equipo actual. (La investigación usa otra escala: S = horas a un día, M = días, L = semanas;
+acá se pasó a la de este plan.)
 
 ## Cómo encaja con el plan existente
 
@@ -19,7 +22,7 @@ del plan existente. Cambios de lugar, explícitos:
 - Las funciones nuevas (CAPA, turno, matriz, multimodal, indicadores) nacen en la estructura nueva de `app/` (decisión 12,
   ADR 0008). Si hay demostración con fecha, rige la decisión 16.
 
-Organigrama propuesto (ADR 0004, Propuesta): **Juani** supervisa arquitectura, backend-ia y seguridad-datos; **Santiago**,
+Organigrama (ADR 0004, aceptado el 10/12/2026): **Juani** supervisa arquitectura, backend-ia y seguridad-datos; **Santiago**,
 diseno-ux y frontend-campo; **Lautaro**, producto-docs, calidad-pruebas y plataforma-entrega. Cada agente trabaja en su
 worktree con su `OBSEX_DATOS` y su puerto; una persona aprueba y fusiona.
 
@@ -33,6 +36,51 @@ worktree con su `OBSEX_DATOS` y su puerto; una persona aprueba y fusiona.
 
 Dos hitos del mismo carril **no** corren a la vez; hitos de carriles distintos sí, salvo donde se indica. `app/main.py` se toca
 de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests` (`tests/__main__.py`).
+
+### Cambios de la investigación de Vaca Muerta: dónde quedó cada uno
+
+Los 32 cambios de [la sección 6 de la investigación](../../investigacion/README.md). "Inv." es su número allá. Ninguno abre
+una excepción a la regla 8 (decisión confirmada 8): lo que la investigación marca como **[Excepción]** quedó en el Bloque D y
+en el [ADR 0011](../../decisiones/0011-herramientas-de-entrega-y-de-integracion.md), en estado Propuesta. Lo que es trabajo de
+personas (AAIP, sociedad, contratos, Comisión Mixta) está en la sección "Tareas del equipo humano".
+
+| Inv. | Prioridad | Cambio | Hito |
+|---|---|---|---|
+| 1 | P0 | Hora de la observación separada de la hora de registro | H10 (ficha y revisor) y H15 (lo declara el operador al capturar) |
+| 2 | P0 | Avisos fijos: área clasificada y no grabar manejando | **H19** (nuevo, Bloque A) |
+| 3 | P0 | "Posible incidente reportable", propuesta que confirma una persona; ObseX no reemplaza los avisos legales | Texto fijo en **H19**; propuesta del modelo y confirmación en H10 |
+| 4 | P0 | Informe del QR sin quién reportó | **Ya se cumple** en la API (`app/main.py:539-562` no devuelve `reportante`; lo verifica `tests/prueba_api.py:305`). En **H19**, el mismo chequeo en la pantalla; en H10, que la ficha no atribuya culpas |
+| 5 | P0 | Background Sync con respaldo y aviso "N relatos sin enviar" | H5 |
+| 6 | P0 | Modo campo | H15 (más los 56 px y el contraste de H8b) |
+| 7 | P0 | Keyterms de ElevenLabs con camino de respaldo (regla 9) | H9 |
+| 8 | P0 | Usuarios individuales, sesiones en base, revisor de la sesión, auditoría | Ya planificado: H3 (S5), H6 y H7 |
+| 9 | P0 | Rutas de datos y configuración por sistema operativo | **H20** (nuevo), parte a |
+| 10 | P0 | Servidor sin ventana con `--host` y `/api/salud` | **H20**, partes a y b |
+| 11 | P0 | Contrato `obsex.observacion.v1` y `modificado_en` | **H21** (nuevo) |
+| 12 | P0 | Outbox, `vinculos_externos`, webhooks firmados, bloqueo de lo simulado | **H21** |
+| 13 | P0 | API de lectura `/api/v1/` con claves por integración; cerrar `/docs` | **H21** |
+| 14 | P0 | Conector Teams por Workflows (o correo) | **H21** |
+| 15 | P0 | Panel de indicadores del piloto | **H16a** (se adelanta del H16 lo del piloto) |
+| 16 | P1 | Instalador (Inno Setup) | **H22** (nuevo), según ADR 0011 |
+| 17 | P1 | Servicio de Windows (WinSW) | H8 con el Programador de tareas de Windows; WinSW según ADR 0011 en **H22** |
+| 18 | P1 | Túnel con nombre como servicio y dominio propio | Ya en H8 |
+| 19 | P1 | Firma de código con certificado OV | **H22** (la compra la hace una persona) |
+| 20 | P1 | Maestro de equipos ampliado e importación por CSV | H14 |
+| 21 | P1 | CSV por HTTPS con clave y endpoint para Power BI | H21 (el endpoint es `/api/v1/`) y H16 (exportes) |
+| 22 | P1 | Catálogo de categorías configurable por cliente | H10 |
+| 23 | P1 | Paquete para TI: CAIQ, SBOM en el CI, diagrama, matriz de puertos | **H23** (nuevo); el SBOM según ADR 0011 |
+| 24 | P1 | Kit de desafío, página de integración, matriz de cumplimiento | **H23** |
+| 25 | P2 | Contenedor y guía de TLS para la modalidad B | **H24** (Bloque D), según ADR 0011 |
+| 26 | P2 | Modo "sin IA externa" para redes cerradas | **H24** |
+| 27 | P2 | Ingreso corporativo OIDC | Plan 2.1 y ADR 0006 (sin cambios acá) |
+| 28 | P2 | Conector SAP PM contra simulado | **H25** (Bloque D) |
+| 29 | P2 | SCIM y conectores Maximo, Intelex, SAP EHS | **H25** |
+| 30 | P2 | IA local como proceso aparte | **H26** (Bloque D), según ADR 0011 |
+| 31 | P2 | SFTP | **H25**, según ADR 0011 |
+| 32 | P2 | Envoltorio TWA | **H27** (Bloque D), según ADR 0011 |
+
+Efecto en el calendario: con los P0 antes del piloto, **el piloto pasa del sprint 10 al 11** y H12, el borrador de H13 y H14
+quedan para después de empezado el piloto (ver "Calendario sugerido").
 
 ---
 
@@ -89,6 +137,21 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   ajeno da 400; `VERSION`, `/api/estado` y `lanzador.rc` coinciden.
 - **Riesgos:** S9 con el túnel rápido no está verificado (`../README.md`, sección 5).
 
+### H19. Avisos de campo y límites legales en pantalla (Inv. 2, 3 y 4)
+Va en el Bloque A porque no es una función nueva: son avisos de seguridad, como el de la regla 5, y son condición para cualquier
+prueba en campo.
+- **Entregables:** avisos fijos en la pantalla del celular, visibles sin sesión y sin conexión: "No uses el celular en áreas
+  clasificadas salvo que sea un equipo certificado" y "No grabes manejando: detenete o contalo después"; texto fijo junto al aviso
+  de peligro inmediato: "ObseX no reemplaza los avisos obligatorios (ART, SRT, Secretaría de Energía, autoridad provincial)";
+  aviso breve de qué se envía a quién (texto que redacta una persona con el abogado, tarea T5); en el informe del QR, el mismo
+  criterio que ya cumple la API: ningún nombre de persona en la pantalla. `sw.js` con `obsex-vN` subido si cambia algún archivo
+  (regla 12). Textos de diseno-ux; nada en rojo salvo riesgo a personas (decisión 6, si se toma).
+- **Dueño:** frontend-campo; diseno-ux para textos y estilos. **Tamaño:** S. **Depende de:** H1 (fusionado). **Migraciones:** ninguna.
+- **Hecho cuando** `tests/prueba_navegador.py`, con la red cortada en Playwright: los dos avisos y el texto de "no reemplaza los
+  avisos obligatorios" están visibles en la captura sin sesión; la barra de peligro inmediato sigue visible y con su texto
+  (regla 5); en la pestaña del informe del QR no aparece el nombre del reportante que usó la prueba al registrar; en 390x844
+  ningún aviso tapa el botón de grabar.
+
 **Pendiente de una persona, en paralelo:** 0.3, confirmar la ficha con claves reales (`docs/ESTADO.md`, Pendiente 1).
 
 ---
@@ -107,7 +170,10 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   perder filas y con la copia creada; una migración que falla a propósito deja base y `user_version` intactos; `bajar()`
   devuelve el esquema anterior.
 - **Riesgos:** conflicto con cualquier rama abierta sobre `app/main.py`: cerrar o rebasar todas antes de empezar.
-- **En paralelo:** H5, H7 y H8 (otros carriles).
+- **Detalle:** [ADR 0009](../../decisiones/0009-estructura-de-app-por-modulos.md) (mapa de cada función y plan en 10 pull
+  requests) y [ADR 0010](../../decisiones/0010-migraciones-numeradas-sqlite.md) (la tabla `migraciones` suma `solo_agrega`).
+- **En paralelo:** H5 y la parte de H8 que no toca `app/` (túnel y copias). H7 no: depende de H4 y es del mismo carril
+  (corregido; antes decía "H5, H7 y H8"). H20a se fusiona **antes** de empezar H4.
 
 ### H5. Cola v2 del celular (F3.1, F3.3)
 - **Entregables:** IndexedDB v2 con `proximo_intento`, `ultimo_status`, `bytes`, `version_app`, `onblocked` y
@@ -116,12 +182,21 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   respaldo de achicado con `<img>` y canvas; estados "Guardado en el teléfono / Subiendo / Sincronizado / Requiere atención"
   (nombres a cerrar con diseno-ux; nunca en rojo, regla 11); service worker con tope de 3 s para navegar y aviso de versión
   nueva sin `skipWaiting` automático.
+  **Background Sync (Inv. 5):** al guardar, si existe `SyncManager`, se registra una sincronización y el evento `sync` de
+  `static/sw.js` vacía la cola con la página cerrada. Para eso la lógica de envío de la cola tiene que poder correr en el service
+  worker (que es clásico: se carga con `importScripts`, no como módulo). Sin `SyncManager` (por lo que se sabe, Safari y Firefox
+  no lo tienen; no verificado en esta revisión) queda el comportamiento de hoy: sincronizar al abrir y con el evento `online`
+  (`static/app.js:72`). Al abrir, aviso "N relatos sin enviar" si hay pendientes. Sumar a la lista de `sw.js` y subir `obsex-vN`.
 - **Dueño:** frontend-campo; diseno-ux para los estados. **Tamaño:** M. **Depende de:** H1. **Migraciones:** IndexedDB v1→v2.
 - **Hecho cuando** `prueba_navegador.py`: con el primero respondiendo 500 el segundo llega en menos de 15 s; con la variación
   apagada por parámetro cada espera es al menos 1,5 veces la anterior; 200 KB a 2 KB/s llegan sin abortar; una base v1 con
   `pendiente`, `enviando` y `error` abre como v2 sin perder nada; 10 s de grabación pesan menos de 60 KB; con 10 s de latencia
-  la captura se ve en menos de 4 s; la recarga sin conexión sigue en verde.
-- **Riesgos:** calidad de transcripción a 32 kbps sin medir con ElevenLabs real (lo confirma una persona).
+  la captura se ve en menos de 4 s; la recarga sin conexión sigue en verde. Background Sync: con un ítem pendiente y **la
+  página cerrada**, disparar el evento con el protocolo de depuración de Chromium (`ServiceWorker.dispatchSyncEvent`) hace que
+  el registro llegue al servidor una sola vez; con `SyncManager` borrado antes de cargar la página, el ítem se envía al volver a
+  abrir, como hoy; con dos pendientes, al abrir se ve "2 relatos sin enviar".
+- **Riesgos:** calidad de transcripción a 32 kbps sin medir con ElevenLabs real (lo confirma una persona). Background Sync
+  necesita una prueba en un Android real (tarea T11): el navegador decide cuándo dispara el evento.
 
 ### H6. Usuarios, cuatro roles y credencial de dispositivo (1.5, parte de 2.2, F3.5)
 - **Entregables:** migración `usuarios` (rol `operario | supervisor_turno | analista_hse | administrador`, contraseña propia),
@@ -148,14 +223,39 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
 - **Riesgos:** los triggers no protegen contra quien tiene el archivo: se promete **detección**, no inmutabilidad.
 
 ### H8. Despliegue A y endurecimiento HTTP (1.6, F3.6, F3.9, F3.10)
-- **Entregables:** túnel con nombre y dominio propio (requisito para campo por A10), servicio de Windows, copias diarias con
+- **Entregables:** túnel con nombre y dominio propio (requisito para campo por A10; TI del cliente tiene que habilitar la
+  salida al puerto 7844 por UDP y TCP, según la investigación), arranque sin sesión iniciada con el **Programador de tareas de
+  Windows** (viene con Windows, cuenta con permisos mínimos sobre la carpeta de datos, reinicio si se cae; WinSW solo si el
+  ADR 0011 lo acepta y un cliente exige un servicio de verdad), copias diarias con
   prueba de restauración, aviso si BitLocker no se puede confirmar; CSP con `frame-ancestors 'self'`, `nosniff` global,
   `Referrer-Policy`, `Permissions-Policy`, CORS cerrado con `ORIGENES_PERMITIDOS` (sumado a `prueba_cliente_v0.py` y a la CI).
 - **Dueño:** plataforma-entrega; seguridad-datos para cabeceras. **Tamaño:** S–M. **Depende de:** ADR 0005; cuenta y dominio
-  que decidan personas; la parte HTTP, de H4 (middleware en la estructura nueva).
+  que decidan personas (tarea T9); H20a (el arranque sin ventana y la carpeta de datos fuera del programa); la parte HTTP, de H4
+  (middleware en la estructura nueva).
 - **Hecho cuando:** `prueba_escritorio.py` con `cloudflared` simulado mantiene la dirección entre reinicios y la bandeja sigue
   dentro del `<iframe>`; ningún HTML sin CSP; 0 violaciones de CSP en la consola en `prueba_navegador.py`; un `Origin` ajeno no
-  recibe `Access-Control-Allow-Origin`; una restauración probada queda anotada en `docs/ESTADO.md`.
+  recibe `Access-Control-Allow-Origin`; una restauración probada queda anotada en `docs/ESTADO.md`; la tarea programada se
+  crea y se borra con un guion que la prueba de escritorio corre en la fila `windows-latest` de la CI (el servidor responde
+  después de reiniciar el proceso sin abrir ninguna ventana).
+
+### H20. Instalable y observable: datos fuera del programa, servidor sin ventana y `/api/salud` (Inv. 9 y 10)
+- **Entregables, parte a:** `app/config.py` acepta `OBSEX_CONFIG` (carpeta del `.env`) además de `OBSEX_DATOS`; el registro
+  va a la carpeta de datos; **el valor por defecto no cambia** para quien corre desde el código fuente (sigue `datos/` y `.env`
+  en la raíz): `%ProgramData%\ObseX` en Windows y `/var/lib/obsex` y `/etc/obsex` en Linux los fija el instalador o el servicio
+  con esas variables. Las dos lecturas de `config.RAIZ / ".env"` de la aplicación de PC (`app/main.py:774` y `784`) pasan a una
+  función de `config`. `iniciar.py` suma `--host` explícito (hoy solo `--red`, `iniciar.py:34` y `55`) para escuchar en una
+  dirección dada detrás de un proxy inverso.
+- **Entregables, parte b:** `GET /api/salud` (en `app/rutas/salud.py`): base abierta y `user_version`, espacio libre en disco,
+  último pedido bien y mal a cada proveedor, si hay `HTTPS_PROXY` y `NO_PROXY` definidos, versión. Sin claves, sin relatos y sin
+  rutas completas de archivos en la respuesta. Para acceso desde afuera, la misma regla que el resto de la API del revisor.
+- **Dueño:** plataforma-entrega; arquitectura para `app/config.py` (es su archivo). **Tamaño:** S (a) + S (b).
+- **Depende de:** a: H3 fusionado y se fusiona antes de empezar H4 (toca `config.py` y dos líneas de `main.py`); b: H4 (ruta
+  nueva en la estructura nueva), en el mismo sprint que la parte HTTP de H8. **Migraciones:** ninguna.
+- **Hecho cuando:** `tests/prueba_escritorio.py` y una prueba sin servidor de `config`: con `OBSEX_DATOS` y `OBSEX_CONFIG`
+  apuntando a carpetas temporales, el `.env` se lee de `OBSEX_CONFIG`, la base y el registro quedan en `OBSEX_DATOS` y en la raíz
+  del proyecto no aparece ningún archivo nuevo; sin esas variables todo queda donde está hoy; `iniciar.py --host 127.0.0.2`
+  escucha solo ahí. `prueba_api.py`: `/api/salud` da 200 con `base: ok`, con un proveedor simulado caído informa el error sin
+  cambiar el código de respuesta, y su cuerpo no contiene `API_KEY`, `sk-` ni el texto de ningún relato.
 
 ### H8b. Diseño fase 1 y 2: variables, temas y 56 px (0.11, 1.7)
 - **Entregables:** un solo `:root`, ningún color literal fuera de él (regla 11); tema claro de alto contraste y oscuro sólido
@@ -175,11 +275,20 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   `ANTHROPIC_MODEL_RESPALDO` por el mismo camino sin forzar; el relato en `<relato id="NONCE">`, la respuesta en
   `<respuesta_operador>`, el QR en un bloque aparte, y marcadores falsos neutralizados (el crudo se guarda sin tocar); `app/peligro.py`
   con "piso de urgencia" que avisa sin cambiar el valor del modelo.
-- **Dueño:** backend-ia. **Tamaño:** M. **Depende de:** H4. **Migraciones:** 0006.
+  **Keyterms de ElevenLabs (Inv. 7, la regla 9 aplicada a la voz a texto):** `prompts/diccionario_planta.json` con la semilla de
+  términos de la investigación (rotulada "ejemplo del equipo") más los códigos de `equipos`; el pedido a ElevenLabs los manda como
+  `keyterms`; si la respuesta es un 400 o 422 que nombra ese parámetro, se repite **una vez** sin él, se recuerda mientras la
+  aplicación esté abierta (como `_SIN_FORZAR`, `app/ia.py`) y el registro queda con `stt_keyterms = 0`. Sin el diccionario, el
+  pedido es el de hoy. El costo adicional por minuto se mide en el piloto (no se conoce).
+- **Dueño:** backend-ia; calidad-pruebas para el falso. **Tamaño:** M. **Depende de:** H4. **Migraciones:** 0006 (más la columna
+  `registros.stt_keyterms`).
 - **Hecho cuando** `prueba_llamadas_externas.py` y `prueba_modelo_sin_forzar.py`: con 429 y `Retry-After: 1` la espera se
   respeta; un 401 no se reintenta; principal en 500 y respaldo bien → ficha con `modelo` registrado; `tests/prueba_inyeccion.py`:
   un "[Equipo identificado por QR…" escrito en el relato llega neutralizado dentro de `<relato>`; si el falso devuelve
   `urgente_ahora=false` para "olor a gas y gente trabajando" la ficha lleva "confirmar urgencia" con el valor sin cambiar.
+  Keyterms: el falso de ElevenLabs recibe los términos del diccionario y los códigos de equipo; un falso que rechaza el parámetro
+  con 400 recibe un segundo pedido sin él, la transcripción sale y el registro queda con `stt_keyterms = 0`; el tercer registro ya
+  va sin el parámetro (un solo pedido); un 401 no se repite.
 
 ### H10. Esquema v2, origen por campo, clasificación y matriz (2.5 adelantado, decisión 15)
 - **Entregables:** `prompts/esquema_respuesta.json` v2 con `categoria_peligro`, `acto_o_condicion`, `riesgo_sugerido`
@@ -187,11 +296,30 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   solo con nombres de campo; lectura compatible de fichas viejas **sin reescribir `datos_ia`**; `app/validar.py` con minimum,
   maximum, pattern, minItems y const; chequeo de coherencia (todo obligatorio en null figura en faltantes);
   `prompts/matriz_riesgo.json` rotulada "ejemplo del equipo"; `app/servicios/riesgo.py` calcula el nivel.
+  De la investigación:
+  - **Hora de la observación (Inv. 1):** campo `hora_observacion` en la ficha, con origen `declarada` (la dio el operador en la
+    captura, H15), `dicho` (sale del relato) o `deducido`; si no hay ninguna, queda en `faltantes` (regla 3). Nunca se completa
+    con la hora de captura del celular (`creado_cliente`) ni con la de recepción (`recibido`), que se siguen guardando aparte. El
+    revisor la ve junto a las otras dos y la puede corregir. En el CSV y en el contrato v1 (H21), tres columnas distintas.
+  - **Posible incidente reportable (Inv. 3):** el modelo propone `posible_incidente {valor, motivo}` (lesión, derrame, emisión,
+    daño mayor). En la bandeja se ve como "Posible incidente: revisá si corresponde notificar", con los canales oficiales como
+    texto (lista que revisa el abogado, tarea T5). Lo confirma o lo descarta una persona en la revisión (regla 2); el sistema no
+    notifica a nadie ni genera ningún evento externo por esto.
+  - **Sin culpas (Inv. 4):** `prompts/sistema_estructurar.md` pide describir la condición sin atribuir culpas a personas.
+  - **Catálogo de categorías por cliente (Inv. 22):** `categoria_peligro` toma sus valores de `prompts/catalogo_categorias.json`
+    (rotulado "ejemplo del equipo"; alineable a Reglas de Oro e IOGP cuando el cliente dé el suyo); lo que no encaja queda en
+    `otra` y en faltantes, sin inventar (regla 3).
 - **Dueño:** backend-ia; pantalla frontend-campo. **Tamaño:** M–L. **Depende de:** H9, H7; decisión 15.
 - **Hecho cuando:** casos de validador para cada palabra nueva; una salida con un campo null fuera de faltantes dispara el
   reintento; los registros viejos se leen igual y su `datos_ia` no cambia; P o S en null dan nivel null y figuran en faltantes;
   la prueba recorre toda la tabla de la matriz; reemplazar el JSON cambia el resultado sin tocar código; `prueba_navegador.py`
-  ve "matriz de ejemplo del equipo" y el origen del campo.
+  ve "matriz de ejemplo del equipo" y el origen del campo. Además: con un relato sin hora, `hora_observacion` es null y figura
+  en faltantes aunque `creado_cliente` tenga valor; con "lo vi a las 7" sale `dicho`; con la hora declarada en el alta sale
+  `declarada` y el modelo no la pisa; el CSV trae las tres horas en columnas separadas. Con el falso devolviendo
+  `posible_incidente.valor = true`, la bandeja muestra el aviso y los canales y,
+  después de que la persona lo descarta, `datos_final` lo dice y `datos_ia` no cambia. Reemplazar `catalogo_categorias.json`
+  cambia las opciones de la pantalla sin tocar código. (La parte de webhooks se prueba cuando exista H21: su falso no recibe
+  ningún evento por un posible incidente.)
 
 ### H11. CAPA: acciones, evidencia y verificación (reemplaza y amplía 1.3, "Asignar seguimiento")
 - **Entregables:** `plazos_riesgo` (valores de ejemplo editables), `acciones` (estados `abierta | en_curso | cierre_propuesto |
@@ -222,20 +350,46 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
 ### H14. Activos y recurrencia (1.11)
 - **Entregables:** estado del equipo (`activo | fuera_servicio | baja`), historial por la auditoría, riesgo calculado,
   recurrencia en 30 días con N y ventana, `modo` por ítem en el informe público, etiquetas QR elegibles por equipo y tamaño.
-- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M. **Depende de:** H7; H11 para vencidas. **Migraciones:** 0010.
+  **Maestro ampliado (Inv. 20):** `equipos` suma `sitio`, `codigo_externo`, `sistema_externo`, `tipo_objeto` (equipo o
+  ubicación técnica), `padre` y `clase_iso14224` (opcional), todas admiten NULL (ADR 0010, solo agrega); importación por CSV con
+  una plantilla cuyas columnas se llaman como en SAP y Maximo, con vista previa y sin borrar lo que no viene en el archivo. El
+  QR sigue llevando `/e/{codigo}` con el TAG de la chapa.
+- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H7; H11 para vencidas. **Migraciones:** 0010.
 - **Hecho cuando:** con N fichas aprobadas en 30 días la recurrencia dice N y la ventana; un ítem simulado sale rotulado en el
   informe del QR; cambiar la ubicación deja el valor anterior en la auditoría; un QR de un equipo dado de baja sigue permitiendo
-  registrar (regla 4).
+  registrar (regla 4). Importar un CSV de ejemplo (ficticio, regla 7) con 3 equipos nuevos y 1 existente crea 3, actualiza 1 y no
+  borra los demás; una fila con código inválido se informa con su número de línea y no entra; `/e/P-101` sigue abriendo igual.
 
 ### H15. Captura de campo: peligro sin señal, aclaraciones, menos de 20 s
 - **Entregables:** `static/peligro.js` (palabras y chips de un toque que solo suman "Avisá ya por radio o teléfono"); hasta 3
   chips de aclaración opcionales y audio de 5 s; onda con `AnalyserNode` y aviso a los 75 s; confirmación persistente
   "Guardado en el teléfono"; campo `chips` en el alta.
-- **Dueño:** frontend-campo y diseno-ux; backend-ia para `chips`. **Tamaño:** M. **Depende de:** H8b, H9 (lista de señales
-  compartida). **Migraciones:** columna `registros.chips`.
+  **Modo campo (Inv. 6):** botón único grande, medidor de nivel mientras graba (la misma onda), confirmación visual y por
+  vibración (`navigator.vibrate` si existe; si no, solo visual), aviso "Hay mucho ruido: alejate o escribilo" cuando el nivel
+  medio pasa un umbral, y el texto como camino de primera clase (mismo tamaño y lugar que grabar, no un enlace secundario).
+  **Hora de la observación (Inv. 1):** pregunta opcional de un toque "¿Cuándo lo viste?" (`Ahora`, `Hace un rato`, elegir hora);
+  sin respuesta, el registro se envía igual y la hora queda para el relato o como faltante (H10).
+- **Dueño:** frontend-campo y diseno-ux; backend-ia para `chips` y la hora declarada. **Tamaño:** M–L. **Depende de:** H8b,
+  H9 (lista de señales compartida). **Migraciones:** columnas `registros.chips` y `registros.hora_declarada`.
 - **Hecho cuando** con la red cortada en Playwright: tipear "olor a gas" o tocar el chip muestra el aviso; nunca aparece un
   texto de "sin peligro"; el cartel fijo sigue; un registro sin chips se envía igual; los chips llegan como `origen="chip"`;
-  por voz con transcripción emulada, 3 toques o menos sin desplazar; el canvas de onda cambia con el micrófono falso.
+  por voz con transcripción emulada, 3 toques o menos sin desplazar; el canvas de onda cambia con el micrófono falso. Con un
+  micrófono falso de nivel alto aparece el aviso de ruido; con `navigator.vibrate` reemplazado por un espía, guardar lo llama
+  una vez y sin él no hay error; el botón de escribir mide lo mismo que el de grabar; sin conexión, "Hace un rato" llega al
+  servidor como `hora_declarada` y un registro sin elegir nada se envía igual. La prueba con guantes y frío es manual (tarea T11).
+
+### H16a. Panel de indicadores del piloto (Inv. 15; se adelanta de H16)
+- **Entregables:** `GET /api/indicadores/piloto` y una pantalla en la aplicación de PC, solo con lo que la base ya sabe:
+  demora mediana y P90 entre la captura en el celular y la recepción (`creado_cliente` → `recibido`, rotulada "según la hora del
+  celular, que puede estar mal"); porcentaje de relatos por texto frente a voz; registros que tardaron **más de 24 h en llegar**;
+  fichas con audio corregidas por el revisor (aproximación a "audios con ruido que obligaron a corregir"); costo por registro
+  si se cargó el precio por minuto y por pedido. Todo con `{valor, n, excluidos_simulados}`: lo simulado se excluye y se cuenta
+  (regla 1). Lo que sigue en el celular sin enviar **no lo puede saber el servidor**: se ve en el aviso "N relatos sin enviar"
+  de H5 y se anota a mano en el piloto.
+- **Dueño:** backend-ia; pantalla frontend-campo; define producto-docs. **Tamaño:** S–M. **Depende de:** H4. **Migraciones:** ninguna.
+- **Hecho cuando** `prueba_api.py` con una base sembrada (fichas reales y simuladas con horas fijas): cada valor coincide con el
+  calculado a mano en la prueba; los simulados quedan fuera y contados; un registro con `creado_cliente` vacío o posterior a
+  `recibido` no entra en la demora y se cuenta aparte; ningún indicador por persona.
 
 ### H16. Indicadores y exportes de auditoría (1.4, 2.4 adelantado)
 - **Entregables:** `GET /api/indicadores` con `{valor, n, excluidos_simulados}` (cierre a tiempo, mediana y P90 de MTTR,
@@ -244,7 +398,8 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
 - **Dueño:** backend-ia y frontend-campo; define producto-docs. **Tamaño:** M–L. **Depende de:** H7, H11.
 - **Hecho cuando:** con una base sembrada (reales y simulados) los valores coinciden con los calculados a mano; los simulados
   quedan excluidos y contados; ningún eje por persona; el XLSX reabierto con `zipfile` + `xml.etree` tiene las mismas filas que
-  el CSV; cada exporte queda en la auditoría.
+  el CSV; cada exporte queda en la auditoría. **CSV por HTTPS con clave (Inv. 21):** el mismo exporte se puede bajar con una clave
+  de integración de H21 con alcance `leer`; sin clave da 401.
 
 ### H17. Bandeja de triaje
 - **Entregables:** detalle partido (ficha y evidencia), foto ampliable en `<dialog>`, historial del equipo (endpoint con
@@ -269,6 +424,70 @@ de a un cambio por vez hasta 0.10. Toda prueba nueva se suma a `python -m tests`
   enviado aunque tenga marcas; no aparece `Exif` en los bytes; con `BarcodeDetector` falso queda elegido el equipo y sin él se
   elige escribiendo, sin conexión.
 
+### H21. Integración saliente: contrato v1, webhooks firmados, API de lectura y Teams (Inv. 11 a 14 y 21)
+Principio de la investigación: ObseX emite eventos y expone datos; el sistema del cliente crea el aviso o el incidente. Todo con
+la biblioteca estándar (`urllib`, `hmac`, `hashlib`, `base64`, `secrets`).
+- **Entregables:**
+  - **Contrato `obsex.observacion.v1`:** `prompts/contrato_observacion_v1.json` (JSON Schema, validado con `app/validar.py`),
+    derivado del esquema de la ficha de H10: `id` = `"{registro_id}:{idx}"`, `version_contrato`, `estado`, `modo`, las tres horas
+    (`hora_observacion` con su origen, `capturado_en`, `recibido_en`), `revisado_en`, `resuelta_en`, revisor, reportante, equipo
+    con código externo (H14 si existe), `ficha` (`datos_final`), `propuesta_ia` (`datos_ia`), `inferido`, `faltantes`, `enlace`.
+    Un solo contrato para API, webhooks y CSV. Columna `observaciones.modificado_en`, que se actualiza en cada cambio.
+  - **Outbox y correspondencias:** tablas `envios` y `vinculos_externos`; el evento se escribe en la **misma transacción** que la
+    aprobación, corrección, descarte o resolución (en `app/servicios/revision.py`); un hilo reintenta con el calendario de Standard
+    Webhooks que cita la investigación (inmediato, 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 14 h, 20 h, 24 h).
+  - **Webhooks firmados** con el formato Standard Webhooks: `webhook-id` estable entre reintentos, `webhook-timestamp`,
+    `webhook-signature: v1,<base64 HMAC-SHA256>`, varias firmas para rotar el secreto. Eventos: `observacion.aprobada`,
+    `corregida`, `descartada`, `resuelta`. Solo sale lo revisado por una persona (regla 2).
+  - **Bloqueo de lo simulado:** cada destino tiene `acepta_simulado` (falso por defecto); un evento con `modo = simulado` hacia un
+    destino que no lo acepta queda `bloqueado_simulado` y no se envía (regla 1).
+  - **API de lectura `/api/v1/`:** `GET /api/v1/observaciones?modificado_desde=&estado=&cursor=` y `GET /api/v1/observaciones/{id}`,
+    paginada (sirve para Power BI, que se documenta; OData no); **claves por integración** guardadas como hash, con alcance
+    (`leer`, `equipos:escribir`), revocables y con último uso. `/docs` y `/openapi.json` cerrados salvo desde la propia
+    computadora (el OpenAPI se entrega como archivo en el paquete para el integrador, H23).
+  - **Teams por Workflows:** tarjeta adaptativa a la URL del flujo que arma el cliente, con el límite de 28 KB; alternativa por
+    correo con `smtplib` (comparte configuración con H12). El aviso de urgencia **antes** de la revisión
+    (`registro.urgencia_propuesta`, rotulado "propuesta del modelo, sin revisar" y "no reemplaza la radio") queda **apagado** hasta
+    que el dueño lo decida (pregunta 3 de la investigación; afecta la regla 5).
+- **Dueño:** backend-ia; seguridad-datos para claves, firmas y `/docs`. **Tamaño:** L. **Depende de:** H4, H7 (transiciones en
+  `servicios/revision.py`), H10 (campos del contrato), H6 (quién creó cada clave). **Migraciones:** 0011 y 0012 (número según el
+  orden de fusión, ADR 0010).
+- **Hecho cuando** `tests/prueba_integracion.py` contra un receptor falso en Python: aprobar una ficha produce exactamente un
+  pedido con firma válida, verificada en la prueba con el secreto; con el receptor devolviendo 500 el segundo intento lleva el
+  mismo `webhook-id` y después de recuperarse no hay duplicados; cortar la instancia entre la aprobación y el envío y volver a
+  arrancar envía el evento igual (estaba en `envios`); una ficha simulada hacia un destino de producción queda
+  `bloqueado_simulado` y el receptor no recibe nada; una ficha pendiente no genera evento; `GET /api/v1/observaciones` sin clave
+  da 401, con una clave revocada 401, con `modificado_desde` devuelve solo lo cambiado después y cada ítem valida contra
+  `contrato_observacion_v1.json`; `/docs` desde afuera da 404; el falso de Teams recibe una tarjeta de menos de 28 KB sin el
+  audio ni la foto.
+
+### H22. Instalador, arranque como servicio y firma (Inv. 16, 17 y 19; modalidad A instalada)
+- **Entregables:** según lo que se acepte del [ADR 0011](../../decisiones/0011-herramientas-de-entrega-y-de-integracion.md):
+  instalador que copia `runtime/` y la aplicación a Program Files, crea `%ProgramData%\ObseX` (H20a), registra el arranque (tarea
+  programada de H8 o WinSW), crea el acceso directo y al desinstalar **conserva los datos** salvo pedido explícito; instalación
+  silenciosa para TI; firma del instalador y de `ObseX.exe` con el certificado OV que compre una persona (tarea T8). Lo arma la
+  CI en `windows-latest`.
+- **Dueño:** plataforma-entrega; seguridad-datos para la cuenta de servicio. **Tamaño:** M. **Depende de:** H20a, H8, ADR 0011
+  aceptado (al menos el instalador), certificado comprado. **Migraciones:** ninguna.
+- **Hecho cuando** en la fila `windows-latest` de la CI: instalar en silencio en una carpeta temporal, el servidor responde
+  `/api/salud`, desinstalar y la carpeta de datos con un registro de prueba sigue ahí; reinstalar y el registro aparece; la firma
+  se verifica con `signtool verify` (o se informa "sin firmar" en claro si el certificado todavía no está). La instalación en una
+  PC con Windows real y sin Python queda en la prueba manual (tarea T11).
+
+### H23. Paquete para TI y material de venta (Inv. 23 y 24)
+- **Entregables:** CAIQ respondido; diagrama de flujos de datos (qué sale a ElevenLabs, Anthropic y Cloudflare); matriz de
+  puertos; procedimiento de actualización y vuelta atrás (usa ADR 0010); declaración de que ObseX no se conecta a SCADA ni a
+  sistemas de control; SBOM CycloneDX por versión generado en la CI (según ADR 0011) y análisis de vulnerabilidades de las
+  dependencias; paquete para el integrador (OpenAPI de H21, ejemplos de webhooks, tabla de mapeo con la **hora de la observación**
+  como hora de inicio, no la de captura); kit de desafío en modo de prueba con su rótulo (regla 1); matriz de cumplimiento de una
+  página (numeración de cláusulas a confirmar contra las normas, tarea T12).
+- **Dueño:** producto-docs; seguridad-datos (CAIQ, declaración), calidad-pruebas (SBOM y análisis en la CI). **Tamaño:** M.
+- **Depende de:** H21 para el paquete del integrador; ADR 0011 para el SBOM. **Migraciones:** ninguna.
+- **Hecho cuando:** la CI genera `sbom.cdx.json` en cada versión y una prueba verifica que nombra exactamente los paquetes
+  instalados en el entorno de la versión (las tres de `requirements.txt` **y las que ellas traen**), con su versión; el análisis de vulnerabilidades corre en la CI y falla con una vulnerabilidad conocida
+  sin excepción anotada; los ejemplos de webhooks del paquete se verifican con la misma función de firma que la prueba de H21; las
+  capturas del kit de desafío muestran el rótulo "simulado".
+
 ### Calidad transversal (calidad-pruebas, todo el bloque C)
 Crece con cada hito: falso de IA con escenarios (`LENTO`, `NO_JSON`, `429`, `STT_VACIO`) y contratos en `tests/contratos/`;
 evaluación determinista con 30 a 50 relatos ficticios (`tests/casos_ia/`); unitarias con `unittest` (`--nivel unidad`); proxy
@@ -279,20 +498,94 @@ escrito; ningún cambio de estado del E2E pasa sin una acción humana con sesió
 
 ---
 
+## Bloque D: a pedido de un cliente (después del piloto)
+
+No se empiezan sin un cliente que lo pida y, cuando corresponde, sin que el dueño acepte la herramienta en el ADR 0011. Ninguno
+cambia `requirements.txt` (decisión confirmada 8).
+
+### H24. Modalidad B: servidor en la planta y redes cerradas (Inv. 25 y 26)
+- **Entregables:** paquete para Linux con unidad de systemd, entorno de Python y las tres dependencias, variables de proxy y
+  guía de TLS (CA interna o DNS-01); imagen de contenedor **solo si el ADR 0011 la acepta** y un cliente la pide. Modo "sin IA
+  externa": no se llama a ElevenLabs ni a Anthropic, el relato llega escrito y la ficha se completa a mano, rotulada "sin IA"
+  en pantalla, CSV y contrato (regla 1). Es distinto del modo "solo texto" de la decisión 9, que sí manda el texto al modelo.
+- **Dueño:** plataforma-entrega; backend-ia para el modo sin IA. **Tamaño:** M–L. **Depende de:** H20, H8. **Migraciones:** ninguna.
+- **Hecho cuando:** con `MODO=sin_ia_externa` y los falsos de ElevenLabs y Claude encendidos, `prueba_api.py` registra y revisa
+  fichas y los falsos no reciben **ningún** pedido; la ficha y el CSV dicen "sin IA"; `/api/salud` informa el modo. La unidad de
+  systemd se prueba en la CI de Ubuntu: arranca, responde `/api/salud` y se reinicia sola tras matar el proceso.
+
+### H25. Conectores y exportes a pedido (Inv. 28, 29 y 31)
+- **Entregables:** primero el paquete para el integrador (H23). Después, con un ambiente de prueba del cliente: conector SAP PM
+  (`API_MAINTNOTIFICATION`), apagado por defecto, con `vinculos_externos` para no duplicar y la **hora de la observación** como
+  inicio de la falla; SCIM mínimo; Maximo, Intelex o SAP EHS según el cliente; SFTP según el ADR 0011 (primero FTPS con
+  `ftplib` o una carpeta de red).
+- **Dueño:** backend-ia; seguridad-datos para SCIM. **Tamaño:** L cada conector. **Depende de:** H21, H14 (código externo).
+- **Hecho cuando** cada conector tiene su servidor simulado en `tests/` como el de `prueba_llamadas_externas.py`: un aviso por
+  ficha aprobada, ninguno por simulada ni por pendiente, ninguno repetido tras un corte; el tipo de aviso lo fija una persona.
+
+### H26. IA local (Inv. 30)
+- **Entregables:** solo si un cliente lo paga, como **proceso aparte** al que `app/ia.py` llama por HTTP con `urllib`, con su
+  ADR y midiendo la calidad con relatos reales del cliente contra la ficha con Claude.
+- **Dueño:** backend-ia y arquitectura. **Tamaño:** L. **Depende de:** H24, ADR 0011.
+- **Hecho cuando:** `prueba_llamadas_externas.py` con un falso que imita el servidor local pasa los mismos chequeos que contra el
+  falso de Claude, incluido el camino sin herramienta obligatoria (regla 9); la ficha dice qué modelo la hizo.
+
+### H27. Envoltorio TWA para Android (Inv. 32)
+- **Entregables:** solo si las pruebas de campo muestran que la página instalable no alcanza (micrófono, cola, MDM).
+- **Dueño:** frontend-campo y plataforma-entrega. **Tamaño:** L. **Depende de:** dominio fijo (H8), ADR 0011, cuenta de
+  desarrollador (persona).
+- **Hecho cuando:** la misma `prueba_navegador.py` pasa contra la página que carga el envoltorio y la verificación de Digital Asset
+  Links del dominio da bien; la prueba en un Android real queda en la prueba manual.
+
+---
+
+## Tareas del equipo humano (no las hace ningún agente)
+
+Fechas relativas al **inicio del piloto (P)**; "P−6" = seis semanas antes. Las fuentes están en la investigación; lo que allá
+figura sin confirmar sigue sin confirmar. Ninguna de estas tareas tiene prueba automática: se dan por hechas cuando el documento
+existe y una persona lo anota en `docs/ESTADO.md`.
+
+| # | Tarea | Quién (propuesta) | Fecha objetivo | Bloquea |
+|---|---|---|---|---|
+| T1 | Decidir la sociedad: SAS con domicilio y tributación en Neuquén (permite Compre Neuquino) o en la IGJ (más rápida) [comercial, Rec. 1] | las tres personas, con contador | P−10 | T2, T6 |
+| T2 | Constituir la sociedad y pedir la certificación Empresa Neuquina (si se eligió Neuquén) | Lautaro | P−6 (el trámite puede seguir durante el piloto) | facturar el piloto |
+| T3 | Pedir por escrito a ElevenLabs: región de procesamiento, alcance de las excepciones de su DPA, retención en voz a texto [normativa, Rec. 1] | Juani | P−8 | T4 |
+| T4 | Cláusulas modelo de la AAIP (Res. 198/2023) con Anthropic y ElevenLabs, o justificación escrita de por qué no hacen falta | Juani, con abogado | P−2, antes de cargar el primer dato real | el piloto |
+| T5 | Evaluación de impacto según la guía de IA responsable de la AAIP; texto de información al trabajador (LCT, art. 71); texto de "qué se envía a quién" para H19; revisión de la lista de canales oficiales de H10 | Juani, con abogado | P−4 | H19 (texto), el piloto |
+| T6 | Contrato propio (licencia, tratamiento de datos con subencargados nombrados, propiedad intelectual, SLA, tope de responsabilidad, "no reemplaza la radio", "la IA propone, decide una persona") y plazo de conservación | Lautaro, con abogado | P−4 | firmar el piloto |
+| T7 | Cotizar seguros de errores y omisiones y de ciberriesgo, y caución | Lautaro | P−4 | — |
+| T8 | Cotizar y comprar el certificado de firma OV con token o HSM en la nube; decidir quién custodia la clave | Lautaro | P−6 si el piloto usa la PC instalada (H22) | H22 |
+| T9 | Cuenta, dominio y túnel con nombre; confirmar con TI del cliente la salida al puerto 7844 | Lautaro | P−4 | H8 |
+| T10 | Preguntas al cliente antes de firmar: celular en áreas clasificadas y dónde van los QR, personal o corporativo, MDM y navegador, Wi-Fi en la base, proxy, salida a los proveedores de IA, dónde terminan hoy las observaciones [investigación §7] | Lautaro y Santiago | P−6 | ubicación de QR, H8, H22 |
+| T11 | Pruebas manuales que no automatiza la CI: Background Sync en un Android real, modo campo con guantes y a −5 °C, instalador en una PC con Windows sin Python, grabación en un celular de gama baja; si el cliente exige captura en Zona 1, la página en su equipo certificado | calidad-pruebas lo planifica, una persona lo corre | P−2 | el piloto |
+| T12 | Matriz de cumplimiento: confirmar la numeración de ISO 45001 e ISO 14001:2026 contra el texto de las normas | Juani | P−2 | H23 |
+| T13 | Presentar el piloto junto con el cliente ante la Comisión Mixta o su subcomisión técnica, con los compromisos escritos (audio solo al apretar, borrado a los N días, no represalia, el trabajador ve lo suyo) | las tres personas, con el cliente | P−1 | el piloto |
+| T14 | Política de áreas clasificadas del cliente por escrito y ubicación de los QR por su especialista | el cliente; lo pide Lautaro | P−2 | imprimir QR |
+| T15 | Confirmar la ficha con claves reales (0.3, ya en el plan) | una persona | antes de H9 | H9, el piloto |
+
+---
+
 ## Calendario sugerido [O]
+
+Actualizado con la investigación. Lo nuevo va en **negrita**. Las tareas del equipo humano (T1 a T15) corren en paralelo,
+con sus fechas relativas al piloto.
 
 | Sprint | Servidor (Juani) | Interfaz (Santiago) | Calidad y entrega (Lautaro) |
 |---|---|---|---|
-| 1 | H0 | H1 | H2 |
-| 2 | H3 | H3 (pantalla), H8b fase 1 | H2 (CI), 0.3 con claves, 2.4.2 |
-| 3-4 | H4 | H5 | H8 (túnel, copias) |
-| 5 | H6 | H8b fase 2 | H8 (HTTP), matriz de permisos |
-| 6 | H7 | H6 (pantallas) | unitarias, contratos de IA |
-| 7 | H9 | H15 (parte celular) | evaluación de IA |
-| 8-9 | H10, H11 | H15, pantallas de H11 | caos, presupuestos |
-| 10 | H12, H13 | H17 (detalle, atajos) | piloto (1.8, 1.10) |
-| 11-12 | H14, H16 | H17 (filtros, Kanban, Analítica) | E2E completo, accesibilidad |
-| luego | H18 (según decisión 9), Etapa 2 (2.1, 2.2 multi-sitio, 2.3, 2.6, 2.7) y Etapa 3 sin cambios | | |
+| 1 | H0 | H1 (fusionado) | H2 |
+| 2 | H3, después **H20a** (antes de H4) | H3 (pantalla), H8b fase 1, **H19** | H2 (CI), 0.3 con claves, 2.4.2 |
+| 3-4 | H4 | H5 (**con Background Sync**) | H8 (túnel, copias, **tarea programada**) |
+| 5 | H6 | H8b fase 2 | H8 (HTTP), **H20b** (`/api/salud`), matriz de permisos |
+| 6 | H7 | H6 (pantallas) | unitarias, contratos de IA, **H23** (SBOM y análisis en la CI) |
+| 7 | H9 (**con keyterms**), después **H16a** | H15 (parte celular, **modo campo**) | evaluación de IA |
+| 8-9 | H10 (**hora de la observación, posible incidente, catálogo**), H11 | H15 (**hora declarada**), pantallas de H10 y H11 | caos, presupuestos, **H22** (si el piloto usa la PC instalada) |
+| 10 | **H21** (webhooks, API v1, Teams), H13 (lista) | H17 (detalle, atajos), pantalla de **H16a** | **H23** (paquete para TI e integrador), prueba manual previa (T11) |
+| 11-14 | **piloto (1.8, 1.10), 8 semanas** · H12, H13 (borrador), H14 (**maestro ampliado**), H16 | H17 (filtros, Kanban, Analítica) | seguimiento del piloto, E2E completo, accesibilidad |
+| luego | H18 (según decisión 9), **Bloque D (H24 a H27) a pedido**, Etapa 2 (2.1, 2.2 multi-sitio, 2.3, 2.6, 2.7) y Etapa 3 sin cambios | | |
+
+Cambios respecto del calendario anterior: el piloto pasa del sprint 10 al 11, porque los P0 de la investigación (H16a, H19,
+H20, H21 y lo que suman H5, H9, H10 y H15) van antes; H12, el borrador de H13 y H14 se hacen durante el piloto. H20a y H16a
+son chicos y entran en sprints que ya tenían trabajo, uno detrás del otro dentro del mismo carril: si no alcanzan, se corre la
+fecha del piloto; no se saca ningún P0.
 
 ---
 
@@ -328,7 +621,18 @@ escrito; ningún cambio de estado del E2E pasa sin una acción humana con sesió
 17. **Compresión de estáticos:** `GZipMiddleware` (viene con Starlette, sin excepción). Alternativa: seguir sin comprimir.
 18. **Pruebas:** `unittest` para unitarias y auditor de accesibilidad propio. Alternativas: `pytest` y `axe-core` **solo de
     desarrollo** (no rompen la regla 8, que habla de ejecución; ADR 0007 ya prevé pytest).
-19. **Ingreso corporativo (2.1):** ya planteado en la decisión 8 y ADR 0006 (Propuesta); este plan no lo cambia.
+19. **Ingreso corporativo (2.1):** ya planteado en la decisión 8 y ADR 0006 (Propuesta); este plan no lo cambia. La
+    investigación ([integracion.md](../../investigacion/integracion.md), recomendación 10) dice haber verificado la opción b'
+    contra la especificación; conviene sumarlo al ADR 0006 cuando se discuta.
+20. **Vaciar la cola con la página cerrada:** Background Sync del navegador, con respaldo al comportamiento de hoy. Alternativa:
+    Periodic Background Sync o notificaciones push (piden permisos y servidor de push). Sin dependencias.
+21. **Vocabulario de planta:** `keyterms` de ElevenLabs con camino de respaldo. Alternativa: corregir después con el modelo (más
+    tokens y riesgo de "corregir" de más, regla 3).
+22. **Arranque sin sesión en la PC del piloto:** Programador de tareas de Windows. Alternativa: WinSW (ADR 0011).
+23. **Instalador, SBOM, contenedor, SFTP, IA local y TWA:** [ADR 0011](../../decisiones/0011-herramientas-de-entrega-y-de-integracion.md)
+    (Propuesta), con su alternativa sin herramienta nueva para cada una.
+24. **Integración saliente:** contrato propio `obsex.observacion.v1`, outbox en SQLite y Standard Webhooks con `hmac`. Alternativa:
+    cola externa o un iPaaS (**excepción**, servicio nuevo).
 
 Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las recomendaciones.
 
@@ -346,22 +650,40 @@ Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las reco
 7. **Plazos de CAPA y escalamiento:** valores de ejemplo, rotulados como ejemplo y no como norma.
 8. **Regla 8:** ninguna excepción en este plan. Validador propio, XLSX con `zipfile`, gráficos SVG propios, cifrado del disco
    con BitLocker y "Tapar" rostros a mano en el celular.
+9. **Investigación de Vaca Muerta:** sumar al plan los cambios de la sección 6 de `docs/investigacion/README.md` (ubicados en la
+   tabla "Cambios de la investigación de Vaca Muerta"). Las herramientas que la investigación marca como excepción quedan en el
+   ADR 0011, sin aceptar.
 
 Siguen abiertas: 5 y 6 del plan (tema y marca), 7 (registrar sin entrar), 13 (fichas "a mano"), 16 (demostración con fecha),
 si el Supervisor de turno puede aprobar, los nombres de los estados de la cola, el correo SMTP como canal de aviso, y la persona
 para 0.3 con la cuenta y el dominio del túnel con nombre.
 
-## Qué necesito que confirme el dueño antes de empezar
+## Qué necesito que confirme el dueño
 
-1. **Alcance:** CAPA solo para acciones que nacen de una observación, sin suite EHS completa ("no hacer" 8 de `producto.md`).
-2. **Orden:** Bloque A (H0-H3) antes que cualquier función nueva, aunque demore lo visible unas 4 semanas [O].
-3. **Aprobar o rechazar ADR 0004, 0005, 0007 y 0008** (organigrama, dónde corre, pruebas y congelamiento de `app/main.py`).
-4. **Decisiones abiertas del plan:** 5 y 6 (tema y marca), 7 (registrar sin entrar), 9 (datos fuera del país: frena H18),
-   13 (fichas "a mano"), 15 (matriz cargada a mano para el piloto) y 16 (si hay una demostración con fecha).
-5. **Roles:** si el Supervisor de turno puede aprobar fichas y si el Administrador no aprueba (separación de funciones).
-6. **Plazos de ejemplo por nivel** para CAPA y escalamiento, rotulados como ejemplo y no como norma.
-7. **Credencial de dispositivo:** valor por defecto (`no`, `opcional` u `obligatoria`) y límites diarios.
-8. **Nombres de los estados** de la cola en el celular.
-9. **Correo SMTP** como canal de aviso, y qué servidor.
-10. **Que ninguna excepción a la regla 8 entra** en este plan salvo decisión explícita, una por una.
-11. **Persona para 0.3** (confirmar la ficha con claves reales) y **cuenta y dominio** para el túnel con nombre.
+Lo que ya confirmó está en la sección anterior y no se repite. Falta:
+
+**De antes**
+1. **Decisiones abiertas del plan:** 5 y 6 (tema y marca), 7 (registrar sin entrar), 13 (fichas "a mano") y 16 (si hay una
+   demostración con fecha).
+2. **Roles:** si el Supervisor de turno puede aprobar fichas.
+3. **Límites diarios** de la credencial de dispositivo (el valor por defecto ya está: `opcional`).
+4. **Nombres de los estados** de la cola en el celular.
+5. **Correo SMTP** como canal de aviso, y qué servidor (lo usan H12 y la alternativa a Teams de H21).
+6. **Persona para 0.3** (T15) y **cuenta y dominio** para el túnel con nombre (T9).
+
+**Nuevas, por la investigación**
+7. **El piloto pasa del sprint 10 al 11** para que entren los P0, y H12, el borrador de H13 y H14 se hacen durante el piloto.
+8. **ADR 0011, herramienta por herramienta:** instalador, SBOM en la CI, WinSW, contenedor, SFTP, IA local y TWA. La recomendación
+   es aceptar ahora Inno Setup para el instalador, hacer el SBOM con un script propio y dejar las de ejecución para cuando un
+   cliente las pida, cada una con su alternativa ya planificada.
+9. **Aviso de urgencia antes de la revisión** (a Teams o por correo, rotulado "propuesta del modelo, sin revisar"): sí o no.
+   Toca la regla 5; hasta que se decida queda apagado en H21.
+10. **Hora de la observación:** que la pueda declarar el operador al capturar (H15) además de salir del relato (H10), y que nunca se
+    complete con la hora de captura.
+11. **"Posible incidente reportable":** que el modelo lo proponga y una persona lo confirme, sin que ObseX notifique nada, y quién
+    revisa la lista de canales oficiales (T5).
+12. **Background Sync solo donde el navegador lo tenga** (Chrome y Edge, por lo que se sabe); en iPhone queda el comportamiento de
+    hoy y el aviso "N relatos sin enviar".
+13. **Tareas del equipo humano T1 a T15:** quién toma cada una (la columna "Quién" es una propuesta) y la fecha real de inicio
+    del piloto, para convertir las fechas relativas.
+14. **Sociedad:** Neuquén (Compre Neuquino) o IGJ (T1), y si se ofrece IA local o solo el modo "sin IA externa" (H24, H26).
