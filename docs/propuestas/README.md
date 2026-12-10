@@ -23,6 +23,7 @@ nadie corrió `tests/prueba_claves.py`.
 | [diseno/guia-visual.html](diseno/guia-visual.html) | diseno-ux | Guía visual navegable sin internet; capturas en `diseno/guia-*.png` y evidencia de hoy en `diseno/actual/`. |
 | [equipo-y-proceso.md](equipo-y-proceso.md) | proceso (arquitectura) | Organigrama de 3 personas y 8 agentes, dueño de cada archivo, worktrees, flujo de pull request, versionado y ritual semanal. |
 | [../CONTRIBUIR.md](../CONTRIBUIR.md) y [plantilla de PR](../../.github/pull_request_template.md) | proceso | Cómo preparar el entorno y correr las pruebas en Linux y Windows, ramas, commits y pull requests. |
+| [enterprise/diagnostico.md](enterprise/diagnostico.md) y [enterprise/roadmap.md](enterprise/roadmap.md) | arquitectura (con las cinco áreas) | Fase 1 del salto a plataforma industrial: diagnóstico verificado al commit `ffe9a2e` (riesgos de pérdida de datos, seguridad, brechas por fase, choques con las reglas) y plan por hitos en sprints de 2 semanas, integrado con las Etapas 0 a 3. |
 | [`.claude/agents/`](../../.claude/agents/) | proceso | Un archivo por agente: misión, archivos propios, reglas, pruebas y entregables. Se abren con `claude --agent <rol>`. |
 
 ### Contradicciones entre documentos que se resolvieron en esta revisión
