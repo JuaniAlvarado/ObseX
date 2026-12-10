@@ -33,7 +33,7 @@ SITIOS = [
     {"id": "demo_sur", "nombre": "Planta Sur (demostración)", "plano": "plano_demo_sur"},
 ]
 
-# código, nombre, tipo (los de TIPOS_EQUIPO de app/main.py), ubicación
+# código, nombre, tipo (los de TIPOS_EQUIPO de app/servicios/equipos.py), ubicación
 _NORTE = [
     ("P-101", "Bomba centrífuga P-101", "bomba_centrifuga", "sala de bombas"),
     ("P-102", "Bomba centrífuga de reserva P-102", "bomba_centrifuga", "sala de bombas"),

@@ -216,7 +216,7 @@ Componentes en `app/`:
 - **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se ve, apenas, en la pantalla de ingreso (sección 15).
 - **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
 - **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
-- **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/main.py`, y `observacion_manual` en `app/ia.py`.
+- **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/servicios/exportar.py`, y `observacion_manual` en `app/ia.py`.
 
 Los criterios de prioridad y el contenido del instructivo son ejemplos definidos por el equipo de ObseX. No constituyen una norma ni un procedimiento; en una implementación real los define cada operadora.
 

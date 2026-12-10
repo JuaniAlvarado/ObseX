@@ -229,6 +229,9 @@ def seguridad_h3(c, estado_inicial):
     if not c.pin:   # sin sesión ni PIN: lo único que hay es el nombre escrito
         chequeo("sin sesión, el revisor queda como 'nombre declarado'", det.get("revisor") == "Ana Prueba (nombre declarado)", det.get("revisor"))
     s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
+    # utf-8-sig acepta el texto con o sin la marca de orden de bytes: este chequeo es el que la exige (sin ella, Excel
+    # abre el CSV con los acentos rotos).
+    chequeo("el CSV empieza con la marca de orden de bytes (UTF-8 para Excel)", dt.startswith(b"\xef\xbb\xbf"), dt[:8])
     filas = [f for f in csv.reader(io.StringIO(dt.decode("utf-8-sig")), delimiter=";") if f and f[0] == rid]
     fila = filas[0] if filas else []
     chequeo("en el CSV, una celda '=1+2' sale \"'=1+2\"", "'=1+2" in fila and "=1+2" not in fila, fila)

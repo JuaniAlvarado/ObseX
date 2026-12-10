@@ -4,6 +4,8 @@ El nombre y el tipo de lo que se guarda y se sirve salen de listas fijas y de lo
 manda el cliente; y ningún nombre se puede salir de su carpeta (correcciones S1 y S2 de seguridad).
 """
 from .. import config
+from ..bd import registros as bd_registros
+from ..bd.conexion import conexion
 from .errores import Rechazo
 
 EXT_AUDIO = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3",
@@ -85,3 +87,33 @@ def guardar_portada(datos):
 def quitar_portada():
     """Vuelve al dibujo propio."""
     (config.datos_dir() / "portada.img").unlink(missing_ok=True)
+
+
+def audio_del_registro(rid):
+    """(ruta, tipo) del audio de un registro, para servirlo al revisor. Los registros guardados hasta 2.4.1 tienen el tipo
+    que mandaba el cliente: se sirve solo uno de la lista fija."""
+    with conexion() as c:
+        row = bd_registros.uno(c, rid)
+    if not row or not row["audio"]:
+        raise Rechazo(404, "Sin audio")
+    ruta = ruta_datos("audios", row["audio"])
+    if not ruta.is_file():
+        raise Rechazo(404, "Sin audio")
+    return ruta, tipo_audio(row["audio_tipo"])
+
+
+def foto_del_registro(rid):
+    """(ruta, tipo) de la foto de un registro, para servirla al revisor. El tipo se vuelve a decidir por los bytes: los
+    guardados hasta 2.4.1 pueden tener cualquier cosa."""
+    with conexion() as c:
+        row = bd_registros.uno(c, rid)
+    if not row or not row["foto"]:
+        raise Rechazo(404, "Sin foto")
+    ruta = ruta_datos("fotos", row["foto"])
+    if not ruta.is_file():
+        raise Rechazo(404, "Sin foto")
+    with open(ruta, "rb") as f:
+        tipo = tipo_foto(f.read(16))
+    if not tipo:
+        raise Rechazo(404, "Sin foto")
+    return ruta, tipo
