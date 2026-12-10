@@ -296,6 +296,10 @@ def preparar_conjunto_campo(ctx):
     return []                        # sin servidor: valida tests/datos/campo/ y muestra lo pendiente del modo de prueba
 
 
+def preparar_webhook(ctx):
+    return []                        # sin servidor: el verificador de firma y el receptor falso de tests/falsos/
+
+
 def preparar_api(ctx):
     return [ctx.servidor_comun()]
 
@@ -358,6 +362,7 @@ PRUEBAS = {
     "rutas": ("prueba_rutas.py", preparar_ia_simulada),   # sin servidor: app.routes igual antes y después de partir main.py
     "conjunto_ia": ("datos/ia_proactiva/validar_conjunto.py", preparar_conjunto_ia),
     "conjunto_campo": ("datos/campo/validar_conjunto.py", preparar_conjunto_campo),
+    "webhook": ("falsos/probar_webhook.py", preparar_webhook),   # firma de referencia y receptor falso, solo 127.0.0.1
     "api": ("prueba_api.py", preparar_api),
     "navegador": ("prueba_navegador.py", preparar_navegador),
     "cliente_v0": ("prueba_cliente_v0.py", preparar_cliente_v0),
