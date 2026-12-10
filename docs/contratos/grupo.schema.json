@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obsex.grupo.v1",
   "title": "Grupo de reportes de la misma condición (ADR 0020)",
-  "description": "Lo que devuelve GET /api/grupos/{id}. La urgencia se calcula al leer: es la máxima de los miembros sugeridos o vinculados (regla 5). Vincular exige una persona (regla 2). Lo que el validador no puede decir lo revisa coherencia_grupo en comprobar.py.",
+  "description": "Lo que devuelve GET /api/grupos/{id}. La urgencia se calcula al leer: es la máxima de los miembros sugeridos o vinculados (regla 5). Vincular exige una persona (regla 2). El puntaje es la suma de las razones. Lo que el validador no puede decir lo revisa coherencia_grupo en comprobar.py.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -55,7 +55,7 @@
         "simulado",
         "reglas"
       ],
-      "description": "real: comparó Claude; simulado: sin red (regla 1); reglas: sin IA externa."
+      "description": "real: comparó Claude; simulado: sin red (regla 1); reglas: sin IA externa o IA_AGRUPAR=no."
     },
     "rotulo": {
       "type": "string",
@@ -99,10 +99,11 @@
         "additionalProperties": false,
         "required": [
           "id",
+          "ficha",
           "estado",
           "sugerido_por",
           "puntaje",
-          "motivo_sugerencia",
+          "razones",
           "decidido_por",
           "decidido_en",
           "motivo",
@@ -115,6 +116,105 @@
             "type": "string",
             "maxLength": 80,
             "description": "Observación: '{registro_id}/{idx}'."
+          },
+          "ficha": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sitio",
+              "equipo",
+              "lugar",
+              "fecha",
+              "fecha_origen",
+              "resumen",
+              "tipo_condicion",
+              "prioridad",
+              "revisada",
+              "simulada"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Observación: '{registro_id}/{idx}'."
+              },
+              "sitio": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "equipo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40
+              },
+              "lugar": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 80
+              },
+              "fecha": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "fecha_origen": {
+                "type": "string",
+                "enum": [
+                  "observacion",
+                  "recibido"
+                ],
+                "description": "observacion: hora que dijo el relato (H10); recibido: no la dijo."
+              },
+              "resumen": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "tipo_condicion": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "equipo_rotativo_o_maquinaria",
+                  "electrico",
+                  "izaje",
+                  "derrame_o_fuga",
+                  "gas_o_incendio",
+                  "epp",
+                  "orden_y_limpieza",
+                  "transito_y_vial",
+                  "quimicos_y_residuos",
+                  "senalizacion",
+                  "otra",
+                  null
+                ]
+              },
+              "prioridad": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "alta",
+                  "media",
+                  "baja",
+                  null
+                ]
+              },
+              "revisada": {
+                "type": "boolean",
+                "description": "true si la ficha está aprobada o corregida."
+              },
+              "simulada": {
+                "type": "boolean",
+                "description": "true si salió del modo de prueba (regla 1)."
+              }
+            },
+            "description": "Ficha corta (ADR 0020, sección 8): lo que muestra una fila o una tarjeta. Sin nombres de personas: no hay dónde ponerlos."
           },
           "estado": {
             "type": "string",
@@ -137,14 +237,91 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "Suma de las razones: QR 3, equipo 2, lugar o ubicación padre 2, tipo 1, texto 0 a 1."
           },
-          "motivo_sugerencia": {
+          "razones": {
             "type": [
-              "string",
+              "object",
               "null"
             ],
-            "maxLength": 200
+            "additionalProperties": false,
+            "description": "Por qué se sugirió, parte por parte (ADR 0020, secciones 2 y 8). null si el miembro lo agregó una persona.",
+            "required": [
+              "comparado_con",
+              "mismo_qr",
+              "mismo_equipo",
+              "mismo_lugar",
+              "misma_ubicacion_padre",
+              "mismo_tipo",
+              "horas_diferencia",
+              "rango_texto",
+              "palabras_en_comun",
+              "comparacion",
+              "motivo"
+            ],
+            "properties": {
+              "comparado_con": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Observación: '{registro_id}/{idx}'."
+              },
+              "mismo_qr": {
+                "type": "boolean"
+              },
+              "mismo_equipo": {
+                "type": "boolean"
+              },
+              "mismo_lugar": {
+                "type": "boolean"
+              },
+              "misma_ubicacion_padre": {
+                "type": "boolean"
+              },
+              "mismo_tipo": {
+                "type": "boolean"
+              },
+              "horas_diferencia": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Entre las fechas de los dos reportes; null si falta una."
+              },
+              "rango_texto": {
+                "type": "number",
+                "description": "Rango de FTS5 normalizado, 0 a 1."
+              },
+              "palabras_en_comun": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "maxItems": 10,
+                "description": "Términos de fichas_texto, nunca del relato."
+              },
+              "comparacion": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "si",
+                  "no",
+                  "dudoso",
+                  null
+                ],
+                "description": "Lo que dijo el modelo; null en modo simulado o sin IA."
+              },
+              "motivo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              }
+            }
           },
           "decidido_por": {
             "type": [

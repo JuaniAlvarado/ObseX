@@ -7,8 +7,12 @@
 - **Relacionado:** ADR 0013 (CAPA, `parametros`, recurrencia), ADR 0016 (sitio, roles), ADR 0017 (auditoría), ADR 0020
   (condiciones y grupos), ADR 0021 (verificación de citas); roadmap H11, H14 y H16; contratos
   `docs/contratos/alerta_patron.schema.json` y `docs/contratos/sugerencia_capa.schema.json`
-- **Pide a otras áreas:** seguridad-datos (ADR 0023) suma eventos y acciones de la matriz (sección 4); producto-docs revisa los
-  umbrales de ejemplo y los textos de las alertas.
+- **Pide a otras áreas:** seguridad-datos alinea el ADR 0023 con la sección 5; producto-docs revisa los umbrales de ejemplo y los
+  textos de las alertas.
+- **Cierre de la Ola 1 (10/12/2026):** los miembros de una alerta y los casos de una sugerencia traen la ficha corta del ADR 0020
+  (sección 8); la alerta se marca **útil**, **no útil** o **descartada** (HU-111) y ya no "convertida"; sin IA externa, la
+  sugerencia de CAPA muestra la lista de casos parecidos por reglas; el panel se llama "Patrones observados", como en el
+  glosario.
 
 ## Contexto
 
@@ -46,11 +50,19 @@ todos rotulados **"ejemplo"**:
 - **Sector:** la ubicación técnica padre del equipo (`equipos.padre`, H14) o, si no hay, `lugar` normalizado.
 - **Ningún eje por persona.** Los ejes posibles son una lista cerrada (`equipo`, `tipo_condicion`, `turno`, `sector`,
   `categoria_peligro`) en el contrato; reportante, revisor y responsable no están ni pueden agregarse sin otro ADR.
-- **Idempotente:** la misma alerta (sitio, tipo, clave, fin de ventana) no se crea dos veces (`UNIQUE`). Una alerta guarda los ids
-  de las condiciones que la forman (`miembros`), `n`, la ventana y el umbral con su rótulo.
-- **Dónde se ve:** un panel "Riesgo emergente" en la aplicación de PC y en la bandeja del analista. No hay correo ni aviso
-  externo (SMTP apagado en el piloto). Una persona marca cada alerta como `vista`, `descartada` (con motivo) o `convertida`
-  (abrió una acción CAPA desde ella: la acción queda con su `grupo_id` o su observación, como siempre).
+- **Idempotente:** la misma alerta (sitio, tipo, clave, fin de ventana) no se crea dos veces (`UNIQUE`). Una alerta guarda las
+  condiciones que la forman (`miembros`), `n`, la ventana y el umbral con su rótulo.
+- **Miembros con ficha corta:** cada miembro es una condición (un grupo o un reporte) con su ficha corta (ADR 0020, sección 8):
+  equipo, fecha, resumen de hasta 120 caracteres, prioridad, si está revisada. Para un grupo, la ficha corta es la de su primer
+  reporte y `reportes` dice cuántos tiene. En `vencidas_por_sector` cada miembro es una acción: su descripción (hasta 120),
+  vencimiento y estado, más la ficha corta de la condición que la originó. **Sin nombres de personas**: ni el reportante, ni el
+  revisor, ni el responsable de la acción.
+- **Dónde se ve:** un panel **"Patrones observados"** (nombre del glosario) en la aplicación de PC y en la bandeja del analista.
+  No hay correo ni aviso externo (SMTP apagado en el piloto, decisión confirmada 14).
+- **Qué hace la persona (HU-111):** la alerta pasa a `vista` al abrirla, y la persona la marca **útil** (`util`), **no útil**
+  (`no_util`) o **descartada** (con motivo obligatorio). Las tres guardan quién y cuándo, para medir cuántas alertas sirven. Una
+  alerta **no crea nada**: para abrir una CAPA, la persona entra a una de sus condiciones y la crea desde ahí (decisión confirmada
+  1). Por eso ya no existe el estado "convertida".
 
 ### 2. Resumen semanal: el modelo solo redacta
 
@@ -68,7 +80,8 @@ Al crear una acción sobre una condición (ficha o grupo), el analista puede ped
 1. **Casos (servidor).** Acciones `verificada` del **mismo sitio** (o de los sitios del usuario con alcance `todos`), de los últimos
    **24 meses** (ejemplo), cuya condición tenga el mismo `tipo_condicion` y además el mismo equipo, la misma clase de equipo
    (`clase_iso14224`) o coincidencia FTS5 con el resumen. Hasta 5, las más recientes primero. Las acciones `rechazada` o
-   `anulada` no son antecedentes.
+   `anulada` no son antecedentes. Cada caso lleva la ficha corta de su condición (ADR 0020, sección 8), para la fila de la
+   pantalla; la ficha corta no va al modelo.
 2. **Sin antecedentes:** si no hay ninguno, **no hay pedido** y la pantalla dice "No hay acciones cerradas y verificadas parecidas
    en tu sitio. La acción se define sin antecedentes." (`sin_antecedentes = true`).
 3. **Pedido.** A Claude va la condición nueva (los mismos campos mínimos del ADR 0021, sección 6) y por cada caso un id corto
@@ -84,19 +97,35 @@ Al crear una acción sobre una condición (ficha o grupo), el analista puede ped
    texto al formulario para editarlo; recién al guardar el formulario se crea la acción (`POST` de H11), con `tipo_accion`
    (`contencion` o `correctiva`), `causa_raiz` (texto que dejó la persona) y `sugerencia_id`. **El modelo no propone nivel ni
    plazo:** el nivel lo elige la persona y el plazo sale de `plazos_riesgo` (H11).
+5. **Sin IA externa o con `IA_SUGERENCIA_CAPA=no`: la lista de casos, sin redacción.** El paso 1 es SQL del servidor y no manda
+   nada afuera, así que se muestra igual: los casos parecidos con su ficha corta y lo que se hizo en cada uno, rotulados **"Casos
+   parecidos por reglas, sin IA."**. No hay contención ni causa raíz redactadas (`contencion` y `causa_raiz` vacías, `modo =
+   "sin_ia"`). Si no hay casos, el aviso fijo del paso 2. Es lo que pide el ADR 0023 para "sin IA externa" (ningún dato sale del
+   servidor) y conserva la ayuda útil de ver qué funcionó antes; el 0023 tiene que decirlo así (sección 5).
 
-### 4. Auditoría y permisos (los define seguridad-datos en el ADR 0023)
+### 4. Auditoría y permisos (los fija seguridad-datos en el ADR 0023)
 
-| Evento | `objeto.tipo` | `datos` propuestos |
+El ADR 0023 ya usa estos nombres (alineado el 10/12/2026). Permisos: `patron.ver` (alertas y resumen; Supervisor de turno y
+Analista HSE de su sitio), `patron.revisar` (marcar útil, no útil o descartada; Analista HSE de su sitio) y `capa.sugerir`
+("Ver casos parecidos"; quien puede `accion.crear`, hoy el Analista HSE).
+
+| Evento | `objeto.tipo` | `datos` |
 |---|---|---|
 | `patron.detectado` | `patron` | `accion` (tipo), `filas` (n), `vence` (fin de ventana) |
-| `patron.revisado` | `patron` | `estado_antes`, `estado_despues`, `motivo` (hash) |
+| `patron.revisado` | `patron` | `estado_antes`, `estado_despues`, `hash_motivo` |
 | `resumen.generado` | `resumen` | `modo`, `modelo`, `hash_respuesta`, `citas_quitadas` |
 | `capa.sugerida` | `sugerencia_capa` | `modo`, `modelo`, `filas` (casos), `citas_quitadas` |
-| `capa.sugerencia_usada` | `sugerencia_capa` | el id de la acción creada |
+| `capa.sugerencia_usada` | `sugerencia_capa` | `accion_id` (la acción creada) |
 
-Acciones de la matriz: `patron.ver` y `patron.revisar` (`analista_hse` sitio; `supervisor_turno` sitio solo ver);
-`capa.sugerir` (quien puede `accion.crear`).
+### 5. Qué tiene que alinear seguridad-datos en el ADR 0023
+
+1. **Sin IA externa** (sección 4 del 0023): hoy dice que la sugerencia de CAPA "no está disponible". Pasa a: "la sugerencia de
+   CAPA muestra solo la lista de casos parecidos, calculada por reglas en el servidor (no sale nada) y rotulada 'Casos parecidos
+   por reglas, sin IA.'; no se redacta contención ni causa raíz". El copiloto sí queda no disponible.
+2. **Estados de una alerta** (HU-111): `nueva`, `vista`, `util`, `no_util` y `descartada`; "convertida" ya no existe (sección 1).
+   Cambia en la tabla de la sección 2 del 0023 (`patron.revisar`), en la nota de `patron.revisar` de
+   `docs/contratos/seguridad/matriz_permisos.json` y en los `enum` de `estado_antes` y `estado_despues` de
+   `docs/contratos/seguridad/evento_auditoria.schema.json` (sumar `util` y `no_util`, sacar `convertida`).
 
 ### Migraciones (orden único: ADR 0020)
 
@@ -120,7 +149,8 @@ CREATE TABLE sugerencias_capa (
   modo TEXT NOT NULL CHECK (modo IN ('real', 'simulado', 'sin_ia')),
   modelo TEXT,
   CHECK (registro_id IS NOT NULL OR grupo_id IS NOT NULL),
-  CHECK (sin_antecedentes = 0 OR (casos = '[]' AND contencion = '[]' AND causa_raiz = '[]'))
+  CHECK (sin_antecedentes = 0 OR (casos = '[]' AND contencion = '[]' AND causa_raiz = '[]')),
+  CHECK (modo <> 'sin_ia' OR (contencion = '[]' AND causa_raiz = '[]' AND modelo IS NULL))
 );
 CREATE INDEX sugerencias_capa_condicion ON sugerencias_capa (registro_id, idx, grupo_id);
 ALTER TABLE acciones ADD COLUMN tipo_accion TEXT CHECK (tipo_accion IS NULL OR tipo_accion IN ('contencion', 'correctiva'));
@@ -154,7 +184,7 @@ CREATE TABLE alertas_patron (
   umbral_rotulo TEXT NOT NULL DEFAULT 'ejemplo',
   miembros TEXT NOT NULL,
   excluidos_simulados INTEGER NOT NULL DEFAULT 0,
-  estado TEXT NOT NULL DEFAULT 'nueva' CHECK (estado IN ('nueva', 'vista', 'descartada', 'convertida')),
+  estado TEXT NOT NULL DEFAULT 'nueva' CHECK (estado IN ('nueva', 'vista', 'util', 'no_util', 'descartada')),
   detectada_en TEXT NOT NULL,
   revisada_por TEXT,
   revisada_en TEXT,
@@ -162,7 +192,7 @@ CREATE TABLE alertas_patron (
   UNIQUE (sitio, tipo, clave, ventana_hasta),
   CHECK (n >= umbral),
   CHECK (tipo <> 'leves_en_aumento' OR (n_anterior IS NOT NULL AND n >= 2 * n_anterior)),
-  CHECK (estado = 'nueva' OR revisada_por IS NOT NULL),
+  CHECK (estado = 'nueva' OR (revisada_por IS NOT NULL AND revisada_en IS NOT NULL)),
   CHECK (estado <> 'descartada' OR motivo IS NOT NULL)
 );
 CREATE INDEX alertas_patron_sitio ON alertas_patron (sitio, estado, detectada_en);
@@ -202,6 +232,8 @@ DROP TABLE alertas_patron;
 | Decisión 1 (CAPA acotado) | La sugerencia trabaja sobre acciones que nacen de observaciones; no es una suite EHS |
 | Decisión confirmada 7 y valores del 10/12 (plazos 24/72/336/720 h; recurrencia 3 en 30 días) | Los umbrales nuevos se guardan igual: en `parametros`, rotulados "ejemplo" |
 | Decisiones del 10/12 (SMTP apagado, ningún aviso antes de la revisión) | Patrones solo con fichas revisadas; las alertas se ven en la aplicación, sin correo |
+| ADR 0023 | Mismos permisos y eventos que el 0023; sin IA externa no sale nada del servidor (la sugerencia es la lista por reglas); fichas cortas sin nombres |
+| HU-111 | Útil, no útil o descartada, con quién y cuándo; una alerta no crea ninguna acción |
 | H16 (ningún eje por persona) | Ejes en lista cerrada sin personas |
 
 ## Consecuencias
@@ -215,7 +247,8 @@ DROP TABLE alertas_patron;
 ## Qué la haría cambiar
 
 - Que producto-docs encuentre en el piloto un cuarto patrón que los analistas piden: se suma como SQL fijo con su umbral.
-- Que la transferencia internacional no se acepte: sin IA externa, el resumen es la tabla y la sugerencia es la lista de casos.
+- Que la transferencia internacional no se acepte: sin IA externa, el resumen es la tabla y la sugerencia es la lista de casos
+  por reglas (sección 3, paso 5).
 
 ## Dónde se ve en el código
 
@@ -227,6 +260,7 @@ DROP TABLE alertas_patron;
 
 - **Ya:** `comprobar.py` sube 0017 y 0018, prueba que una alerta bajo el umbral, una de leves sin el doble, una descartada sin
   motivo y una alerta repetida se rechazan, y que una sugerencia "sin antecedentes" con ítems falla; valida
-  `alerta_patron.schema.json` y `sugerencia_capa.schema.json` con su coherencia (n = cantidad de miembros; ítems con citas que
+  `alerta_patron.schema.json` y `sugerencia_capa.schema.json` con su coherencia (n = cantidad de miembros; marcar útil o no útil
+  sin quién falla; una sugerencia "sin_ia" con ítems redactados falla; ítems con citas que
   estén entre los casos).
 - **Ola 2 (H29 y H30):** ver "Hecho cuando" en el roadmap.

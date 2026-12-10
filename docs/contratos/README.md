@@ -12,14 +12,19 @@ ficha v1) **no cambia** hasta H10: ese hito copia `ficha_v2.schema.json` a `prom
 | [cola_transiciones.json](cola_transiciones.json) y [su esquema](cola_transiciones.schema.json) | Máquina de estados de la cola: estados técnicos, transiciones y quién dispara cada una | [0012](../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) | frontend-campo; producto-docs y diseno-ux completan `en_pantalla` |
 | [capa.schema.json](capa.schema.json) | Acción CAPA acotada con evidencias "antes" y "después" y plazo de ejemplo rotulado | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H11) |
 | [traspaso.schema.json](traspaso.schema.json) | Traspaso de turno: lista determinística, borrador de IA rotulado, confirmación | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H13) |
-| [grupo.schema.json](grupo.schema.json) | Grupo de reportes de la misma condición: miembros con quién decidió, urgencia = máxima de los miembros | [0020](../decisiones/0020-agrupacion-de-reportes.md) | backend-ia y frontend-campo (H28) |
-| [copiloto_pregunta.schema.json](copiloto_pregunta.schema.json) y [copiloto_respuesta.schema.json](copiloto_respuesta.schema.json) | Pregunta sin sitio; respuesta con consultas tipadas, citas que salen de ellas, cifras con su consulta y respuestas fijas | [0021](../decisiones/0021-copiloto-preguntale-a-obsex.md) | backend-ia y frontend-campo (H31) |
-| [alerta_patron.schema.json](alerta_patron.schema.json) | Alerta de patrón con ejes en lista cerrada (sin personas), n, ventana y umbral de ejemplo | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H30) |
-| [sugerencia_capa.schema.json](sugerencia_capa.schema.json) | Sugerencia de CAPA: casos verificados, contención y causa raíz separadas, cada ítem citado; sin nivel ni plazo | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H29) |
+| [grupo.schema.json](grupo.schema.json) | Grupo de reportes de la misma condición: miembros con su ficha corta, las razones de la sugerencia por separado y quién decidió; urgencia = máxima de los miembros | [0020](../decisiones/0020-agrupacion-de-reportes.md) | backend-ia y frontend-campo (H28) |
+| [copiloto_pregunta.schema.json](copiloto_pregunta.schema.json) y [copiloto_respuesta.schema.json](copiloto_respuesta.schema.json) | Pregunta sin sitio; respuesta con consultas tipadas, citas que salen de ellas (con su marca `[n]` en el texto y su ficha corta), cifras con su consulta y respuestas fijas | [0021](../decisiones/0021-copiloto-preguntale-a-obsex.md) | backend-ia y frontend-campo (H31) |
+| [alerta_patron.schema.json](alerta_patron.schema.json) | Alerta de patrón con ejes en lista cerrada (sin personas), n, ventana y umbral de ejemplo; miembros con ficha corta; útil, no útil o descartada | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H30) |
+| [sugerencia_capa.schema.json](sugerencia_capa.schema.json) | Sugerencia de CAPA: casos verificados con su ficha corta, contención y causa raíz separadas, cada ítem citado; sin nivel ni plazo; sin IA externa, solo la lista de casos | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H29) |
 | `seguridad/` | Auditoría, sesiones y claves | — | **Es de seguridad-datos.** Este README no la describe |
 
+La **ficha corta** (id, sitio, equipo, lugar, fecha, resumen de hasta 120 caracteres, tipo, prioridad, si está revisada y si es
+simulada) es la misma en grupo, copiloto, alerta y sugerencia (ADR 0020, sección 8). No tiene dónde poner nombres de personas:
+`additionalProperties: false` rechaza un `reportante` o un `revisor`, y cada uno de esos contratos tiene un ejemplo inválido que lo
+prueba.
+
 Los ejemplos están en `ejemplos/<nombre>/`: `valido_*.json` (al menos dos por contrato; para la máquina de la cola, el archivo
-real), `invalido_1.json` (falla el esquema) e `invalido_coherencia*.json` (pasan el esquema y los frena el chequeo de coherencia,
+real), `invalido_N.json` (fallan el esquema) e `invalido_coherencia*.json` (pasan el esquema y los frena el chequeo de coherencia,
 para mostrar qué reglas no puede decir un esquema; por ejemplo, una respuesta del copiloto con una cita que no salió de ninguna
 consulta). Personas, equipos y relatos son ficticios (regla 7); los ejemplos de equipos
 son los de `app/bd/equipos.py` (`EQUIPOS_DEMO`).
@@ -41,8 +46,10 @@ Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la bibliote
    `INSERT OR REPLACE` en `auditoria`, y un evento fuera de cadena), que la cadena de ejemplo de `seguridad/ejemplos/` entre
    entera, y que al bajarlas el esquema quede igual;
 5. que las migraciones 0015 a 0019 de la IA proactiva (ADR 0020 a 0022) suban después de las del ADR 0013 y bajen: que FTS5
-   encuentre sin tildes, que no se pueda vincular sin una persona ni a dos grupos, que no se pueda desvincular sin motivo, que
-   una alerta bajo el umbral o repetida se rechace y que una sugerencia "sin antecedentes" no traiga ítems.
+   encuentre sin tildes, que no se pueda vincular sin una persona, ni a dos grupos, ni entre sitios (al insertar y al vincular),
+   que una sugerencia de la IA sin razones y desvincular sin motivo se rechacen, que una alerta bajo el umbral o repetida se
+   rechace, que marcarla útil o no útil pida quién y cuándo, y que una sugerencia "sin antecedentes" no traiga ítems; y que la
+   recurrencia (migración 0012) quede por serie, con el umbral y sin duplicados.
 
 ## Límites del validador (anotados)
 
@@ -57,6 +64,10 @@ esas palabras queda en la descripción del campo y, cuando importa, en una funci
 | `faltantes` e `inferido` del contrato v1 coinciden con la ficha; `id` = `{registro_id}:{idx}` | `coherencia_observacion_v1` |
 | Cierre con evidencia "después"; quien cierra no verifica; rechazo o anulación con motivo | `coherencia_capa` (y en la base: `CHECK` y trigger del ADR 0013) |
 | Traspaso confirmado con quién y cuándo; el borrador solo cita ids de la lista | `coherencia_traspaso` |
+| Grupo: urgencia = máxima de los miembros; vincular con persona; puntaje = suma de las razones; razones contra otro miembro; ficha del mismo sitio | `coherencia_grupo` (y en la base: `CHECK` y triggers de la migración 0016) |
+| Copiloto: cada cita sale de una consulta de esta pregunta; cada `[n]` está donde dice su cita y no hay `[n]` sin cita; cifras = consultas; respuestas fijas sin citas | `coherencia_copiloto` |
+| Alerta: n = miembros; miembros del sitio, revisados, reales, en la ventana y del eje; útil, no útil o descartada con quién y cuándo | `coherencia_alerta` |
+| Sugerencia: cada ítem cita un caso de la lista; "sin antecedentes" vacía; sin IA externa, casos sin ítems y con su rótulo | `coherencia_sugerencia` |
 | Rangos (`confianza.valor` entre 0 y 1), formatos de fecha y de UUID, `minItems` | **no se verifican todavía**: H10 suma `minimum`, `maximum`, `pattern`, `minItems` y `const` a `app/validar.py` |
 
 Cuando H10 extienda el validador, estos esquemas pueden sumar esas palabras; hasta entonces, sumarlas haría creer que se
