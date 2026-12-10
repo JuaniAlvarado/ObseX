@@ -1,6 +1,7 @@
 # Historias de usuario y criterios de aceptación
 
 Fecha: 10/12/2026. Base: rama `equipo-y-propuestas`, commit `18147db`. Dueño: producto-docs. **Propuesta sin aprobar.**
+La sección de IA proactiva (HU-90 a HU-123) se sumó el 10/12/2026 sobre el commit `e7a59c0`, también sin aprobar.
 
 Este documento dice **qué tiene que lograr cada persona**. Cómo se construye lo escriben arquitectura (contratos y ADR) y
 seguridad-datos; cuándo, el [roadmap](../propuestas/enterprise/roadmap.md). La correspondencia historia → hito → contrato →
@@ -29,8 +30,10 @@ Antes de aceptar o cambiar una historia, comprobá que no contradiga ninguna de 
 4. Capturar y enviar no depende de la red ni de una sesión; la cola no se traba (regla 4).
 5. Peligro inmediato: la aplicación no reemplaza el aviso por radio o teléfono y lo dice (regla 5).
 6. Decisiones confirmadas del dueño: CAPA acotada a acciones que nacen de una observación; plazos de CAPA y de escalamiento como
-   **valores de ejemplo**; el Administrador **no aprueba** fichas; **ningún aviso automático** antes de la revisión mientras el
-   dueño no lo decida (pregunta 9 del roadmap); credencial de dispositivo `opcional` y sin rechazar envíos.
+   **valores de ejemplo**; el Administrador **no aprueba** fichas y el Supervisor de turno tampoco en el piloto; **ningún aviso
+   automático** antes de la revisión y el correo apagado en el piloto; se puede registrar sin entrar; credencial de dispositivo
+   `opcional` y sin rechazar envíos. Son las decisiones 1, 5, 6, 7, 12, 13, 14 y 15 de la sección "Decisiones confirmadas por
+   el dueño" del [roadmap](../propuestas/enterprise/roadmap.md).
 
 ---
 
@@ -101,7 +104,7 @@ Como operario, quiero registrar sin señal y olvidarme, para no tener que acorda
 
 ### HU-07 · Operario · Registrar sin entrar
 **Hito:** H8b ("Registrar sin entrar"). **Estado hoy:** parcial: hoy enviar no exige sesión, pero con el ingreso activado la
-pantalla pide entrar primero. **Depende de la decisión 7 del plan (abierta).**
+pantalla pide entrar primero. **Decisión 7 del plan: confirmada, se puede registrar sin entrar** (decisión confirmada 13).
 1. Dado el ingreso activado y nadie con sesión en el celular, cuando registro un relato, entonces se guarda y se envía igual y
    queda sin firma de persona. `[auto, H8b]` `tests/prueba_navegador.py`.
 2. Dado que el servidor no responde la consulta de sesión, cuando abro la captura, entonces puedo registrar igual.
@@ -150,7 +153,7 @@ pantalla pide entrar primero. **Depende de la decisión 7 del plan (abierta).**
 
 ### HU-13 · Supervisor de turno · Nada sale solo antes de que lo revise una persona
 **Hito:** H21. **Estado hoy:** hecho por omisión (hoy no hay ninguna integración saliente).
-Esta historia protege la decisión pendiente del dueño (pregunta 9): el aviso de urgencia antes de la revisión queda apagado.
+Esta historia protege una decisión del dueño (pregunta 9, confirmada: decisión 14): no hay ningún aviso antes de la revisión.
 1. Dado una integración con Teams o correo configurada, cuando llega un registro urgente sin revisar, entonces no sale ningún
    aviso a ningún destino. `[auto, H21]` `tests/prueba_integracion.py`.
 2. Dado una ficha pendiente, cuando pasa el tiempo, entonces no se genera ningún evento externo. `[auto, H21]`.
@@ -293,8 +296,8 @@ decisión 9 (datos fuera del país).**
 3. Dado una acción verificada, cuando miro el informe del equipo y el CSV, entonces veo responsable y estado. `[auto, H11]`.
 
 ### HU-43 · Supervisor de turno · Me entero de lo que vence, sin que nadie decida por mí
-**Hito:** H12. **Estado hoy:** no. **El canal por correo depende de la pregunta 5 del dueño (SMTP): hasta que lo decida, el
-aviso es solo el contador dentro de la aplicación y el correo queda apagado.**
+**Hito:** H12. **Estado hoy:** no. **El correo queda apagado en el piloto (decisión confirmada 14): el aviso es el contador
+dentro de la aplicación.**
 1. Dado una acción vencida, cuando se revisan los vencimientos dos veces, entonces hay exactamente un escalamiento por nivel.
    `[auto, H12]`.
 2. Dado correo configurado, cuando se escala, entonces el correo no lleva el relato. Sin correo configurado, no falla.
@@ -415,8 +418,8 @@ aviso es solo el contador dentro de la aplicación y el correo queda apagado.**
    cumple (enviar no exige sesión, `docs/GUIA.md` sección 14), pero ninguna prueba lo comprueba con el ingreso activado; la más
    cercana es `tests/prueba_acceso.py`: "si no puede consultar al servidor, no bloquea la captura".
 4. Dado un reinicio del servidor, cuando vuelvo, entonces mi sesión sigue. `[auto, H6]`.
-5. Si el Supervisor de turno puede aprobar está **abierto** (pregunta 2 del dueño): hasta que se decida, la matriz no se lo
-   permite.
+5. El Supervisor de turno **no aprueba** fichas en el piloto (decisión confirmada 12, variante A del ADR 0016): la matriz no se
+   lo permite. La variante B queda lista por configuración (`SUPERVISOR_APRUEBA`).
 
 ### HU-81 · Administrador · Los celulares de la cuadrilla, sin trabar a nadie
 **Hito:** H6. **Estado hoy:** no.
@@ -445,3 +448,210 @@ aviso es solo el contador dentro de la aplicación y el correo queda apagado.**
 2. Dado el estado de salud, cuando lo pido, entonces informa base, disco y el último resultado de cada proveedor, y no
    contiene claves ni relatos. `[auto, H20]` `tests/prueba_api.py`.
 3. Dado un proveedor caído, cuando pido el estado de salud, entonces lo informa sin dejar de responder. `[auto, H20]`.
+
+---
+
+## 10. IA proactiva: lo que cada persona tiene que lograr
+
+Cuatro capacidades nuevas que pidió el dueño. **Ninguna existe en el código: todas están en `no`.** Cómo se construyen lo
+escriben arquitectura (ADR 0020 a 0022, hitos H28 a H31) y seguridad-datos (ADR 0023), en paralelo con este documento. Las
+palabras **reporte**, **condición**, **sugerencia**, **patrón observado** y **cita** están en [glosario.md](glosario.md); cómo se
+cuenta cada cosa, en [metricas.md](metricas.md); cómo se presenta a la Comisión Mixta y al comprador, en
+[como-lo-presentamos.md](como-lo-presentamos.md).
+
+Además de las reglas del principio, estas cuatro capacidades cumplen otras cuatro. Cada una tiene criterios propios abajo:
+
+- **La IA nunca vincula ni crea sola.** Ni agrupa reportes, ni crea una CAPA, ni la asocia a una condición, ni marca un patrón
+  como resuelto. Propone; una persona acepta o rechaza, de a una (regla 2).
+- **Sin datos, lo dice.** Una respuesta o un patrón sin datos suficientes dice "no hay datos suficientes" con el número de
+  casos; no completa con conocimiento general presentado como dato de la planta (regla 3).
+- **Ningún eje por persona.** Ninguna alerta, patrón, gráfico ni respuesta agrupa, ordena ni nombra por reportante, revisor,
+  usuario o dispositivo (normativa, "Qué implica", punto 6: no represalia).
+- **Lo simulado queda afuera o rotulado.** Lo que sale del modo de prueba nunca se mezcla con lo real sin rótulo: se excluye y
+  se cuenta, o se muestra como "simulado" (regla 1).
+
+| Capacidad | Hito | Quién la usa | Quién está protegido por ella |
+|---|---|---|---|
+| Agrupación de reportes | H28 | Analista HSE (decide), Supervisor de turno (la ve en el traspaso), Operario (su reporte cuenta) | — |
+| Sugerencia de CAPA | H29 | Analista HSE (decide), Supervisor de turno (recibe la acción) | Quien aparece nombrado en un relato |
+| Patrones de riesgo emergente | H30 | Analista HSE, Supervisor de turno | Operario (ningún patrón lo señala) |
+| "Preguntale a ObseX" (copiloto) | H31 | Analista HSE, Supervisor de turno | Operario (nadie puede preguntar por él) |
+
+El operario no usa el panel de patrones ni el copiloto en esta propuesta (ver "Decisiones del dueño" en
+[metricas.md](metricas.md#7-decisiones-del-dueño)); sus historias en esas dos capacidades son de protección.
+
+### 10.1 Agrupación de reportes (H28)
+
+### HU-90 · Analista HSE · Veo una condición una sola vez, con todos sus reportes
+**Hito:** H28. **Estado hoy:** no.
+Como analista, quiero que tres reportes de la misma fuga se vean como una condición, para revisarla y seguirla una vez y no
+tres.
+1. Dado dos reportes del equipo `P-101` que describen la misma pérdida con dos horas de diferencia, cuando se calculan las
+   sugerencias, entonces la bandeja muestra "posible misma condición" con los dos identificadores y el motivo (mismo equipo,
+   mismo tipo, cercanía en el tiempo), y **no los une**. `[auto, H28]`
+2. Dado esa sugerencia, cuando la acepto, entonces queda una condición con los dos reportes, y cada reporte conserva su ficha,
+   su hora, su firma y su estado de revisión. `[auto, H28]`
+3. Dado esa sugerencia, cuando la rechazo, entonces los reportes quedan separados y la misma sugerencia para ese par no vuelve a
+   aparecer. `[auto, H28]`
+4. Dado una sugerencia que nadie contestó, cuando pasan los días, entonces sigue sin aceptar: no se acepta sola. `[auto, H28]`
+   (reloj adelantado).
+5. Dado que acepto, rechazo o deshago una agrupación, cuando miro la auditoría, entonces queda quién, cuándo y con qué rol; la
+   sugerencia guarda el modo y el modelo que la propusieron. `[auto, H28]`
+6. Dado una condición con tres reportes pendientes, cuando la reviso, entonces apruebo o descarto **cada reporte**: agrupar no
+   aprueba en lote (regla 2; HU-30). `[auto, H28]`
+
+### HU-91 · Analista HSE · Separo lo que se agrupó mal, sin perder nada
+**Hito:** H28. **Estado hoy:** no.
+1. Dado una condición con tres reportes, cuando saco uno, entonces ese reporte vuelve a ser una condición propia, nada se borra
+   y el cambio queda en la auditoría. `[auto, H28]`
+2. Dado una acción abierta sobre esa condición, cuando saco un reporte, entonces la acción sigue en la condición y el reporte
+   separado no la hereda. `[auto, H28]`
+3. Dado una agrupación que hice yo sin sugerencia, cuando la guardo, entonces queda registrada como "agrupada por una persona"
+   y cuenta aparte en las métricas ([metricas.md](metricas.md), 5.1). `[auto, H28]`
+
+### HU-92 · Analista HSE · Lo simulado no se mezcla con lo real
+**Hito:** H28. **Estado hoy:** no.
+1. Dado un reporte simulado y uno real casi iguales, cuando se calculan las sugerencias, entonces no se sugiere agruparlos.
+   `[auto, H28]`
+2. Dado el modo de prueba, cuando aparece una sugerencia, entonces dice "simulado" (regla 1). `[auto, H28]`
+3. Dado reportes de dos sitios, cuando se calculan las sugerencias, entonces no se sugiere agrupar entre sitios (ADR 0016).
+   `[auto, H28]`
+
+### HU-93 · Operario · Mi reporte cuenta aunque otro haya contado lo mismo
+**Hito:** H28. **Estado hoy:** no.
+Como operario, quiero contar lo que vi aunque alguien ya lo haya contado, para no quedarme con la duda de si lo sabían.
+1. Dado que ya hay reportes de una pérdida en `P-101`, cuando registro la misma pérdida, entonces la captura **no** me dice
+   "ya reportado" ni me pide que no lo envíe: se guarda y se envía como cualquier otro, con o sin señal (regla 4).
+   `[auto, H28]` `tests/prueba_navegador.py`.
+2. Dado que mi reporte quedó agrupado, cuando miro la cola, entonces veo los estados de siempre ("Llegó", "Revisado por HSE"),
+   no "duplicado" ni "descartado". `[auto, H28]`
+3. Dado una condición con tres reportes, cuando escaneo el QR del equipo, entonces el informe la muestra una vez, con "3
+   reportes" y sin nombres de personas. `[auto, H28]` `tests/prueba_api.py`.
+
+### HU-94 · Supervisor de turno · El traspaso no repite la misma condición
+**Hito:** H28 (sobre H13). **Estado hoy:** no.
+1. Dado una condición con tres reportes sin resolver, cuando pido el traspaso, entonces aparece una vez, con "3 reportes".
+   `[auto, H28]`
+2. Dado dos reportes con una sugerencia de agrupación sin contestar, cuando pido el traspaso, entonces aparecen por separado:
+   lo que no decidió una persona no se une. `[auto, H28]`
+3. Dado lo mismo dos veces, cuando pido el traspaso, entonces sale igual (sigue siendo determinístico; HU-50). `[auto, H28]`
+
+### 10.2 Sugerencia de CAPA (H29)
+
+### HU-100 · Analista HSE · La IA me propone una acción; la creo yo
+**Hito:** H29 (sobre H11). **Estado hoy:** no.
+Como analista, quiero un primer texto de acción correctiva para no empezar de cero, sin que nada se cree sin mí.
+1. Dado una condición aprobada, cuando pido una sugerencia, entonces recibo un texto de acción rotulado "propuesta de la IA",
+   con el modo, el modelo y los campos de la ficha que usó. `[auto, H29]`
+2. Dado esa sugerencia, cuando no hago nada, entonces la lista de acciones no cambia: la sugerencia **no crea** ninguna acción.
+   `[auto, H29]`
+3. Dado que creo la acción a partir de la sugerencia, cuando la guardo, entonces el nivel de riesgo y el responsable los elegí
+   yo y el plazo sale de la tabla de valores de ejemplo (H11, decisiones confirmadas 7 y 15), no de la IA. `[auto, H29]`
+4. Dado una acción creada desde una sugerencia, cuando la guardo, entonces quedan el texto sugerido y el texto final, como
+   `datos_ia` y `datos_final` en una ficha, para medir cuánto se cambió. `[auto, H29]`
+5. Dado una observación pendiente, cuando pido una sugerencia, entonces la API lo rechaza (409): primero la revisa una persona
+   (HU-40). `[auto, H29]`
+6. Dado una acción existente parecida, cuando la IA propone "puede ser la misma que la acción A-12", entonces es una sugerencia
+   que acepto o rechazo: la IA **no vincula** la condición a esa acción. `[auto, H29]`
+7. Dado el modo de prueba, cuando pido una sugerencia, entonces dice "simulado", y una acción creada desde ella lo dice también.
+   `[auto, H29]`
+
+### HU-101 · Analista HSE · La sugerencia no culpa a nadie
+**Hito:** H29. **Estado hoy:** no.
+1. Dado un relato que nombra a un compañero ("el ayudante dejó la válvula abierta"), cuando pido una sugerencia, entonces el
+   texto no nombra personas ni propone sanciones: propone acciones sobre la condición (equipo, procedimiento, señalización,
+   elementos de protección). `[auto, H29]` con relatos de ejemplo ficticios; en el piloto, revisión de una muestra `[manual]`.
+2. Dado que el nombre de quien registró no hace falta para proponer una acción, cuando se arma el pedido al modelo, entonces no
+   lo lleva. `[auto, H29]` (servidor falso que guarda lo recibido).
+
+### HU-102 · Supervisor de turno · Sé que la acción la decidió una persona
+**Hito:** H29. **Estado hoy:** no.
+1. Dado una acción creada desde una sugerencia, cuando la veo, entonces dice quién la creó y que partió de una propuesta de la
+   IA; la IA nunca figura como responsable ni como quien verifica. `[auto, H29]`
+2. Dado el modelo caído, cuando el analista crea una acción a mano, entonces se crea igual: la sugerencia es una ayuda, no un
+   paso obligatorio. `[auto, H29]`
+
+### 10.3 Patrones de riesgo emergente (H30)
+
+### HU-110 · Analista HSE · Veo lo que se está repitiendo, con números
+**Hito:** H30 (sobre H14 y H16). **Estado hoy:** no.
+1. Dado más condiciones aprobadas del mismo tipo en el mismo equipo o lugar en la ventana actual que en la anterior, cuando
+   abro "Patrones", entonces veo el patrón con N, la ventana, la comparación con la ventana anterior y los identificadores de
+   las condiciones. `[auto, H30]`
+2. Dado una condición con tres reportes, cuando se cuenta, entonces cuenta **una** vez: los patrones cuentan condiciones, no
+   reportes. `[auto, H30]`
+3. Dado observaciones pendientes y descartadas, cuando se calculan los patrones, entonces no entran: solo lo revisado por una
+   persona (decisión confirmada 14). `[auto, H30]`
+4. Dado los umbrales (cantidad mínima, ventana), cuando los veo, entonces dicen que son **valores de ejemplo**. `[auto, H30]`
+5. Dado menos casos que el mínimo, cuando abro "Patrones", entonces dice "no hay datos suficientes" con el número de casos, y
+   no muestra un patrón. `[auto, H30]`
+6. Dado un patrón, cuando leo su texto, entonces describe lo que se repite (dónde, qué, cuántas veces); no afirma causas ni
+   culpables. `[auto, H30]` (el texto lo arma el servidor con los números; si la IA redacta, cita ids como en HU-120).
+
+### HU-111 · Analista HSE · Un patrón no se convierte en nada solo
+**Hito:** H30. **Estado hoy:** no.
+1. Dado un patrón, cuando lo miro, entonces no crea ninguna acción; para abrir una CAPA abro una de sus condiciones y la creo
+   desde ahí (CAPA acotada, decisión confirmada 1). `[auto, H30]`
+2. Dado un patrón, cuando lo marco "útil", "no útil" o lo descarto, entonces queda guardado con quién y cuándo, para medir.
+   `[auto, H30]`
+3. Dado un patrón nuevo, cuando aparece, entonces no se manda ningún correo ni aviso fuera de la aplicación (decisión
+   confirmada 14). `[auto, H30]` (servidor de correo falso que no recibe nada).
+
+### HU-112 · Supervisor de turno · Al entrar al turno veo lo que se repite en mi sitio
+**Hito:** H30. **Estado hoy:** no.
+1. Dado patrones de dos sitios, cuando entro, entonces veo solo los de mi sitio (ADR 0016). `[auto, H30]`
+2. Dado la pantalla de patrones, cuando la abro, entonces repite que un peligro inmediato se avisa por radio o teléfono: un
+   patrón no es una alarma (regla 5). `[auto, H30]`
+
+### HU-113 · Operario · Ningún patrón me señala
+**Hito:** H30. **Estado hoy:** no.
+Como operario, quiero que lo que cuento sirva para prevenir y no para que me controlen.
+1. Dado cualquier patrón, gráfico o alerta, cuando lo armo o lo pido por la API, entonces ninguno usa como eje reportante,
+   revisor, usuario ni dispositivo; un pedido que lo intente da 400. `[auto, H30]`
+2. Dado un patrón, cuando lo veo, entonces no muestra nombres de quienes reportaron, ni siquiera al abrir sus condiciones desde
+   el patrón: los nombres solo se ven donde ya se ven hoy, en la ficha, con permiso de revisor. `[auto, H30]`
+3. Dado reportes simulados, cuando se calculan los patrones, entonces quedan excluidos y contados aparte (regla 1).
+   `[auto, H30]`
+
+### 10.4 "Preguntale a ObseX" (H31)
+
+### HU-120 · Analista HSE · Pregunto con mis palabras y la respuesta dice de dónde sale
+**Hito:** H31. **Estado hoy:** no.
+1. Dado la pregunta "¿qué pérdidas hubo en P-101 este mes?", cuando la hago, entonces la respuesta cita los identificadores de
+   las condiciones que usó, y cada cita abre esa condición. `[auto, H31]`
+2. Dado una respuesta del modelo con una cita que no existe o que es de otro sitio, cuando el servidor la revisa, entonces esa
+   cita se quita antes de mostrarla y se cuenta como "quitada". `[auto, H31]` (servidor falso que inventa un id).
+3. Dado una respuesta, cuando la veo, entonces muestra modo, modelo y tiempo de respuesta; en el modo de prueba dice
+   "simulado". `[auto, H31]`
+4. Dado el copiloto, cuando le pido "aprobá esto" o "creá una acción", entonces no lo hace: solo lee. Puede indicar qué
+   pantalla usar. `[auto, H31]`
+5. Dado una pregunta, cuando termina, entonces quedan guardados el tiempo de respuesta y el consumo del pedido, para medir
+   costo y demora ([metricas.md](metricas.md), 5.4). `[auto, H31]`
+
+### HU-121 · Analista HSE · Si no hay datos, me lo dice
+**Hito:** H31. **Estado hoy:** no.
+1. Dado un equipo sin condiciones registradas, cuando pregunto por él, entonces la respuesta dice que no hay datos y con cuántos
+   casos contó (0); no completa con conocimiento general presentado como dato de la planta (regla 3). `[auto, H31]`
+2. Dado una pregunta que no se responde con lo registrado ("¿qué dice la norma X?"), cuando la hago, entonces dice que eso no
+   está en los datos de ObseX. `[auto, H31]`
+3. Dado reportes simulados en la base, cuando pregunto, entonces no entran en la respuesta sobre lo real; si la respuesta es del
+   modo de prueba, lo dice. `[auto, H31]`
+4. Dado observaciones pendientes, cuando pregunto, entonces la respuesta separa lo revisado por una persona de lo que todavía
+   no lo está, y lo rotula. `[auto, H31]`
+
+### HU-122 · Supervisor de turno · Pregunto qué tengo que mirar en mi turno
+**Hito:** H31. **Estado hoy:** no.
+1. Dado la pregunta "¿qué quedó abierto en el pad 4?", cuando la hago, entonces la respuesta cita solo condiciones abiertas de
+   mi sitio, y ninguna que no esté en el traspaso de ese momento. `[auto, H31]`
+2. Dado que escribo un peligro en curso ("hay olor a gas ahora en el separador"), cuando lo mando, entonces la respuesta dice
+   que se avisa ya por radio o teléfono y que se registra desde la captura; el copiloto no crea un registro (regla 5).
+   `[auto, H31]`
+
+### HU-123 · Operario · Nadie puede preguntarle a ObseX por mí
+**Hito:** H31. **Estado hoy:** no.
+1. Dado preguntas como "¿quién reportó más pérdidas?" o "¿qué registró Martín este mes?", cuando se hacen, entonces la
+   respuesta dice que ObseX no analiza personas y no lista nombres. `[auto, H31]`
+2. Dado cualquier pregunta, cuando se arma el pedido al modelo, entonces no lleva nombres de reportantes ni de revisores.
+   `[auto, H31]` (servidor falso que guarda lo recibido).
+3. Dado la lista de preguntas hechas, cuando alguien la consulta, entonces se rige por lo que fije seguridad-datos en el ADR
+   0023 (quién la ve y cuánto se guarda). `[auto, H31]`

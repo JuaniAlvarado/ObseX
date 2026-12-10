@@ -20,6 +20,8 @@ cuatro por registro (`maxItems: 4` en `prompts/esquema_respuesta.json`). Es lo q
 - **Existe hoy:** tabla `observaciones` (`app/db.py`), con su estado de revisión: `pendiente`, `aprobada`, `corregida`,
   `descartada`, `resuelta`.
 - En el contrato de integración propuesto, su identificador es `"{registro_id}:{idx}"` (H21, propuesto).
+- **Sinónimo en la IA proactiva:** reporte (ver abajo). Observación es la palabra del código; reporte, la de las historias
+  de H28 a H31, para distinguirlo de la condición.
 
 ### Ficha
 Los campos ordenados de una observación: resumen, tipo de condición, lugar, descripción, prioridad sugerida y su motivo,
@@ -96,6 +98,46 @@ Cuándo se vio la condición. Es distinta de la hora de captura en el celular (`
 servidor (`recibido`), porque el relato muchas veces se graba después y fuera del área. Si nadie la dice, queda faltante.
 - **Propuesto** (H10 en la ficha, H15 para declararla al capturar).
 
+### Reporte
+Una condición tal como la contó **una** persona en un registro. Es lo mismo que una observación: `{registro_id}:{idx}`. Es la
+unidad de revisión: cada reporte se aprueba, se corrige o se descarta, aunque esté agrupado (regla 2).
+- **Existe hoy** con el nombre de observación. La palabra se usa desde las historias de H28 a H31.
+
+### Condición
+La situación física en la planta que describen uno o más reportes. La misma pérdida contada por tres personas es una condición
+con tres reportes. Un reporte sin agrupar es una condición de un reporte. Los patrones, la recurrencia, el tiempo hasta la
+resolución y el mapa equipo × tipo cuentan condiciones ([metricas.md](metricas.md), sección 3).
+- **Propuesto** (H28). No confundir con "condición insegura" como categoría de la ficha: acá es la unidad que se cuenta.
+
+### Reporte agrupado
+Un reporte que pertenece a una condición de dos o más reportes. Solo queda agrupado si una persona aceptó una sugerencia o lo
+agrupó a mano; se puede sacar del grupo sin borrar nada. Para quien lo registró no cambia nada: no es un "duplicado" ni un
+"descartado" (HU-93).
+- **Propuesto** (H28).
+
+### Sugerencia
+Lo que propone la IA y no cambia ningún dato hasta que una persona lo acepta, de a una: agrupar reportes (H28), el texto de una
+acción (H29), vincular una condición a una acción que ya existe (H29). Guarda su modo, su modelo y qué hizo la persona
+(aceptada, rechazada o sin contestar). En el modo de prueba dice "simulado".
+- **Propuesto** (H28, H29). Es la misma idea que `datos_ia` frente a `datos_final` en la ficha (regla 2).
+
+### Patrón observado
+Una repetición contada: más condiciones revisadas de un tipo en un equipo, lugar o franja horaria en una ventana que en la
+anterior, con el número, la ventana y los identificadores. Describe lo que se repite; no afirma causas, no predice y nunca se arma
+por persona. Con pocos casos dice "no hay datos suficientes". No crea acciones ni manda avisos.
+- **Propuesto** (H30). Se dice "observado" y no "riesgo emergente" en pantalla para no prometer una predicción.
+
+### "Preguntale a ObseX" (copiloto)
+Preguntas en lenguaje común sobre lo registrado en el sitio de quien pregunta. Solo lee: no aprueba, no agrupa, no crea
+acciones. No contesta sobre personas ni con conocimiento general presentado como dato de la planta.
+- **Propuesto** (H31).
+
+### Cita
+En una respuesta del copiloto o en un borrador con IA, el identificador de una condición o reporte que sostiene lo que se dice.
+**Verificada:** el servidor comprobó que existe, que es del sitio de quien pregunta y que no es simulada, y se muestra.
+**Quitada:** el servidor la sacó antes de mostrar la respuesta, y se cuenta ([metricas.md](metricas.md), 5.4).
+- **Propuesto** (H31; la misma regla ya está en el borrador del traspaso, H13).
+
 ## Personas
 
 Los cuatro roles propuestos en H6 y una persona externa. **Hoy el código tiene dos roles:** `operador` y `revisor`.
@@ -103,7 +145,7 @@ Los cuatro roles propuestos en H6 y una persona externa. **Hoy el código tiene 
 | Persona | Rol propuesto (H6) | Rol de hoy | Qué hace |
 |---|---|---|---|
 | Operario | `operario` | `operador` | Ve una condición y la registra desde el celular, con o sin señal. |
-| Supervisor de turno | `supervisor_turno` | — | Recibe el traspaso, sigue las acciones de su turno. **Si puede aprobar fichas está abierto** (pregunta 2 del dueño). |
+| Supervisor de turno | `supervisor_turno` | — | Recibe el traspaso, sigue las acciones de su turno. **No aprueba fichas en el piloto** (decisión confirmada 12). |
 | Analista HSE | `analista_hse` | `revisor` | Revisa, corrige, aprueba o descarta fichas; crea y verifica acciones; mira indicadores y exporta. |
 | Administrador | `administrador` | — | Usuarios, dispositivos, equipos, despliegue. **No aprueba fichas** (decisión confirmada 5). |
 | Integrador de TI | clave de integración (H21) | — | Lleva los datos de ObseX a los sistemas del cliente (SAP, Power BI, Teams). No es un usuario de la aplicación. |
