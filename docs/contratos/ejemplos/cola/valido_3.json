@@ -27,5 +27,7 @@
   "como": "qr",
   "items_declarados": null,
   "iniciada_cliente": null,
-  "cerrada_cliente": null
+  "cerrada_cliente": null,
+  "usuario_al_guardar": null,
+  "vista_servidor": null
 }

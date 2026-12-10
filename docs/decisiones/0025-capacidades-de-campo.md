@@ -19,6 +19,9 @@
   la vista pública del estado va sin id ni sitio y con `copia_en`; el texto, hasta 200 caracteres; la leyenda y el aviso sin
   estados son los del ADR 0026; `actor.tipo` en lugar de `actor.origen`; la cola trata el 405 como el 404, reconoce un portal
   de Wi-Fi y sabe qué hacer sin rutas de ronda; los ítems de ronda no se corrigen.
+- **Cola v2 (10/12/2026):** los ocho huecos que encontró frontend-campo (`docs/propuestas/frontend/campo-cola-v2.md`,
+  7.1) quedan decididos en la sección 5, de 5.1 a 5.8: base de respaldo, firma de cada captura, lo que dijo el servidor,
+  el id de la novedad, el servidor sin rutas de ronda, el sitio y la firma de la ronda, y la falla del lote entero.
 
 ## Contexto
 
@@ -288,7 +291,8 @@ celular no tiene huecos. `creado` se guarda como dato informativo y no ordena na
 
 **Sin sesión.** Las rutas de captura de la ronda aceptan pedidos sin sesión (regla 4). La ronda guarda `firma`: `sesion` si había
 sesión, `dispositivo` si vino con la credencial del dispositivo (ADR 0016) y, si no, `declarado`, que el parte muestra como
-"Declarado: sin sesión". El nombre de quien recorre es el que se escribió en el celular.
+"Declarado: sin sesión". El nombre de quien recorre es el que se escribió en el celular. La firma, la persona y el sitio los
+fija el primer pedido que llega de esa ronda y no cambian después (5.6 y 5.7).
 
 **No puede ser confidencial.** Si el celular manda una ronda, o un `con_novedad` de una ronda, marcada como confidencial, el
 servidor la acepta e ignora la marca (regla 4: la cola no se traba), y la firma queda la que corresponda. El parte
@@ -299,12 +303,12 @@ Una ronda dice quién pasó por dónde: esconder la identidad no tiene sentido.
 
 | Ruta | Qué lleva | Respuesta |
 |---|---|---|
-| `POST /api/v1/rondas/{ronda_id}/items` | un **lote** de hasta 50 ítems `sin_novedad` o `no_accesible`, en orden de `secuencia`, con los datos de la ronda (sitio, reportante, `version_app`) | 200 con `resultados: [{id, status, error}]`, uno por ítem: 201 nuevo, 200 ya estaba con la misma huella, 409 mismo id con otra huella o secuencia ocupada por otro id, 400 inválido. Al lote entero: 400 si el sobre está mal, 413 con más de 50. |
-| `PUT /api/v1/registros/{id}` (ADR 0012) | un `con_novedad`: el registro de siempre, con `ronda: {id, item_id, secuencia, como}` en los metadatos | la de ADR 0012 |
+| `POST /api/v1/rondas/{ronda_id}/items` | un **lote** de hasta 50 ítems `sin_novedad` o `no_accesible`, en orden de `secuencia`, con `reportante` y `version_app` (`ronda_lote.schema.json`; el sitio lo pone el servidor, 5.6) | 200 con `resultados: [{id, status, error}]`, uno por ítem: 201 nuevo, 200 ya estaba con la misma huella, 409 mismo id con otra huella o secuencia ocupada por otro id, 400 inválido. Al lote entero: 400 si el sobre está mal, 413 con más de 50, 409 `ronda_de_otra_persona` (5.7). Contrato: `ronda_lote_respuesta.schema.json`. |
+| `PUT /api/v1/registros/{id}` (ADR 0012) | un `con_novedad`: el registro de siempre, con `ronda: {id, secuencia, como}` en los metadatos; el ítem de ronda es el registro, con su mismo id (5.4) | la de ADR 0012 |
 | `PUT /api/v1/rondas/{ronda_id}` | el cierre: `iniciada_cliente`, `cerrada_cliente`, `items_declarados` y `huella` | 201 o 200; 409 con otra huella |
 
 El servidor crea la fila de `rondas` con lo primero que llegue de esa ronda (un lote, un registro o el cierre), en la misma
-transacción: el orden de llegada no importa. Cada ítem del lote se guarda en su propio `SAVEPOINT`, así uno inválido no tira a los
+transacción: el orden de llegada no importa, y ese primer pedido fija la firma y el sitio (5.6 y 5.7). Cada ítem del lote se guarda en su propio `SAVEPOINT`, así uno inválido no tira a los
 demás. **Un `sin_novedad` no lleva texto ni audio y se acepta así**; un `no_accesible` sin motivo da 400 para ese ítem.
 `POST /api/registros` sigue respondiendo 400 a un registro vacío: esa ruta es para relatos, y la cola v2 nunca le manda un ítem
 de ronda.
@@ -369,7 +373,8 @@ CREATE TABLE ronda_items (
   CHECK ((resultado = 'no_accesible') = (length(trim(coalesce(motivo, ''))) > 0)),
   CHECK ((resultado = 'con_novedad') = (registro_id IS NOT NULL)),
   CHECK ((visto_por IS NULL) = (visto_en IS NULL) AND (visto_por IS NULL) = (visto_rol IS NULL)),
-  CHECK (resultado <> 'con_novedad' OR visto_por IS NULL)
+  CHECK (resultado <> 'con_novedad' OR visto_por IS NULL),
+  CHECK (resultado <> 'con_novedad' OR id = registro_id)
 );
 ALTER TABLE registros ADD COLUMN ronda_id TEXT;
 CREATE TRIGGER ronda_items_mismo_sitio BEFORE INSERT ON ronda_items
@@ -389,10 +394,17 @@ CREATE TRIGGER ronda_items_sin_delete BEFORE DELETE ON ronda_items
 BEGIN
   SELECT RAISE(ABORT, 'un ítem de ronda no se borra');
 END;
+CREATE TRIGGER rondas_firma_fija BEFORE UPDATE ON rondas
+WHEN NEW.sitio IS NOT OLD.sitio OR NEW.reportante IS NOT OLD.reportante OR NEW.usuario_id IS NOT OLD.usuario_id
+  OR NEW.dispositivo_id IS NOT OLD.dispositivo_id OR NEW.firma IS NOT OLD.firma
+BEGIN
+  SELECT RAISE(ABORT, 'la firma, la persona y el sitio de la ronda los fija el primer pedido');
+END;
 ```
 
 ```sql
 -- bajar rondas
+DROP TRIGGER rondas_firma_fija;
 DROP TRIGGER ronda_items_sin_delete;
 DROP TRIGGER ronda_items_solo_visto;
 DROP TRIGGER ronda_items_mismo_sitio;
@@ -414,7 +426,8 @@ r.onupgradeneeded = (ev) => {
   if (ev.oldVersion < 2) {
     const cola = t.objectStore('cola');
     cola.createIndex('por_ronda', ['ronda_id', 'secuencia']);   // solo indexa los ítems que tienen los dos
-    db.createObjectStore('rondas', { keyPath: 'id' });           // {id, iniciada, cerrada, proxima_secuencia}
+    db.createObjectStore('rondas', { keyPath: 'id' });           // {id, iniciada, cerrada, proxima_secuencia,
+                                                                 //  reportante, usuario_al_guardar} (5.2)
     cola.openCursor().onsuccess = (e) => {                       // convierte cada ítem v1, dentro de la misma transacción
       const c = e.target.result;
       if (!c) return;
@@ -423,7 +436,7 @@ r.onupgradeneeded = (ev) => {
     };
   }
 };
-r.onblocked = () => avisar('Cerrá las otras pestañas de ObseX para terminar de actualizar.');
+r.onblocked = () => { usarRespaldo(); avisar('Cerrá las otras pestañas de ObseX para terminar de actualizar.'); };  // 5.1
 // y en la base ya abierta: db.onversionchange = () => { db.close(); avisarRecarga(); };
 ```
 
@@ -444,7 +457,9 @@ Reglas de la subida:
 | `estado: 'error'` | `requiere_atencion`, con el mismo `ultimo_error` (nunca se borra) |
 | `audio` y `foto` (Blob) | un adjunto cada uno: `{tipo, mime: blob.type, bytes: blob.size, sha256: null, recibidos: 0, completo, datos: blob}` |
 | `reenviado: true` | `reenvios_404: 1` |
-| `server`, `duracion`, `sinFirma` | se descartan: `server` se vuelve a pedir con `GET`, `duracion` no la usa el servidor y la firma la decide el servidor |
+| `server` | `vista_servidor`, recortada a lo que muestra la tarjeta, con `consultado_en: null` (5.3) |
+| `sinFirma` | se descarta: `usuario_al_guardar: null` en todos los ítems, porque v1 no guardaba de quién era la sesión (5.2) |
+| `duracion` | se descarta: el servidor no la usa |
 | — | `huella: null`, `chips: []`, `hora_declarada: null`, `version_app: 'v1-migrado'`, `intentos` igual, `proximo_intento: null`, `ultimo_status: null`, y los campos de ronda en `null` |
 
   H5 ya pide la prueba: "una base v1 con `pendiente`, `enviando` y `error` abre como v2 sin perder nada".
@@ -459,11 +474,12 @@ La coherencia la revisa `comprobar.py` (un ítem de ronda sin secuencia no vale)
    por el índice `por_ronda`, en orden de `secuencia`, en lotes de hasta 50.
 2. Cada ítem toma el resultado que le toca en `resultados`: 200 o 201 pasa a `entregado`; 400 o 409, a `requiere_atencion`, con
    el error en pantalla y sin borrar nada. Los demás ítems del lote siguen su camino: uno que falla no frena al resto.
-3. Si falla el lote entero (sin red, 5xx, tiempo agotado), cada ítem suma un intento y pasa a `esperando_reintento`, con la
-   espera de ADR 0012. La cola sigue con lo que no es de esa ronda (sin bloqueo de cabeza, ADR 0012).
+3. Si falla el lote entero, cada ítem sigue la tabla de 5.8. La cola sigue con lo que no es de esa ronda (sin bloqueo de
+   cabeza, ADR 0012).
 4. Los `con_novedad` van por el camino de un registro (metadatos y después adjuntos), en orden de `secuencia` dentro de su ronda.
-5. El `ronda_cierre` se manda después de intentar los ítems de su ronda en esa pasada, sin esperar a que lleguen todos: si falta
-   alguno, el parte lo muestra en `faltan` hasta que llegue.
+5. El `ronda_cierre` se manda cuando ya llegó algún ítem o novedad de su ronda, o cuando ninguno queda por salir (todos
+   entregados, en "Requiere atención" o quitados), sin esperar a que lleguen todos: si falta alguno, el parte lo muestra en
+   `faltan` hasta que llegue. Así el primer pedido de la ronda trae un equipo y de ahí sale el sitio (5.6).
 6. Lo que no es de una ronda se manda como hoy. El orden entre registros independientes no cambia ningún resultado; `creado`
    sigue siendo un dato informativo.
 
@@ -480,9 +496,116 @@ de la sección 4 aceptan el método que usa la cola, así que un 405 solo sale d
 | 404 o 405 a un `con_novedad` | es un registro: sale por la ruta vieja como cualquier otro, porque el relato no espera (reglas 4 y 5). El enlace con la ronda no viaja por esa ruta, y el parte muestra esa secuencia en `faltan`, a la vista | `enviando_metadatos → guardado` |
 | 2xx sin el JSON esperado (el `id` del ítem; en un lote, `resultados` con una entrada por ítem) | portal de Wi-Fi u otro intermediario: se trata como sin red, nunca como `entregado` | `enviando_metadatos → esperando_reintento` |
 
-La máquina no suma estados: un ítem de ronda pasa de `guardado` a `enviando_metadatos` mientras viaja el lote o el cierre, y
-de ahí a `entregado`, `requiere_atencion` o `esperando_reintento`; nunca a `subiendo_adjunto`. `comprobar.py` sigue revisando
-que cada estado tenga entrada y salida y que ninguno atrape.
+Un ítem de ronda pasa de `guardado` a `enviando_metadatos` mientras viaja el lote o el cierre, y de ahí a `entregado`,
+`requiere_atencion` o `esperando_reintento`; nunca a `subiendo_adjunto`. El único estado nuevo es `en_respaldo` (5.1).
+`comprobar.py` sigue revisando que cada estado tenga entrada y salida y que ninguno atrape.
+
+#### Lo que faltaba definir (10/12/2026)
+
+frontend-campo encontró ocho huecos al diseñar la cola v2 (`docs/propuestas/frontend/campo-cola-v2.md`, 7.1). Quedan
+decididos así; cada uno tiene su ejemplo en `docs/contratos/ejemplos/` y lo revisa `comprobar.py`.
+
+**5.1 Migración bloqueada: una base de respaldo (regla 4).** Con una pestaña vieja abierta, la subida a v2 queda bloqueada
+(`onblocked`) hasta que esa pestaña se cierra, y lo capturado mientras tanto quedaría solo en la memoria de la pestaña nueva: si
+se cierra antes que la vieja, se pierde. frontend-campo comprobó en Chromium que otra base sí abre. Decisión:
+
+- Una segunda base, `obsex-respaldo`, con la versión 1 fija: **no sube nunca**, así nunca se bloquea. Un solo almacén,
+  `pendientes` (`keyPath: 'uuid'`).
+- Mientras `obsex` no abre (bloqueada o con error), Guardar escribe el ítem en el respaldo, con la forma de `cola.schema.json` y
+  el estado `en_respaldo`, y recién entonces la pantalla dice "Guardado en el celular". Si tampoco abre el respaldo, la pantalla
+  lo dice y no descarta lo capturado (ADR 0012, sección 5).
+- Al respaldo van registros y aclaraciones, nunca ítems de ronda: el contador de la ronda (`proxima_secuencia`) vive en `obsex`,
+  y una secuencia inventada rompería el orden. La pantalla de la ronda dice que está en pausa hasta cerrar las otras pestañas;
+  una novedad que no puede esperar se cuenta con la captura de siempre, como registro suelto del mismo equipo.
+- Cuando `obsex` abre (y en cada arranque), cada ítem del respaldo pasa a `cola` en una transacción que primero lo busca por
+  `uuid`: si no está, lo agrega en `guardado`; si está, no lo toca (nunca pisa uno que ya avanzó). Terminada esa transacción, se
+  borra del respaldo. Si algo se corta en el medio, la vuelta siguiente repite el paso sin duplicar.
+- Lo del respaldo no se envía desde ahí: sale cuando pasa a la cola, así hay una sola cola y un solo ciclo de envío. Mientras
+  tanto la pantalla dice que se envía al terminar de actualizar y que hay que cerrar las otras pestañas (texto de
+  producto-docs); la pestaña vieja sigue enviando lo suyo. El puente de frontend-campo (obsex-v10, con `onversionchange`)
+  acorta estos bloqueos.
+- En `cola_transiciones.json`, `en_respaldo` es un estado: entra desde `inicio` y sale a `guardado` (abrió `obsex`) o a `fin`
+  (Quitar, con confirmación).
+- **Sin verificar:** Safari en iPhone. calidad-pruebas lo prueba a mano antes de darlo por bueno.
+
+**5.2 La firma de cada captura: `usuario_al_guardar`.** v1 guardaba `sinFirma` para no mandar la sesión con un relato hecho "sin
+entrar"; sin ese dato, el relato saldría con la sesión de quien entre después. Comparar el nombre escrito con el de la sesión
+falla con dos personas del mismo nombre. Decisión:
+
+- Cada ítem guarda `usuario_al_guardar`: quién tenía la sesión abierta cuando se tocó Guardar (el `id` del usuario que da
+  `GET /api/acceso/estado` desde H6; hasta H6, el correo que ya devuelve, en minúsculas), o `null` si se guardó sin entrar.
+- Al enviar, la cookie de sesión va **solo** si `usuario_al_guardar` no es nulo y es el usuario de la sesión de ese momento. Si
+  no, el pedido sale con `credentials: 'omit'` y el servidor lo firma `declarado`, con el nombre escrito. Nada sale firmado por
+  otra persona; lo peor que pasa es que algo hecho con sesión llegue como declarado, que dice menos y no algo falso (regla 3).
+- La credencial del dispositivo (H6) va siempre: identifica el celular, no a la persona. seguridad-datos la mantiene aparte de la
+  cookie de sesión, para que omitir una no omita la otra.
+- Con sesión, `reportante` es el nombre de la sesión: un ítem con `usuario_al_guardar` y sin nombre no vale.
+- Migración de v1: `usuario_al_guardar` queda en `null` en todos los ítems, porque v1 no guardaba de quién era la sesión. Lo que
+  quedó pendiente de v1 llega como declarado, con el nombre que tenía.
+- En la ronda, `usuario_al_guardar` y `reportante` se fijan al tocar "Empezar ronda" (almacén `rondas`) y se copian en cada ítem
+  y en el cierre: una ronda no mezcla firmas.
+
+**5.3 Lo que dijo el servidor: `vista_servidor` (reglas 1 y 5).** v1 guardaba en el ítem la última respuesta del servidor
+(`server`), y de ahí salían la prioridad, el rótulo "simulado" y el "Avisar ya". Si se descarta, después de actualizar y sin
+señal desaparece el aviso de lo ya enviado. Decisión:
+
+- El ítem guarda `vista_servidor`: la última respuesta de `GET` del registro, recortada a lo que muestra la tarjeta: `estado`,
+  `modo`, las observaciones con `urgente`, `motivo`, `prioridad`, `resumen`, `lugar` y `estado_revision`, las `preguntas`,
+  `puede_responder`, `respondido` y `consultado_en`. Sin la transcripción ni lo demás: el contrato no lo admite.
+- Va en el ítem de IndexedDB y no en `localStorage`: se guarda y se borra con el ítem, y la migración la copia en la misma
+  transacción (si la subida se aborta, no queda nada a medias).
+- Solo la reemplaza una respuesta más nueva del servidor. No la borran la falta de señal, una recarga, la migración ni un 404 al
+  consultar (v1 la ponía en `null` al reenviar). La tarjeta dice de cuándo es: "Según el servidor, a las {consultado_en}".
+- Migración de v1: `server` pasa a `vista_servidor`, recortada, con `consultado_en: null` ("antes de actualizar").
+- Solo un `registro` la lleva, y un urgente guarda su motivo, que es el texto del "Avisar ya".
+
+**5.4 La novedad de ronda no tiene un id aparte.** El `PUT` pedía `ronda.item_id` y la cola no tenía dónde guardarlo. Decisión:
+en un `con_novedad`, el ítem de ronda **es** el registro. Su `id` en `ronda_items` es el `uuid` del registro, y `registro_id`
+repite ese valor (un `CHECK` de 0017 lo exige). El `PUT /api/v1/registros/{id}` lleva `ronda: {id, secuencia, como}`, sin
+`item_id`, y la cola no suma campos. El parte lo muestra igual: en un `con_novedad`, `id` = `registro_id`.
+
+**5.5 Servidor sin rutas de ronda.** Queda como dice la tabla de códigos de arriba: 404 o 405 al lote o al cierre deja los ítems
+en `esperando_reintento`, con `proximo_intento` a una hora, sin sumar intentos y nunca por `POST /api/registros`. Además:
+
+- Desde H5, `PUT /api/v1/registros/{id}` acepta la clave `ronda` y, si el servidor todavía no tiene rondas, la ignora: la
+  novedad entra igual (reglas 4 y 5) y su secuencia aparece en `faltan` cuando la ronda llegue. Un servidor con H5 y sin H34 no
+  frena una novedad.
+- Un ítem de ronda o un cierre nunca va por la ruta vieja (`reenvios_404` queda en 0).
+- La combinación aparece solo si el servidor vuelve atrás: la aplicación la sirve el mismo servidor, así que un celular con la
+  pantalla de ronda la sacó de un servidor que tenía las rutas.
+
+**5.6 El sitio de la ronda lo pone el servidor.** El celular no sabe de qué sitio es un equipo (la lista pública no lo dice, ADR
+0026) y no tiene que decidirlo. Decisión:
+
+- El lote no lleva `sitio`: `ronda_lote.schema.json` no lo admite, y el servidor responde 400 al sobre.
+- El servidor lo fija con el primer pedido de la ronda, con la regla del ADR 0016 para los registros: el sitio del equipo del
+  primer ítem; si el equipo no está registrado, el del dispositivo; si no, el del usuario; si no, `sin_sitio`. Cada ítem toma el
+  sitio de su ronda; un ítem de un equipo de otro sitio se acepta igual (regla 4).
+- Para que el primer pedido traiga un equipo, el cierre espera a que llegue algún ítem o novedad (regla 5 del envío). Una ronda
+  sin ítems toma el sitio del dispositivo, del usuario o `sin_sitio`.
+
+**5.7 La firma de la ronda la fija el primer pedido.** El pedido que crea la fila de `rondas` (lote, novedad o cierre) fija
+`firma`, `usuario_id`, `dispositivo_id`, `reportante` y `sitio`, y el trigger `rondas_firma_fija` impide cambiarlos después: la
+firma nunca sube (un pedido posterior con sesión no vuelve `sesion` una ronda `declarado`) ni baja.
+
+- Un pedido posterior sin sesión se acepta: el `id` de la ronda es un `uuid` que solo conoce ese celular.
+- Un pedido posterior con la sesión de **otra** persona, o con otra credencial de dispositivo, responde 409
+  `ronda_de_otra_persona` al lote entero (o al cierre). Con la regla de 5.2 no pasa; si pasa, es un error que tiene que
+  verse. Una novedad en ese caso no se rechaza: entra como registro con su propia firma (reglas 4 y 5), queda en la ronda con
+  su secuencia, y la firma de la ronda no cambia.
+
+**5.8 Si falla el lote entero.** Qué hace el celular con cada respuesta al lote (el cierre se trata igual, como un ítem solo):
+
+| Respuesta | Sus ítems | El ciclo |
+|---|---|---|
+| 200 con `resultados` (`ronda_lote_respuesta.schema.json`) | cada uno según su `status`: 200 o 201, `entregado`; 400 o 409, `requiere_atencion` con su `error`; el que no tiene resultado, `esperando_reintento` | sigue |
+| 2xx sin ese JSON (portal de Wi-Fi) | `esperando_reintento`, como sin red; nunca `entregado` | corta, como sin red |
+| sin red o tiempo agotado | suman un intento y pasan a `esperando_reintento` (espera del ADR 0012) | corta; en la vuelta siguiente salen los demás |
+| 401, 403, 408, 429 o 5xx | suman un intento y pasan a `esperando_reintento` (espera del ADR 0012, o `Retry-After`) | sigue con lo que no es de esa ronda |
+| 404 o 405 | `esperando_reintento` a una hora, sin sumar intentos (5.5) | sigue |
+| 413 | el celular parte el lote a la mitad y lo manda de nuevo en la misma pasada; un ítem solo con 413 pasa a `requiere_atencion` | sigue |
+| 400 al sobre o 409 `ronda_de_otra_persona` | todos pasan a `requiere_atencion` con el error; nada se borra y "Reintentar" los vuelve a `guardado` | sigue con lo demás |
+
 
 ### 6. Reporte confidencial por sitio (0018, H35, reservado)
 
@@ -552,8 +675,8 @@ seguridad-datos. `tests/prueba_rutas.py` suma cada ruta nueva a su lista fija en
 | 1. Nada simulado como real | El estado crítico y la ronda no pasan por la IA: no hay contenido simulado. Una positiva propuesta en modo de prueba lleva el rótulo como cualquier ficha. El mapa excluye lo simulado y dice cuánto excluyó. Los `con_novedad` son registros comunes, con su rótulo. |
 | 2. La IA propone, decide una persona | `estados_equipo.rol` solo admite dos roles de personas y el contrato exige `actor.tipo = "usuario"`. `positiva_por` no admite `ia`; lo que propone el modelo queda en `datos_ia`. Los ítems sin relato no pasan por la IA y los marca vistos una persona, de a uno; las novedades se aprueban en la bandeja, de a una. |
 | 3. No inventar datos | Una positiva no se deduce: la declara el operario o la dice el relato. En una positiva, la prioridad y el potencial de daño quedan nulos, sin rellenar. El mapa no pone en el plano lo que no tiene ubicación. Un hueco de la ronda se muestra como hueco, y un ítem no se corrige después. |
-| 4. Sin señal primero | La ronda se acepta sin sesión (`declarado`); la secuencia se asigna en el celular; el lote devuelve un resultado por ítem y la cola no se traba; el estado crítico viaja en la lista guardada, con su `copia_en`; el QR se lee con la cámara y abre la aplicación sin red (`static/sw.js:28`). El estado crítico nunca bloquea capturar. Un 404 o 405 de un servidor sin las rutas nuevas, o un portal de Wi-Fi, no pierden nada ni marcan nada como entregado (sección 5). |
-| 5. Peligro inmediato | La leyenda fija del estado crítico dice que no reemplaza el bloqueo y etiquetado, como la aplicación no reemplaza el aviso por radio. Una positiva no puede ser urgente. Ninguna pantalla muestra un equipo como liberado. En la ronda, "Contar una novedad" lleva a la captura de siempre, con su aviso de radio o teléfono. |
+| 4. Sin señal primero | La ronda se acepta sin sesión (`declarado`); la secuencia se asigna en el celular; el lote devuelve un resultado por ítem y la cola no se traba; el estado crítico viaja en la lista guardada, con su `copia_en`; el QR se lee con la cámara y abre la aplicación sin red (`static/sw.js:28`). El estado crítico nunca bloquea capturar. Un 404 o 405 de un servidor sin las rutas nuevas, o un portal de Wi-Fi, no pierden nada ni marcan nada como entregado (sección 5). Con la actualización bloqueada, lo capturado va a `obsex-respaldo` y no se pierde (5.1); nada sale firmado con una sesión ajena (5.2). |
+| 5. Peligro inmediato | La leyenda fija del estado crítico dice que no reemplaza el bloqueo y etiquetado, como la aplicación no reemplaza el aviso por radio. Una positiva no puede ser urgente. Ninguna pantalla muestra un equipo como liberado. En la ronda, "Contar una novedad" lleva a la captura de siempre, con su aviso de radio o teléfono. El "Avisar ya" de lo ya enviado sigue a la vista sin señal y después de actualizar (`vista_servidor`, 5.3). |
 | 8. Pocas dependencias | Ningún paquete nuevo: sin lector de QR propio (cámara del teléfono); el plano es una imagen y el mapa se dibuja con SVG o canvas del navegador. |
 | 9. `tool_choice` | `positiva` es un campo opcional de la salida, no un parámetro del pedido; un modelo que lo omite da una ficha válida. Lo demás no usa la IA. |
 | 12. Service worker | La pantalla de la ronda vive en `index.html` y `app.js`; si se suma un archivo (por ejemplo `ronda.js`, o `plano.html` en H36), va a la lista de `static/sw.js` y sube `obsex-vN`. La lectura del QR sin red depende de la respuesta de navegación de `static/sw.js:28`, y una prueba la cubre. |
@@ -578,17 +701,23 @@ seguridad-datos. `tests/prueba_rutas.py` suma cada ruta nueva a su lista fija en
   `equipo_estado.levantar`, `ronda.registrar`, `ronda.ver`, `ronda.marcar_visto`, `identidad.revelar`); faltan
   `equipo_estado.historial` y los eventos por ítem de ronda visto y `observacion.positiva_cambiada` (alineación, sección
   seguridad-datos). En `seguridad/qr_estado_equipo.schema.json`: la fecha con el nombre `en` y `copia_en`. El ADR y la
-  migración 0018; qué pasa con la foto en el confidencial.
+  migración 0018; qué pasa con la foto en el confidencial; la credencial del dispositivo aparte de la cookie de sesión
+  (5.2).
 - **backend-ia:** `positiva` en `prompts/esquema_respuesta.json` y en `prompts/sistema_estructurar.md` (proponerla solo si el
   relato lo dice, nunca deducirla); el chip "Buena práctica" (`chips: ["positiva"]`) pasa a la ficha con `fuente = "declarado"`; los módulos `m0015` a `m0017`,
-  y los servicios y las rutas de la sección 8 cuando llegue su paso.
+  y los servicios y las rutas de la sección 8 cuando llegue su paso. De la cola v2: el `id` del usuario en
+  `GET /api/acceso/estado` (H6); desde H5, `PUT /api/v1/registros/{id}` acepta e ignora `ronda` (5.5); el sitio y la firma
+  de la ronda con el primer pedido y el 409 `ronda_de_otra_persona` (5.6 y 5.7); los contratos `ronda_lote` y
+  `ronda_lote_respuesta`.
 - **frontend-campo:** la subida a IndexedDB v2, junto con H5; la pantalla de la ronda; el estado crítico en el QR y en la lista,
-  con "Estado al …"; el chip "Buena práctica"; los códigos de la sección 5.
+  con "Estado al …"; el chip "Buena práctica"; los códigos de la sección 5; de 5.1 a 5.8, la base `obsex-respaldo`,
+  `usuario_al_guardar`, `vista_servidor`, la espera del cierre y la tabla de la falla del lote.
 - **diseno-ux:** la leyenda y el color del estado crítico (variables de `:root`, regla 11; nada verde que sugiera "liberado"); el
   chip "Buena práctica"; los colores del mapa.
 - **producto-docs:** textos de pantalla y glosario (positiva, ronda, parte, visto, estado crítico); dejar escrito en
-  `docs/producto/metricas.md` que las positivas no se miden por persona.
-- **calidad-pruebas:** las pruebas de "Cómo se verifica".
+  `docs/producto/metricas.md` que las positivas no se miden por persona; los textos de 5.1 (guardado en el respaldo, ronda
+  en pausa), de 5.3 ("Según el servidor, a las …") y de 5.5 (el servidor todavía no recibe rondas).
+- **calidad-pruebas:** las pruebas de "Cómo se verifica", y a mano el respaldo de 5.1 en Safari de iPhone.
 - **El dueño, por el director:** dónde entra el Bloque C3 en el calendario (antes del piloto, corriéndolo, o durante el piloto).
 
 ## Qué la haría cambiar
@@ -615,16 +744,24 @@ Todavía en ningún lado: es diseño. Cuando se haga: `app/bd/migraciones/m0015_
   Los contratos `estado_equipo`, `ronda`, `cola`, `ficha_v2` y `observacion_v1` tienen ejemplos válidos e inválidos (un estado
   puesto por la IA, un texto de más de 200 caracteres, una vista pública con id o sitio, una ronda sin secuencia, una positiva
   con prioridad); `comprobar.py` también compara la leyenda, los tipos y el tope del texto con el contrato del QR de
-  seguridad-datos.
+  seguridad-datos. De la cola v2 (5.1 a 5.8), un ejemplo por caso: un registro `en_respaldo` y un ítem de ronda en el
+  respaldo (inválido); con sesión y sin nombre (inválido); `vista_servidor` con un urgente y simulado, en un ítem de ronda
+  (inválido) y con la transcripción (inválido); una novedad con un id distinto del de su registro (inválido, también en la
+  base); un ítem de ronda esperando por un 405 y uno por la ruta vieja (inválido); un lote con `sitio` (inválido); la firma
+  o el sitio de una ronda cambiados después (la base lo rechaza); un lote entero rechazado en `requiere_atencion` y una
+  respuesta al lote con un 409 sin error (inválida).
 - **Cuando se haga** (lo arma calidad-pruebas):
   - `prueba_api.py`: registrar sobre un equipo con etiqueta roja da la misma respuesta que sin ella; `GET /api/equipos` y el
     informe del QR traen tipo, texto, fecha y `copia_en` y ningún nombre, id ni sitio; un lote con un ítem inválido guarda los otros y da 400 solo para
-    ese; reenviar el mismo lote da 200 en cada ítem sin duplicar; un `sin_novedad` sin texto se acepta; el parte muestra `faltan`
+    ese; un lote con `sitio` da 400; un pedido con la sesión de otra persona da 409 `ronda_de_otra_persona`; reenviar el mismo lote da 200 en cada ítem sin duplicar; un `sin_novedad` sin texto se acepta; el parte muestra `faltan`
     con un hueco; marcar visto un `con_novedad` da 409; poner un estado sin sesión da 401 y con rol `operario`, 403; una acción de
     CAPA sobre una positiva da 409; `abiertas` del QR no cuenta positivas.
   - `prueba_navegador.py`: una base v1 con `pendiente`, `enviando` y `error` abre como v2 sin perder nada; una ronda de 5 ítems sin
     red numera de 1 a 5 aunque el reloj del celular retroceda; con el servidor rechazando el ítem 3, llegan 1, 2, 4 y 5 y el 3
     queda en "Requiere atención"; `/e/P-101` sin red abre la pantalla del equipo con la ronda en curso; la leyenda fija se ve en
     el QR; con el servidor contestando 405 a `/api/v1/**`, los registros salen por la ruta vieja y los ítems de ronda quedan
-    en el celular; un 200 con HTML (portal de Wi-Fi) no marca nada como entregado.
+    en el celular; un 200 con HTML (portal de Wi-Fi) no marca nada como entregado; con una pestaña v1 abierta, un relato
+    guardado en la pestaña nueva sigue en `obsex-respaldo` aunque esa pestaña se cierre primero, y pasa a la cola una sola
+    vez; un relato guardado sin entrar sale sin la cookie aunque después alguien entre; sin red y después de actualizar,
+    la tarjeta de un urgente ya enviado sigue mostrando "Avisar ya".
   - Una prueba de código verifica que ninguna ruta agrupe positivas por `reportante`, `revisor` ni `usuario_id`.

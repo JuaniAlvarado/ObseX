@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/ronda_lote_respuesta.v1",
+  "title": "Respuesta al lote de una ronda (ADR 0025)",
+  "description": "200 con un resultado por ítem del lote. El celular da por entregado solo un ítem con su resultado 200 o 201; un 2xx sin este JSON, o un ítem sin resultado, se trata como sin red (portal de Wi-Fi). Coherencia en comprobar.py (coherencia_ronda_lote_respuesta).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "ronda_id",
+    "resultados"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "ronda_lote_respuesta.v1"
+      ]
+    },
+    "ronda_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "resultados": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              200,
+              201,
+              400,
+              409
+            ],
+            "description": "201 nuevo; 200 ya estaba con la misma huella; 409 otra huella o secuencia ocupada; 400 inválido."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  }
+}

@@ -33,7 +33,8 @@
     },
     "sitio": {
       "type": "string",
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "Lo pone el servidor con el primer pedido, con la regla del ADR 0016 (equipo, dispositivo, usuario o sin_sitio); el celular no lo manda (ADR 0025, 5.6)."
     },
     "firma": {
       "type": "string",
@@ -42,7 +43,7 @@
         "dispositivo",
         "declarado"
       ],
-      "description": "'declarado': llegó sin sesión ni credencial del dispositivo (regla 4); el parte lo muestra."
+      "description": "La fija el primer pedido que llega de la ronda (lote, novedad o cierre) y no cambia (ADR 0025, 5.7). 'declarado': llegó sin sesión ni credencial del dispositivo (regla 4); el parte lo muestra."
     },
     "reportante": {
       "type": [
@@ -107,7 +108,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 64,
+            "description": "En un 'con_novedad', el uuid del registro: la novedad no tiene id aparte (ADR 0025, 5.4)."
           },
           "secuencia": {
             "type": "integer",

@@ -27,5 +27,7 @@
   "como": null,
   "items_declarados": 4,
   "iniciada_cliente": "2026-12-10T09:05:00.000Z",
-  "cerrada_cliente": "2026-12-10T09:40:00.000Z"
+  "cerrada_cliente": "2026-12-10T09:40:00.000Z",
+  "usuario_al_guardar": null,
+  "vista_servidor": null
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "obsex/cola.v2.transiciones",
-  "title": "Máquina de estados de la cola (ADR 0012)",
+  "title": "Máquina de estados de la cola (ADR 0012 y 0025)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -35,6 +35,7 @@
           "id": {
             "type": "string",
             "enum": [
+              "en_respaldo",
               "guardado",
               "enviando_metadatos",
               "subiendo_adjunto",
@@ -74,6 +75,7 @@
             "type": "string",
             "enum": [
               "inicio",
+              "en_respaldo",
               "guardado",
               "enviando_metadatos",
               "subiendo_adjunto",
@@ -85,6 +87,7 @@
           "hacia": {
             "type": "string",
             "enum": [
+              "en_respaldo",
               "guardado",
               "enviando_metadatos",
               "subiendo_adjunto",

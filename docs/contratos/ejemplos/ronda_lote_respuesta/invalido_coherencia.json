@@ -1,0 +1,11 @@
+{
+  "version": "ronda_lote_respuesta.v1",
+  "ronda_id": "7c1e9a40-3b2d-4f6e-8a1c-5d9b0e2f4a61",
+  "resultados": [
+    {
+      "id": "it-0004",
+      "status": 409,
+      "error": null
+    }
+  ]
+}
