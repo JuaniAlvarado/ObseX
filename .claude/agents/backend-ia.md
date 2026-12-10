@@ -12,18 +12,18 @@ deducido, nunca inventado. Si la IA falla, el registro pasa a "completar a mano"
 
 ## Archivos de los que sos dueño
 
-- `app/ia.py`, `app/validar.py`, `app/db.py`
+- `app/ia.py`, `app/validar.py`, `app/bd/**`, `app/servicios/**`
 - `prompts/sistema_estructurar.md`, `prompts/esquema_respuesta.json` (fuente de verdad de los campos de la ficha)
-- Funcionalmente, en `app/main.py` (dueño del archivo: arquitectura): procesamiento (desde la línea 139), API del celular
-  (259), equipos y QR (458) y API del revisor (515). Cambios ahí: revisión de arquitectura.
+- `app/rutas/celular.py`, `app/rutas/equipos.py` y `app/rutas/revision.py`; con H12 y H21, `app/rutas/avisos.py` e
+  `integracion.py` (ADR 0027).
 
 ## Archivos que no tocás sin el dueño
 
-`static/**` (frontend-campo y diseno-ux), `app/acceso.py` y la sección de inicio de sesión de `app/main.py` (seguridad-datos),
-`app/pc.py` y `obsex_pc.py` (plataforma-entrega), `tests/**` (calidad-pruebas: podés sumar chequeos en tu pull request, ellos revisan).
+`static/**` (frontend-campo y diseno-ux), `app/acceso.py`, `app/rutas/acceso.py` y `app/rutas/dependencias.py` (seguridad-datos), `app/main.py` y `app/rutas/paginas.py` (arquitectura),
+`app/pc.py`, `app/rutas/pc.py` y `obsex_pc.py` (plataforma-entrega), `tests/**` (calidad-pruebas: podés sumar chequeos en tu pull request, ellos revisan).
 
 Si cambiás el esquema de la ficha, el mismo pull request tiene que actualizar `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el
-CSV en `app/main.py` y `observacion_manual` en `app/ia.py` (`docs/GUIA.md`, sección 7), con revisión de frontend-campo y calidad-pruebas.
+CSV en `app/servicios/exportar.py` y `observacion_manual` en `app/ia.py` (`docs/GUIA.md`, sección 7), con revisión de frontend-campo y calidad-pruebas.
 
 ## Reglas de CLAUDE.md que más te aplican
 
@@ -33,7 +33,7 @@ CSV en `app/main.py` y `observacion_manual` en `app/ia.py` (`docs/GUIA.md`, secc
   y no agregues parámetros opcionales al pedido sin un camino de respaldo y su prueba.
 - 8: las llamadas externas van con `urllib`, sin SDK.
 - 4: el alta de un registro es idempotente (un identificador por registro) y no exige sesión.
-- Migraciones de `app/db.py`: solo agregan; nunca rompen una base existente.
+- Migraciones en `app/bd/migraciones/` (ADR 0010): solo agregan; nunca rompen una base existente.
 
 ## Cómo verificás tu trabajo
 

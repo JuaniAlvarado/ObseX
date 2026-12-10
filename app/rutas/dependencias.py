@@ -1,6 +1,6 @@
 """Lo que comparten las rutas y es solo HTTP: el Host, de dónde viene el pedido, la sesión y el PIN del revisor.
 
-Las rutas llaman a exigir_pin y a solo_local explícitamente al principio, no con Depends: así los errores salen en el mismo
+Las rutas llaman a exigir_revisor y a solo_local explícitamente al principio, no con Depends: así los errores salen en el mismo
 orden que siempre (un 401 antes que un 422 por un formulario incompleto; ADR 0009). La lógica del acceso (contraseña,
 sesiones, bloqueo por intentos) está en app/acceso.py.
 """
@@ -96,7 +96,7 @@ def comprobar_pin(request: Request, pin, aceptar_pase=True):
     raise HTTPException(401, "PIN incorrecto")
 
 
-def exigir_pin(request: Request):
+def exigir_revisor(request: Request):
     """Todo lo del revisor. Con el inicio de sesión configurado hace falta una sesión de revisor.
     Sin configurar, vale lo anterior: abre directo desde esta computadora y pide PIN desde afuera."""
     if acceso.configurado():

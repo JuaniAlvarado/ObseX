@@ -90,15 +90,15 @@ y con la revisión del dueño.
 |---|---|---|
 | `CLAUDE.md`, `.claude/agents/**`, `docs/decisiones/**`, `docs/propuestas/**`, `.github/pull_request_template.md`, `docs/CONTRIBUIR.md` | arquitectura | producto-docs |
 | `requirements.txt` | arquitectura (regla 8: sumar un paquete es una decisión del equipo) | seguridad-datos |
-| `app/main.py` (mientras sea un solo archivo, ver 3.1), `app/__init__.py` | arquitectura | el dueño del área tocada |
+| `app/main.py` (solo arma la aplicación, ver 3.1), `app/__init__.py`, `app/rutas/__init__.py`, `app/servicios/__init__.py`, `app/rutas/paginas.py` | arquitectura | el dueño del área tocada |
 | `app/config.py` | arquitectura | seguridad-datos |
-| `app/ia.py`, `app/validar.py`, `app/db.py`, `prompts/**` | backend-ia | arquitectura; calidad-pruebas si cambia el esquema |
+| `app/ia.py`, `app/validar.py`, `app/bd/**`, `app/servicios/**`, `app/rutas/celular.py`, `app/rutas/equipos.py`, `app/rutas/revision.py`, `prompts/**`; con H12 y H21, `app/rutas/avisos.py` e `integracion.py` (ADR 0027) | backend-ia | arquitectura; calidad-pruebas si cambia el esquema; seguridad-datos y plataforma-entrega en `app/servicios/archivos.py` (tipos de archivo y foto de fondo) |
 | `static/index.html`, `static/app.js`, `static/sw.js`, `static/acceso.js`, `static/holograma.js`, `static/revisor.*`, `static/equipos.*`, `static/manifest.webmanifest`, `static/vendor/**`, `integraciones/v0/**` | frontend-campo | diseno-ux si cambia lo que se ve; seguridad-datos para `acceso.js` |
 | `static/estilos.css`, `static/fonts/**`, `static/icons/**`, `static/portada.svg`, `docs/diseno/**` (si se crea) | diseno-ux | frontend-campo |
 | `docs/propuestas/diseno/**` (guía visual y capturas de la propuesta) | diseno-ux mientras sea propuesta; el resto de `docs/propuestas/` es de arquitectura | arquitectura |
-| `app/acceso.py`, `.env.example`, `.gitignore` | seguridad-datos | arquitectura |
+| `app/acceso.py`, `app/rutas/acceso.py`, `app/rutas/dependencias.py`, `.env.example`, `.gitignore` | seguridad-datos | arquitectura; backend-ia en `dependencias.py`, que usan todas las rutas |
 | `tests/**` (salvo `tests/falsos/**`), `.github/workflows/**`, `requirements-dev.txt`, `scripts/capturas.py` | calidad-pruebas | el dueño del código probado |
-| `obsex_pc.py`, `iniciar.py`, `app/pc.py`, `static/pc.*`, `fuentes_lanzador/**`, `*.bat`, `.gitattributes`, `tests/falsos/**` | plataforma-entrega | calidad-pruebas |
+| `obsex_pc.py`, `iniciar.py`, `app/pc.py`, `app/rutas/pc.py`, `static/pc.*`, `fuentes_lanzador/**`, `*.bat`, `.gitattributes`, `tests/falsos/**` | plataforma-entrega | calidad-pruebas |
 | `README.md`, `docs/ESTADO.md`, `docs/HOJA_DE_RUTA.md`, `docs/GUIA.md`, `CHANGELOG.md`, `docs/hackathon/**`, `docs/capturas/**`, `herramientas/video/**` | producto-docs | el dueño de lo que se documenta |
 | `LICENSE` | el equipo (decisión comercial y legal, no de un agente) | — |
 
@@ -112,19 +112,15 @@ y con la revisión del dueño.
 - **Pantallas (`static/*.html` y `*.js`).** La estructura y el comportamiento son de frontend-campo; los textos de interfaz los
   propone diseno-ux (tono, trato de vos) y los aprueba frontend-campo. El aviso de peligro inmediato (regla 5) no lo puede quitar
   ninguno de los dos.
-- **`app/main.py`.** Es de arquitectura mientras sea un solo archivo. Cada sección tiene un dueño funcional: procesamiento y
-  API del celular (líneas 139-391) y revisor (515-662) son de backend-ia; utilidades de acceso (56-103) e inicio de sesión
-  (392-457) son de seguridad-datos, igual que el CORS (41-45); equipos y QR (458-514) de backend-ia; aplicación de PC y foto
-  de fondo (663-781) de plataforma-entrega. El resto (cabecera, utilidades generales 104-138 y páginas 782-795) queda con
-  arquitectura. Quien cambia una sección pide revisión a arquitectura y al dueño funcional. **Recomendación:** partir el
-  archivo en módulos por área con `APIRouter` de FastAPI (ya incluido, no suma dependencias). El detalle está en
-  `docs/propuestas/arquitectura.md` (estructura objetivo y plan de migración). Desde el proceso, lo que importa es el orden:
-  conviene hacerlo **antes** de poner varios agentes a trabajar en paralelo, y sin cambio de comportamiento. Cuando el archivo
-  esté partido, cada módulo pasa a tener un solo dueño y esta tabla se actualiza.
+- **`app/` (partido en H4, ADR 0009).** Cada módulo tiene un solo dueño (tabla de arriba). `app/main.py` solo arma la
+  aplicación y es de arquitectura; el CORS y el control del `Host` viven ahí, con revisión de seguridad-datos. Una ruta nueva va
+  en el módulo de `app/rutas/` de su área y su lógica en `app/servicios/`, nunca en `app/main.py`; `tests/prueba_rutas.py`
+  suma la ruta a su lista en el mismo pull request. Las capas van en un solo sentido: `main.py` → `rutas/` → `servicios/` →
+  `bd/` (`servicios/` no importa FastAPI y `rutas/` no importa `bd/`). Si una ruta cruza áreas, decide arquitectura.
 - **`docs/GUIA.md`.** Es de producto-docs, pero cada sección técnica la escribe el dueño del área en el mismo pull request del
   cambio (CLAUDE.md: "Si cambia el comportamiento, actualizá `docs/GUIA.md` y `docs/ESTADO.md`"). producto-docs revisa forma y coherencia.
 - **Esquema de la ficha (`prompts/esquema_respuesta.json`).** Es de backend-ia, pero un cambio arrastra `CAMPOS` en
-  `static/revisor.js`, `COLUMNAS` y el CSV en `app/main.py` y `observacion_manual` en `app/ia.py` (GUIA, sección 7). Se hace en
+  `static/revisor.js`, `COLUMNAS` y el CSV en `app/servicios/exportar.py` y `observacion_manual` en `app/ia.py` (GUIA, sección 7). Se hace en
   un solo pull request coordinado por backend-ia, con revisión de frontend-campo y calidad-pruebas.
 - **Versión.** El número lo sube plataforma-entrega al publicar; el texto del CHANGELOG lo cuida producto-docs (sección 7).
 - **Conflicto sin dueño claro:** decide arquitectura y, si no hay acuerdo, el equipo en la reunión semanal. Queda en `docs/decisiones/`.

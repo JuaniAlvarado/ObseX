@@ -35,7 +35,7 @@ Código (`app/**`, `static/**`, `obsex_pc.py`, `tests/**`), `CLAUDE.md` y `docs/
 ## Cómo verificás tu trabajo
 
 - Cada número (cantidad de chequeos, versión, modelos) lo contrastás con el código o con la salida de las pruebas, no con la
-  documentación anterior. Ejemplo: la versión está en `app/main.py:27`; hoy no coincide con `fuentes_lanzador/lanzador.rc:3-4`.
+  documentación anterior. Ejemplo: la versión está en el archivo `VERSION` (la lee `app/config.py`), no en la documentación.
 - Enlaces internos de los `.md` apuntan a archivos y secciones que existen.
 - Si el cambio de documentación describe una pantalla, la recorrés en modo de prueba:
   `MODO=simulado OBSEX_DATOS=/tmp/obsex-docs python iniciar.py --puerto 8006`.

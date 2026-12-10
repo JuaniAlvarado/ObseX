@@ -99,9 +99,9 @@ En una computadora con Windows del equipo:
   datos y `obsex.log`; `iniciar.py --host` escucha en una dirección dada. Sin las variables, todo queda como antes. Probado en
   modo de prueba (`tests/prueba_config.py`), no como servicio ni con carpetas sin permiso de escritura. **Falta la parte b:**
   `/api/salud` y el servidor sin ventana.
-- **H4, primeros pasos:** migraciones numeradas con copia previa (`app/bd/`, `tests/prueba_migraciones.py`) y la prueba de rutas
-  que protege la partición (pasos 0 a 6 de 8, ADR 0009: la base en `app/bd/` y la lógica en `app/servicios/`). **El paso 7
-  (rutas en su propio paquete) está en curso, sin fusionar.**
+- **H4, cerrado:** migraciones numeradas con copia previa (`app/bd/`, `tests/prueba_migraciones.py`) y `app/main.py` partido
+  en capas (ADR 0009, pasos 0 a 9): las rutas en `app/rutas/`, la lógica en `app/servicios/` y el SQL en `app/bd/`, con
+  `tests/prueba_rutas.py` cuidando que las rutas no cambien. Detalle más abajo.
 - **H19, avisos de campo:** en el celular, sin sesión y sin conexión, no usar el celular en áreas clasificadas salvo equipo
   certificado, no grabar manejando, y que ObseX no reemplaza los avisos obligatorios.
 - **T5, "Qué se envía y a quién":** aviso plegado en el celular, redactado contra el código a pedido del dueño. **Falta la
@@ -116,8 +116,8 @@ En una computadora con Windows del equipo:
 ## Base con versión y partición del servidor (hito H4, 10/12/2026, sin publicar todavía)
 
 - **Qué pasaba:** la base no tenía número de versión; al arrancar se agregaban columnas "si faltaban", sin copia previa y sin forma de deshacer un cambio a medias. Todo el servidor estaba en un solo archivo, `app/main.py`.
-- **Cómo quedó:** migraciones numeradas en `app/bd/` (ADR 0010): `PRAGMA user_version`, la tabla `migraciones`, una copia comprobada en `datos/copias/` antes de migrar una base con datos, cada migración entera o ninguna, y una base migrada por una versión más nueva que se abre solo si lo nuevo únicamente agrega. `app/db.py` ya no existe: `app/main.py` usa `app/bd/` directamente. La partición de `app/main.py` sigue el plan del ADR 0009; fusionados los pasos 0 (prueba de rutas), 1 (`ia.esquema()`), 2 (`app/bd/` y migraciones), 3 (el SQL a `app/bd/`), 4 (errores y archivos), 5 (procesamiento) y 6 (registros, equipos, revisión y CSV en `app/servicios/`). El 7 (rutas) está en curso, sin fusionar.
-- **Cómo se probó:** `tests/prueba_migraciones.py` (bases ficticias 2.4.1, anterior a 2.4 y vacía, segundo arranque, migración que falla, `bajar()`, base más nueva) y `tests/prueba_rutas.py` (las rutas no cambian), en modo de prueba, con Python 3.14 en Windows. Una base creada con la rama anterior pasó a la versión 1 con su copia y sus equipos.
+- **Cómo quedó:** migraciones numeradas en `app/bd/` (ADR 0010): `PRAGMA user_version`, la tabla `migraciones`, una copia comprobada en `datos/copias/` antes de migrar una base con datos, cada migración entera o ninguna, y una base migrada por una versión más nueva que se abre solo si lo nuevo únicamente agrega. `app/db.py` ya no existe. **H4 está cerrado:** la partición de `app/main.py` siguió los diez pasos del ADR 0009 (0 a 9) y quedó en capas, `app/main.py` → `app/rutas/` → `app/servicios/` → `app/bd/`. `app/main.py` tiene 75 líneas y solo arma la aplicación (base, arranque, middlewares, los seis routers y el montaje de `static/` al final); las rutas están en `app/rutas/` (celular, acceso, equipos, revisión, PC y páginas), la lógica en `app/servicios/` y el SQL en `app/bd/`. `exigir_pin` se llama ahora `exigir_revisor`. Las rutas, las respuestas y lo que se escribe en la base no cambiaron. Se levantó el congelamiento del ADR 0008: las funciones nuevas entran en su módulo, no en `app/main.py`.
+- **Cómo se probó:** `tests/prueba_migraciones.py` (bases ficticias 2.4.1, anterior a 2.4 y vacía, segundo arranque, migración que falla, `bajar()`, base más nueva) y `tests/prueba_rutas.py` (las rutas no cambian; `app/main.py` con menos de 80 líneas y sin rutas propias; `app/rutas/` no importa `app/bd/`), en modo de prueba, con Python 3.14 en Windows. En cada paso de la partición, la suite entera en verde y la misma carga de prueba contra el código de antes y el de después: las mismas respuestas byte a byte (unos 80 pedidos, con los errores), la misma base escrita y lo mismo al retomar al arrancar. Una base creada con la rama anterior pasó a la versión 1 con su copia y sus equipos.
 - **Sin verificar:** con Python 3.10 y con el `runtime/` del paquete de Windows (`bajar()` usa `DROP COLUMN`, que pide SQLite 3.35 o más), y sobre una base real con datos de uso.
 
 ## Pruebas automáticas (10/12/2026)
@@ -179,7 +179,7 @@ En una computadora con Windows del equipo:
 
 Hechos desde el 10/12/2026: Reintentar (ítem 2), la corrección de seguridad S1 y S2, la versión única (`VERSION`), `iniciar.py`
 solo local (S6), los hitos H0 (nada colgado en el servidor), H1 (nada perdido en el celular), H2 (orquestador que verifica su
-servidor, sin puertos fijos, CI en Linux y Windows) y H3 (S3, S5, S9 y S11), H19 (avisos), la parte a de H20, parte de H4 y de
+servidor, sin puertos fijos, CI en Linux y Windows) y H3 (S3, S5, S9 y S11), H4 (base con versión y partición del servidor), H19 (avisos), la parte a de H20, parte de
 H8b, el aviso de T5, el orquestador de pruebas y los chequeos estáticos.
 
 ## Organización (10/12/2026)
@@ -187,8 +187,8 @@ H8b, el aviso de T5, el orquestador de pruebas y los chequeos estáticos.
 - Equipo de agentes, uno por área, en `.claude/agents/`. Las propuestas por área y el plan unificado están en
   `docs/propuestas/` y siguen **sin aprobar**, salvo lo que diga cada decisión.
 - Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 a 0010 y 0012 a 0019 aceptadas (0004, 0005 y 0007 en adelante el
-  10/12/2026; en 0001 a 0003 falta que una persona confirme la redacción); 0006 y 0011 en Propuesta. De las aceptadas, 0009 y
-  0010 están implementadas en parte (H4) y 0012 a 0018 todavía no.
+  10/12/2026; en 0001 a 0003 falta que una persona confirme la redacción); 0006 y 0011 en Propuesta. De las aceptadas, 0008 está
+  cumplida y 0009 implementada (H4 cerrado), 0010 está implementada en parte y 0012 a 0018 todavía no.
 - **Los ADR 0020 a 0024 (IA proactiva) están en Propuesta, esperando al dueño.** Qué historia de usuario cubre cada contrato
   está en `docs/producto/trazabilidad.md`.
 - La falla de seguridad crítica de `docs/propuestas/plataforma-y-seguridad.md`, sección 0, ya está corregida en el código
@@ -197,7 +197,7 @@ H8b, el aviso de T5, el orquestador de pruebas y los chequeos estáticos.
 ## Hacia una plataforma industrial (propuestas, 10/12/2026)
 
 - `docs/propuestas/enterprise/diagnostico.md`: diagnóstico del código actual contra lo que pide una plataforma industrial.
-- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H27 en sprints de 2 semanas. H0 a H3 y H19 ya están en el código, y H4, H8b y H20 en parte (arriba);
+- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H27 en sprints de 2 semanas. H0 a H4 y H19 ya están en el código, y H8b y H20 en parte (arriba);
   el resto es propuesta del área de arquitectura, con las decisiones que confirmó el dueño anotadas en el mismo archivo.
 - `docs/investigacion/README.md`: investigación para llevar el producto a operadoras, plantas y yacimientos de Vaca Muerta
   (mercado, normativa, campo, integración, instalación y comercial). Es una propuesta sin aprobar; lo que figura "sin

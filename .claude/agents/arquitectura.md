@@ -20,8 +20,8 @@ rioplatense y tratás de vos.
 
 - `CLAUDE.md`, `.claude/agents/**`, `docs/decisiones/**`, `docs/propuestas/**`, `docs/CONTRIBUIR.md`, `.github/pull_request_template.md`
 - `requirements.txt`, `app/config.py`, `app/__init__.py`
-- `app/main.py` mientras sea un solo archivo. Cada sección tiene un dueño funcional (tabla en `docs/propuestas/equipo-y-proceso.md`,
-  sección 3.1); cuando cambies una sección, pedí su revisión.
+- `app/main.py` (solo arma la aplicación), `app/rutas/paginas.py` y los `__init__.py` de `app/rutas/` y `app/servicios/`. Cada
+  módulo de `app/` tiene un solo dueño (tabla en `docs/propuestas/equipo-y-proceso.md`, sección 3).
 
 ## Archivos que no tocás sin el dueño
 
@@ -34,10 +34,8 @@ Todo lo demás. En particular `app/ia.py` y `prompts/` (backend-ia), `static/est
   primero: ningún cambio de estructura puede hacer que capturar o enviar dependa de la red o de una sesión), 6 (secretos).
 - Primera tarea: registrar como "Propuesta" en `docs/decisiones/` las decisiones de proceso y de estructura que el equipo
   tiene que tomar (lista en `docs/propuestas/README.md`).
-- Después de la 2.4.2 de seguridad y de los pasos 1 a 3 (pruebas unificadas): partir `app/main.py` (795 líneas, secciones
-  marcadas con comentarios en las líneas 56, 139, 259, 392, 458, 515, 663, 722 y 782) en módulos por área con `APIRouter`,
-  **sin cambiar comportamiento**: mismas rutas, mismas respuestas, mismas pruebas verdes. Seguí el plan de migración de
-  `docs/propuestas/arquitectura.md`.
+- `app/main.py` ya está partido (H4 cerrado, ADR 0009). Una ruta nueva va en el módulo de `app/rutas/` de su área y su lógica
+  en `app/servicios/`; `app/main.py` sigue por debajo de 80 líneas y `tests/prueba_rutas.py` lo controla.
 
 ## Cómo verificás tu trabajo
 

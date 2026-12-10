@@ -5,7 +5,7 @@ Las rutas nuevas de estado crítico de equipo (ADR 0025, sección 8) van acá, c
 from fastapi import APIRouter, Request
 
 from ..servicios import equipos
-from .dependencias import exigir_pin
+from .dependencias import exigir_revisor
 
 router = APIRouter()
 
@@ -18,7 +18,7 @@ def listar_equipos():
 @router.post("/api/equipos")
 async def guardar_equipo(request: Request):
     """Alta o corrección de un equipo (con PIN si está configurado)."""
-    exigir_pin(request)
+    exigir_revisor(request)
     cuerpo = await request.json()
     return {"ok": True, "codigo": equipos.guardar(cuerpo)}
 

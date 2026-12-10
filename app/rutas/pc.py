@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from .. import config, pc as pc_app
 from ..servicios import archivos
-from .dependencias import exigir_pin, solo_local
+from .dependencias import exigir_revisor, solo_local
 
 router = APIRouter()
 
@@ -68,7 +68,7 @@ def pc_recargar_claves(request: Request):
 async def pc_portada(request: Request):
     """Cambia la foto de fondo. Solo desde esta computadora (con sesión de revisor si el ingreso está activado)."""
     solo_local(request)
-    exigir_pin(request)
+    exigir_revisor(request)
     datos = await request.body()
     return {"ok": True, "bytes": archivos.guardar_portada(datos)}
 
@@ -77,6 +77,6 @@ async def pc_portada(request: Request):
 def pc_portada_quitar(request: Request):
     """Vuelve al dibujo propio."""
     solo_local(request)
-    exigir_pin(request)
+    exigir_revisor(request)
     archivos.quitar_portada()
     return {"ok": True}
