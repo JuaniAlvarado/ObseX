@@ -240,7 +240,7 @@ tiempo límite crece con el tamaño (`20 s + bytes / 2 KB/s`, tope 10 min) en lu
 - Se refresca al abrir, al volver a la pestaña, al volver la señal y cada pocos minutos (no en cada latido de 3 s).
 - Junto a cada aviso: **"Estado al {copia_en}"**, con día y hora, haya o no señal (con turnos 14x7 la copia puede tener días).
 - La leyenda se muestra tal como viene en el dato, así un cambio de redacción no pide publicar el celular.
-- Sin estados vigentes: "Sin estado crítico cargado". Nunca "liberado", "habilitado" ni "seguro".
+- Sin estados vigentes: "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado.". Nunca "liberado", "habilitado" ni "seguro".
 - Sin señal y sin copia: no se sabe, y hay que decirlo. El texto lo fija producto-docs.
 - Sirve para equipos nunca abiertos en este celular, porque la lista baja entera. Nunca bloquea registrar.
 - Colores y ubicación los define diseno-ux; no puede depender solo del color.

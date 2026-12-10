@@ -171,7 +171,7 @@ ordena ni se cuenta por persona.
 
 ### Estado crítico (de un equipo)
 Marca **informativa** sobre un equipo: etiqueta roja, restricción o verificar bloqueo. La ponen y la levantan el supervisor de
-turno o el Analista HSE; la IA nunca. Se ve en el QR, sin nombres y con la leyenda fija "Solo informativo: no reemplaza el bloqueo y etiquetado." Que un equipo no tenga marca no dice que esté seguro.
+turno o el Analista HSE; la IA nunca. Se ve en el QR, sin nombres y con la leyenda fija "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área." Que un equipo no tenga marca no dice que esté seguro.
 - **Propuesto** (H32). **No confundir con** el peligro inmediato (que se avisa por radio o teléfono) ni con la prioridad "crítica"
   del mapa (condiciones urgentes o de prioridad alta).
 

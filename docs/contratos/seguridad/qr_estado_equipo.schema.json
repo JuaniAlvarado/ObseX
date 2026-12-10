@@ -33,7 +33,7 @@
           },
           "texto": {
             "type": "string",
-            "maxLength": 280
+            "maxLength": 200
           },
           "en": {
             "type": "string",

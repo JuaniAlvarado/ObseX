@@ -49,7 +49,7 @@ def controles(nombre):
         malos.append("«visto» en lote")
     if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and re.search(r"liberad|habilitad", h, re.I):
         malos.append("dice «liberado» o «habilitado»")
-    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and "estado-eq" in h and "Solo informativo: no reemplaza el bloqueo y etiquetado." not in h:
+    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and "estado-eq" in h and "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área." not in h:
         malos.append("falta la leyenda del contrato")
     if nombre == "c-estado-critico":
         if re.search(r"liberad", h, re.I): malos.append("dice «liberado»")
