@@ -12,7 +12,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-PUERTO = 8961
+from comun import chequeo, terminar  # noqa: E402
+
 pedidos = []
 FICHA = {"transcripcion_limpia": "En la bomba P-101 hay una pérdida de aceite debajo del sello.", "observaciones": [{
     "resumen": "Revisar pérdida de aceite en la P-101", "tipo_condicion": "derrame_o_fuga", "lugar": "bomba P-101",
@@ -49,20 +50,8 @@ class Falso(BaseHTTPRequestHandler):
         self.wfile.write(datos)
 
 
-ok = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok, fallos
-    if cond:
-        ok += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
-
-
-srv = HTTPServer(("127.0.0.1", PUERTO), Falso)
+srv = HTTPServer(("127.0.0.1", 0), Falso)     # puerto que elige el sistema: no choca con otra corrida ni con otra prueba
+PUERTO = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 os.environ.update(ANTHROPIC_API_KEY="clave-falsa", ANTHROPIC_URL=f"http://127.0.0.1:{PUERTO}/v1/messages", MODO="")
 from app import ia  # noqa: E402
@@ -95,5 +84,4 @@ os.environ["ANTHROPIC_MODEL"] = "modelo-clasico"
 salida, intentos, error, modo = ia.estructurar(RELATO)
 chequeo("un modelo que sí la acepta sigue igual que antes, con un solo pedido", bool(salida) and len(pedidos) == 1 and pedidos[0]["tool_choice"]["type"] == "tool" and pedidos[0]["max_tokens"] == 2500, error)
 
-print(f"\n{ok} chequeos bien, {fallos} con falla")
-sys.exit(1 if fallos else 0)
+terminar()

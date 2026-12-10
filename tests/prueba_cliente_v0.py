@@ -12,22 +12,10 @@ la conexión y respuesta a la repregunta. QUÉ NO PRUEBA: un proyecto real de v0
 """
 import json, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
+from comun import chequeo, esperador, terminar
 front = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8050").rstrip("/")
 api = (sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8000").rstrip("/")
-ok = fallos = 0
-def chequeo(n, c, d=""):
-    global ok, fallos
-    if c: ok += 1; print("  ok   ", n)
-    else: fallos += 1; print("  FALLA", n, d)
-def esperar(f, seg=25):
-    t0 = time.time()
-    while time.time() - t0 < seg:
-        try:
-            v = f()
-            if v: return v
-        except Exception: pass
-        time.sleep(0.4)
-    return None
+esperar = esperador(25, 0.4)
 def bandeja():
     return json.loads(urllib.request.urlopen(api + "/api/bandeja?filtro=todas").read())["items"]
 with sync_playwright() as pw:
@@ -39,7 +27,9 @@ with sync_playwright() as pw:
     pag.goto(front + "/ejemplo.html?api=" + api)
     chequeo("desde otro origen, ve el servidor (CORS) y dice 'Con conexión'", esperar(lambda: pag.inner_text("#red") == "Con conexión", 10) is not None, pag.inner_text("#red"))
     chequeo("trae la lista de equipos", esperar(lambda: pag.locator("#equipo option").count() >= 6, 10) is not None, pag.locator("#equipo option").count())
-    antes = len(bandeja())
+    items_antes = bandeja()                     # el servidor puede venir con registros de otras pruebas
+    previos = {i["registro_id"] for i in items_antes}
+    antes = len(items_antes)                    # la bandeja trae una fila por observación, no por registro
     ctx.set_offline(True)
     esperar(lambda: "Sin conexión" in pag.inner_text("#red"), 10)
     chequeo("sin conexión lo avisa", "Sin conexión" in pag.inner_text("#red"), pag.inner_text("#red"))
@@ -54,9 +44,13 @@ with sync_playwright() as pw:
     pag.reload() if False else None
     ctx.set_offline(False); pag.evaluate("window.dispatchEvent(new Event('online'))")
     chequeo("al volver la conexión llega, una vez", esperar(lambda: len(bandeja()) == antes + 1, 30) is not None, len(bandeja()))
-    time.sleep(7)
+    # sin dormir: cuando el cliente ya no tiene nada pendiente no va a reenviar, y recién ahí se cuenta
+    esperar(lambda: pag.evaluate("obsex.estado().pendientes") == 0, 30)
     chequeo("no se duplica", len(bandeja()) == antes + 1, len(bandeja()))
-    nuevo = [i for i in bandeja() if i["equipo"] == "P-101"][-1]
+    # el lugar lo completa el servidor al ordenar el relato: se espera a que esté, en vez de leer la bandeja una sola vez
+    def el_nuevo():
+        return next((i for i in bandeja() if i["registro_id"] not in previos), None)
+    nuevo = esperar(lambda: (lambda i: i if i and i["lugar"] else None)(el_nuevo()), 25) or el_nuevo() or {}
     chequeo("llega con equipo, audio y lugar del QR", nuevo["tiene_audio"] and "P-101" in (nuevo["lugar"] or ""), nuevo)
     chequeo("la interfaz recibe la prioridad", esperar(lambda: "Prioridad" in pag.inner_text("#lista"), 25) is not None, pag.inner_text("#lista"))
     pag.click("#verinforme")
@@ -65,4 +59,4 @@ with sync_playwright() as pw:
     chequeo("estado() expone lo que necesita la interfaz", e["listo"] and e["registros"][0]["servidor"]["observaciones"][0]["prioridad"] in ("alta", "media", "baja") and e["pendientes"] == 0, e["registros"][0])
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()
-print(f"\n{ok} chequeos bien, {fallos} con falla"); sys.exit(1 if fallos else 0)
+terminar()

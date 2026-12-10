@@ -17,36 +17,15 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from comun import chequeo, esperador, terminar
+
 base = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 capturas = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 if capturas:
     capturas.mkdir(parents=True, exist_ok=True)
 clave = secrets.token_urlsafe(9)
 REMOTO = {"x-forwarded-for": "203.0.113.7"}   # el servidor lo trata como un pedido que no es de esta computadora
-ok = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok, fallos
-    if cond:
-        ok += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
-
-
-def esperar(f, seg=12):
-    t0 = time.time()
-    while time.time() - t0 < seg:
-        try:
-            v = f()
-            if v:
-                return v
-        except Exception:
-            pass
-        time.sleep(0.25)
-    return None
+esperar = esperador(12, 0.25)
 
 
 def pedir(ruta, cuerpo=None, cab=None):
@@ -176,15 +155,21 @@ with sync_playwright() as pw:
 
     print("Sin conexión")
     pc3 = cel.new_page()
-    pc3.route("**/api/acceso/estado", lambda ruta: ruta.abort())
+    cortados = []
+    pc3.route("**/api/acceso/estado", lambda ruta: (cortados.append(ruta.request.url), ruta.abort()))
     pc3.goto(base + "/")
-    pc3.wait_for_timeout(900)
+    # en vez de una pausa fija: que la consulta se haya cortado de verdad y que la página termine de reaccionar a eso
+    esperar(lambda: cortados)
+    try:
+        pc3.wait_for_load_state("networkidle", timeout=8000)
+    except Exception:
+        pass    # si la página sigue consultando algo, el chequeo de abajo igual mira el estado real
     # en modo de prueba sin transcripción la captura abre en texto: vale grabar o escribir, lo que importa es poder capturar
+    puede = esperar(lambda: pc3.is_visible("#btn-grabar") or pc3.is_visible("#texto"))
     chequeo("si no puede consultar al servidor, no bloquea la captura",
-            pc3.locator(".acc").count() == 0 and (pc3.is_visible("#btn-grabar") or pc3.is_visible("#texto")))
+            bool(cortados) and pc3.locator(".acc").count() == 0 and bool(puede), (len(cortados), pc3.locator(".acc").count()))
 
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()
 
-print(f"\n{ok} chequeos bien, {fallos} con falla")
-sys.exit(1 if fallos else 0)
+terminar()

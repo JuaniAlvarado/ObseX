@@ -4,9 +4,12 @@
 Necesita una instalación recién creada (carpeta de datos vacía), en modo de prueba, abierta con obsex_pc.py
 y con el túnel y el navegador de mentira de tests/falsos (así no depende de cloudflared ni de Chrome):
 
-    chmod +x tests/falsos/*
+    python -m tests escritorio            # lo arma todo el orquestador (tests/__main__.py), en Windows, Linux o Mac
+
+o a mano:
+
     MODO=simulado OBSEX_DATOS=/tmp/obsex-escritorio \\
-      OBSEX_CLOUDFLARED=tests/falsos/cloudflared OBSEX_NAVEGADOR=tests/falsos/navegador \\
+      OBSEX_CLOUDFLARED=tests/falsos/cloudflared.py OBSEX_NAVEGADOR=tests/falsos/navegador.py \\
       python obsex_pc.py --puerto 8040 &
     python tests/prueba_escritorio.py http://127.0.0.1:8040 [carpeta_capturas]
 
@@ -14,29 +17,14 @@ Cubre: oferta de definir la contraseña y "Ahora no", barra de estado, bandeja d
 dirección del túnel, pestaña Celular (QR, claves, PIN), foto de fondo (elegir, rechazar lo que no es imagen, quitar) y apagado.
 QUÉ NO PRUEBA: Windows, el lanzador ObseX.exe, Chrome en modo aplicación ni un cloudflared real.
 """
-import io, json, sys, tempfile, time, urllib.request
+import io, json, sys, tempfile, urllib.request, uuid
 from playwright.sync_api import sync_playwright
+from comun import chequeo, esperar, multipart, terminar
 base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8040").rstrip("/")
 out = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="obsex-escritorio-")
-ok = fallos = 0
-def chequeo(n, c, d=""):
-    global ok, fallos
-    if c: ok += 1; print("  ok   ", n)
-    else: fallos += 1; print("  FALLA", n, d)
-def esperar(f, seg=15):
-    t0 = time.time()
-    while time.time() - t0 < seg:
-        try:
-            v = f()
-            if v: return v
-        except Exception: pass
-        time.sleep(0.3)
-    return None
 # un registro para que la bandeja tenga algo
-import uuid
-rid = str(uuid.uuid4()); b = uuid.uuid4().hex
-cuerpo = "".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in {"id": rid, "texto": "En la bomba P-101 hay una pérdida de aceite debajo del sello y un compañero está limpiando al lado.", "equipo": "P-101"}.items()) + f"--{b}--\r\n"
-urllib.request.urlopen(urllib.request.Request(base + "/api/registros", data=cuerpo.encode(), headers={"Content-Type": f"multipart/form-data; boundary={b}"}))
+cuerpo, tipo = multipart({"id": str(uuid.uuid4()), "texto": "En la bomba P-101 hay una pérdida de aceite debajo del sello y un compañero está limpiando al lado.", "equipo": "P-101"})
+urllib.request.urlopen(urllib.request.Request(base + "/api/registros", data=cuerpo, headers={"Content-Type": tipo}))
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     pag = nav.new_page(viewport={"width": 1320, "height": 880}); errores = []
@@ -89,4 +77,4 @@ with sync_playwright() as pw:
     chequeo("'Volver al dibujo' la quita", esperar(lambda: cod(base + "/portada.jpg") == 404, 8) is not None)
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()
-print(f"\n{ok} chequeos bien, {fallos} con falla"); sys.exit(1 if fallos else 0)
+terminar()
