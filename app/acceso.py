@@ -5,7 +5,10 @@
 - La contraseña se define la primera vez desde la propia computadora y se guarda con sal y PBKDF2
   en datos/acceso.json. Nunca se guarda ni se muestra en texto.
 - Las sesiones viven en memoria: duran 12 horas o hasta que se cierre ObseX.
-- Cinco intentos fallidos seguidos bloquean el ingreso desde ese origen durante 30 segundos.
+- Cinco intentos fallidos seguidos bloquean el ingreso desde ese origen durante 30 segundos. Lo mismo vale para el PIN
+  del revisor (cuando no hay contraseña definida), con su propia cuenta de fallos.
+- Un PIN correcto da un pase de 2 horas en una cookie (`obsex_pin`): así el audio, la foto y el CSV se abren sin poner
+  el PIN en la dirección. El pase vive en memoria y deja de valer si cambia el PIN.
 
 Alcance, para no prometer de más: la sesión protege las pantallas y todo lo del revisor (bandeja, audios,
 fotos, exportación, alta de equipos). Enviar un registro no exige sesión en esta versión (así la cola sin
@@ -22,10 +25,12 @@ from . import config
 DURACION_S = 12 * 3600
 ITERACIONES = 200_000
 MAX_FALLOS, BLOQUEO_S = 5, 30
+DURACION_PASE_S = 2 * 3600
 USUARIOS_DEMO = "martin@obsex.demo|Martín|operador, hse@obsex.demo|Responsable de HSE|revisor"
 
 _sesiones = {}   # token -> {email, nombre, rol, vence}
 _fallos = {}     # origen -> [momentos de los intentos fallidos]
+_pases = {}      # token -> {vence, huella del PIN}
 
 
 def usuarios():
@@ -78,6 +83,38 @@ def bloqueado(origen):
     return int(BLOQUEO_S - (ahora - recientes[0])) + 1 if len(recientes) >= MAX_FALLOS else 0
 
 
+def registrar_fallo(origen):
+    _fallos.setdefault(origen, []).append(time.time())
+
+
+def olvidar_fallos(origen):
+    _fallos.pop(origen, None)
+
+
+def _huella(pin):
+    return hashlib.sha256(("obsex-pin:" + pin).encode("utf-8")).hexdigest()
+
+
+def abrir_pase(pin):
+    """Pase de corta duración para quien dio bien el PIN. No contiene el PIN."""
+    ahora = time.time()
+    for t in [t for t, d in _pases.items() if d["vence"] < ahora]:
+        _pases.pop(t, None)
+    token = secrets.token_urlsafe(32)
+    _pases[token] = {"vence": ahora + DURACION_PASE_S, "huella": _huella(pin)}
+    return token
+
+
+def pase_ok(token, pin):
+    d = _pases.get(token or "")
+    if not d or not pin:
+        return False
+    if d["vence"] < time.time():
+        _pases.pop(token, None)
+        return False
+    return hmac.compare_digest(d["huella"], _huella(pin))
+
+
 def abrir_sesion(usuario):
     token = secrets.token_urlsafe(32)
     _sesiones[token] = dict(usuario, vence=time.time() + DURACION_S)
@@ -88,9 +125,9 @@ def entrar(correo, clave, origen):
     """Devuelve (token, usuario) o (None, None). El mensaje de error es el mismo para correo o contraseña mal."""
     u = usuarios().get((correo or "").strip().lower())
     if u and clave and _clave_ok(clave):
-        _fallos.pop(origen, None)
+        olvidar_fallos(origen)
         return abrir_sesion(u), u
-    _fallos.setdefault(origen, []).append(time.time())
+    registrar_fallo(origen)
     return None, None
 
 

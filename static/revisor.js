@@ -51,14 +51,28 @@ function pedirSesion() {   // la sesión venció o se cerró: se vuelve a pedir
   if (EN_APP && window.top !== window) { try { window.top.location.reload(); } catch (e) { /* otra página */ } return; }
   if (window.ObsexAcceso) window.ObsexAcceso.exigir({ rol: 'revisor' }).then((s) => { if (s) location.reload(); });
 }
+// El PIN viaja solo en la cabecera X-Pin, nunca en la dirección. Para el audio, la foto y el CSV (que se abren con una
+// dirección) el servidor da, a cambio del PIN, un pase de 2 horas en una cookie que no contiene el PIN.
 let pin = '';
 try { pin = sessionStorage.getItem('obsex.pin') || ''; } catch (e) { /* ignorar */ }
-const conPin = (url) => (pin ? url + (url.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin) : url);
+async function pedirPase() {
+  if (!pin) return true;
+  try {
+    const r = await fetch('/api/acceso/pin', { method: 'POST', headers: { 'X-Pin': pin }, cache: 'no-store' });
+    if (r.status === 401) { mostrarPin('PIN incorrecto.'); return false; }
+    if (r.status === 429) { mostrarPin(await detalle(r, 'Demasiados intentos. Esperá un momento.')); return false; }
+  } catch (e) { /* sin conexión: se sigue con la cabecera */ }
+  return true;
+}
+async function detalle(r, porDefecto) {
+  try { return (await r.json()).detail || porDefecto; } catch (e) { return porDefecto; }
+}
 async function api(url, opciones) {
   const o = Object.assign({ cache: 'no-store' }, opciones);
   o.headers = Object.assign({}, o.headers, pin ? { 'X-Pin': pin } : {});
   const r = await fetch(url, o);
-  if (r.status === 401) { if (requiereSesion) pedirSesion(); else mostrarPin(true); throw new Error('PIN'); }
+  if (r.status === 401) { if (requiereSesion) pedirSesion(); else mostrarPin('PIN incorrecto.'); throw new Error('PIN'); }
+  if (r.status === 429 && !requiereSesion) { mostrarPin(await detalle(r, 'Demasiados intentos.')); throw new Error('PIN'); }
   if (!r.ok) {
     let det = 'HTTP ' + r.status;
     try { det = (await r.json()).detail || det; } catch (e) { /* sin cuerpo */ }
@@ -66,17 +80,20 @@ async function api(url, opciones) {
   }
   return r.json();
 }
-function mostrarPin(errorPrevio) {
+function mostrarPin(error) {
   $('pin-caja').hidden = false; $('cuerpo').hidden = true;
-  $('pin-error').hidden = !errorPrevio;
+  $('pin-error').hidden = !error;
+  if (error) $('pin-error').textContent = error;
 }
-$('pin-ok').addEventListener('click', () => {
+$('pin-ok').addEventListener('click', async () => {
   pin = $('pin').value.trim();
   try { sessionStorage.setItem('obsex.pin', pin); } catch (e) { /* ignorar */ }
+  if (!(await pedirPase())) return;
   $('pin-caja').hidden = true; $('cuerpo').hidden = false;
-  $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
   cargarLista();
 });
+// el pase dura 2 horas: se renueva antes de que venza mientras la bandeja esté abierta
+setInterval(() => { if (pin && $('pin-caja').hidden) pedirPase(); }, 30 * 60 * 1000);
 
 /* ---------------------------------------------------------------- bandeja */
 let filtro = 'pendientes';
@@ -91,7 +108,7 @@ document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('cli
   filtro = b.dataset.f;
   retener = false;
   document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('act', x === b));
-  $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
+  $('exportar').href = '/api/export.csv?filtro=' + filtroExport();
   cargarLista();
 }));
 
@@ -223,7 +240,7 @@ function pintarDetalle() {
   const btnReintentar = d.puede_reintentar ? el('button', { id: 'btn-reintentar', class: 'secundario', type: 'button' }, 'Reintentar') : null;
   if (btnReintentar) btnReintentar.addEventListener('click', () => reintentar(d, btnReintentar));
 
-  const url =(ruta) => conPin('/api/registros/' + d.registro_id + ruta);
+  const url = (ruta) => '/api/registros/' + d.registro_id + ruta;
   const bloques = [
     el('div', { class: 'imprimir-titulo' }, el('h1', {}, 'ObseX · Registro de condición observada'),
       el('p', {}, 'Registro ' + d.registro_id + ' · observación ' + (d.idx + 1) + ' · recibido ' + fechaHora(d.recibido))),
@@ -307,7 +324,8 @@ async function reintentar(d, btn) {
 
 async function enviarRevision(accion, datos) {
   const d = detalleActual;
-  const cuerpo = { accion, revisor: $('revisor-nombre').value.trim() };
+  const cuerpo = { accion };
+  if (!requiereSesion) cuerpo.revisor = $('revisor-nombre').value.trim();   // con sesión, firma el servidor con el correo
   if (datos) cuerpo.datos = datos;
   try {
     await api('/api/observaciones/' + d.registro_id + '/' + d.idx, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
@@ -323,11 +341,12 @@ async function enviarRevision(accion, datos) {
 /* ---------------------------------------------------------------- arranque */
 try { $('revisor-nombre').value = localStorage.getItem('obsex.revisor') || ''; } catch (e) { /* ignorar */ }
 $('revisor-nombre').addEventListener('change', () => { try { localStorage.setItem('obsex.revisor', $('revisor-nombre').value.trim()); } catch (e) { /* ignorar */ } });
-$('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
+$('exportar').href = '/api/export.csv?filtro=' + filtroExport();
 window.addEventListener('beforeunload', (e) => { if (sucio) { e.preventDefault(); e.returnValue = ''; } });
 fetch('/api/estado').then((r) => r.json()).then(async (e) => {
   requiereSesion = !!e.requiere_sesion;
+  $('revisor-nombre').hidden = requiereSesion;   // con sesión, el nombre sale de la sesión
   if (requiereSesion && !EN_APP && window.ObsexAcceso) await window.ObsexAcceso.exigir({ rol: 'revisor' });
-  if (e.requiere_pin && !pin) mostrarPin(false); else cargarLista();
+  if (e.requiere_pin && !pin) mostrarPin(''); else if (!e.requiere_pin || (await pedirPase())) cargarLista();
 }).catch(() => cargarLista());
 setInterval(() => { if ($('pin-caja').hidden) cargarLista(); }, 4000);

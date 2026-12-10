@@ -263,6 +263,22 @@ with sync_playwright() as pw:
     csv = urllib.request.urlopen(base + "/api/export.csv?filtro=todas").read().decode("utf-8-sig")
     chequeo("exporta CSV con filas", len(csv.strip().splitlines()) >= 4, csv[:200])
 
+    print("Revisor: audio, foto y CSV sin el PIN en la dirección (H3)")
+    href = rev.get_attribute("#exportar", "href") or ""
+    chequeo("el enlace del CSV no lleva PIN", href.startswith("/api/export.csv") and "pin" not in href.lower(), href)
+    r = rev.request.get(base + href)
+    chequeo("y descarga el CSV", r.ok and r.text().lstrip("\ufeff").startswith("registro_id;"), r.status)
+    src = rev.evaluate("document.querySelector('#detalle img.foto') ? document.querySelector('#detalle img.foto').getAttribute('src') : ''")
+    chequeo("la dirección de la foto no lleva PIN", bool(src) and "pin" not in src.lower(), src)
+    items_todas = json.loads(rev.request.get(base + "/api/bandeja?filtro=todas").text()).get("items", [])
+    con_audio = next((i for i in items_todas if i.get("tiene_audio")), None)
+    if con_audio:
+        ra = rev.request.get(base + "/api/registros/" + con_audio["registro_id"] + "/audio")
+        chequeo("el audio se sirve con su tipo y nosniff", ra.ok and ra.headers.get("content-type", "").startswith(("audio/", "video/"))
+                and ra.headers.get("x-content-type-options") == "nosniff", (ra.status, ra.headers.get("content-type")))
+    else:
+        chequeo("hay un registro con audio en la bandeja", False)
+
     print("Equipo por QR: abrir, registrar sin conexión, informe")
     pag.goto(base + "/e/P-101")
     pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)

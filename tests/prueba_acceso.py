@@ -55,6 +55,103 @@ chequeo("desde afuera no se puede definir ni se ve la lista de correos", not e["
 st, _ = pedir("/api/acceso/definir", {"clave": "x" * 12}, REMOTO)
 chequeo("definir la contraseña desde afuera se rechaza", st == 403, st)
 
+# --- S3 (H3): PIN del revisor, antes de definir la contraseña ---------------------------------------------------------
+# obsex_pc.py genera un PIN si no hay contraseña. Se lee desde esta computadora, como lo ve la persona en la ventana.
+
+def pedir_h3(metodo, ruta, cuerpo=None, cab=None, ctype="application/json"):
+    """Como pedir(), con método y Content-Type elegidos; devuelve también las cabeceras de la respuesta."""
+    datos = cuerpo if isinstance(cuerpo, bytes) else (json.dumps(cuerpo).encode() if cuerpo is not None else None)
+    req = urllib.request.Request(base + ruta, data=datos, method=metodo, headers={"Content-Type": ctype, **(cab or {})})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.read(), r.headers
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(), e.headers
+
+
+def alta_h3(texto, foto_png=None):
+    """Alta sin sesión (regla 4), con foto opcional, y espera a que termine de procesarse."""
+    rid = str(uuid.uuid4())
+    borde = uuid.uuid4().hex
+    partes = [f'--{borde}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+              for k, v in {"id": rid, "creado": "2026-12-10T10:00:00Z", "texto": texto}.items()]
+    if foto_png:
+        partes.append((f'--{borde}\r\nContent-Disposition: form-data; name="foto"; filename="f.png"\r\n'
+                       "Content-Type: image/png\r\n\r\n").encode() + foto_png + b"\r\n")
+    partes.append(f"--{borde}--\r\n".encode())
+    st, _, _ = pedir_h3("POST", "/api/registros", b"".join(partes), ctype=f"multipart/form-data; boundary={borde}")
+    esperar(lambda: json.loads(pedir_h3("GET", "/api/registros/" + rid)[1])["estado"] in ("listo", "a_mano"), 20)
+    return rid, st
+
+
+PNG_H3 = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+          b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
+
+print("PIN del revisor (S3), antes de definir la contraseña")
+st, pc_e = pedir("/api/pc/estado")
+pin_h3 = (pc_e or {}).get("pin") or ""
+chequeo("sin contraseña, la aplicación generó un PIN", st == 200 and len(pin_h3) == 6, st)
+rid_pin, st = alta_h3("Hay una pérdida de aceite en la bomba P-101, prueba del PIN.", PNG_H3)
+chequeo("enviar un registro sigue sin pedir PIN ni sesión", st == 201, st)
+AFUERA = {"cf-connecting-ip": "203.0.113.40"}
+st, _, _ = pedir_h3("GET", "/api/bandeja", cab=AFUERA)
+chequeo("desde afuera, sin PIN, la bandeja responde 401", st == 401, st)
+st, _, _ = pedir_h3("GET", "/api/bandeja?pin=" + pin_h3, cab=AFUERA)
+chequeo("el PIN en la dirección (?pin=) se rechaza", st == 401, st)
+st, _, _ = pedir_h3("GET", "/api/registros/" + rid_pin + "/foto?pin=" + pin_h3, cab=AFUERA)
+chequeo("también para la foto", st == 401, st)
+st, _, _ = pedir_h3("GET", "/api/bandeja", cab={**AFUERA, "X-Pin": pin_h3})
+chequeo("con el PIN en la cabecera X-Pin, la bandeja responde", st == 200, st)
+mal = str((int(pin_h3) + 1) % 900000 + 100000) if pin_h3 else "000000"
+ATACANTE = {"cf-connecting-ip": "203.0.113.66"}
+cods = [pedir_h3("GET", "/api/bandeja", cab={**ATACANTE, "X-Pin": mal})[0] for _ in range(6)]
+chequeo("cinco PIN equivocados dan 401 y el sexto queda bloqueado (429)", cods[:5] == [401] * 5 and cods[5] == 429, cods)
+st, _, _ = pedir_h3("GET", "/api/bandeja", cab={**ATACANTE, "X-Pin": pin_h3})
+chequeo("bloqueado, ni el PIN correcto pasa", st == 429, st)
+st, _, _ = pedir_h3("GET", "/api/bandeja", cab={**AFUERA, "X-Pin": pin_h3})
+chequeo("el bloqueo es de ese origen: otro sigue entrando", st == 200, st)
+st, _, h = pedir_h3("POST", "/api/acceso/pin", cab={**AFUERA, "X-Pin": pin_h3})
+galleta = (h.get("Set-Cookie") or "") if h else ""
+chequeo("el PIN se cambia por un pase en una cookie HttpOnly que no contiene el PIN",
+        st == 200 and galleta.startswith("obsex_pin=") and "httponly" in galleta.lower() and pin_h3 not in galleta, (st, galleta[:40]))
+pase = galleta.split(";")[0]
+st, cuerpo_foto, hf = pedir_h3("GET", "/api/registros/" + rid_pin + "/foto", cab={**AFUERA, "Cookie": pase})
+chequeo("con el pase, la foto se abre sin PIN en la dirección", st == 200 and cuerpo_foto == PNG_H3 and "nosniff" in (hf.get("X-Content-Type-Options") or ""), st)
+st, _, _ = pedir_h3("GET", "/api/export.csv?filtro=todas", cab={**AFUERA, "Cookie": "obsex_pin=inventado"})
+chequeo("un pase inventado no sirve", st == 401, st)
+
+with sync_playwright() as pw:
+    nav = pw.chromium.launch()
+    errores_pin = []
+    ctx_pin = nav.new_context(viewport={"width": 1280, "height": 860}, extra_http_headers={"cf-connecting-ip": "203.0.113.41"})
+    rev = ctx_pin.new_page()
+    rev.on("pageerror", lambda er: errores_pin.append(str(er)))
+    rev.goto(base + "/revisor.html")
+    chequeo("en el navegador, desde afuera, la bandeja pide el PIN", esperar(lambda: rev.is_visible("#pin-caja")) is not None)
+    rev.fill("#pin", mal)
+    rev.click("#pin-ok")
+    chequeo("con un PIN equivocado avisa y no abre", esperar(lambda: rev.is_visible("#pin-error") and rev.is_visible("#pin-caja")) is not None)
+    rev.fill("#pin", pin_h3)
+    rev.click("#pin-ok")
+    chequeo("con el PIN bueno abre la bandeja", esperar(lambda: rev.locator(".item").count() >= 1) is not None)
+    n_foto = esperar(lambda: [i for i in range(rev.locator(".item").count()) if "foto" in rev.locator(".item").nth(i).inner_text()] or None, 8)
+    if n_foto:
+        rev.locator(".item").nth(n_foto[0]).click()
+        ok_foto = esperar(lambda: rev.evaluate("(() => { const i = document.querySelector('#detalle img.foto'); return !!(i && i.complete && i.naturalWidth > 0); })()"), 8)
+        chequeo("la foto se ve en el detalle con el pase", ok_foto is not None)
+        src = rev.evaluate("document.querySelector('#detalle img.foto') ? document.querySelector('#detalle img.foto').src : ''")
+        chequeo("y su dirección no lleva el PIN", src and "pin" not in src.lower(), src)
+    else:
+        chequeo("hay un registro con foto en la bandeja", False)
+    href = rev.get_attribute("#exportar", "href") or ""
+    chequeo("el enlace del CSV no lleva el PIN", "pin" not in href.lower(), href)
+    r = rev.request.get(base + href)
+    chequeo("y el CSV se descarga con el pase", r.ok and r.text().lstrip(chr(0xFEFF)).startswith("registro_id;"), (r.status, r.text()[:60]))
+    chequeo("la cookie del pase no guarda el PIN", all(ck["value"] != pin_h3 for ck in ctx_pin.cookies() if ck["name"] == "obsex_pin")
+            and any(ck["name"] == "obsex_pin" and ck["httpOnly"] for ck in ctx_pin.cookies()))
+    chequeo("sin errores de JavaScript en la bandeja con PIN", not errores_pin, errores_pin)
+    nav.close()
+
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     errores = []
@@ -102,6 +199,14 @@ with sync_playwright() as pw:
     chequeo("el correo entra sin importar mayúsculas", st == 200 and tok.get("rol") == "revisor", st)
     st, _ = pedir("/api/bandeja", cab={"Authorization": "Bearer " + tok.get("token", "")})
     chequeo("con la sesión, la bandeja responde", st == 200, st)
+
+    print("La firma del revisor sale de la sesión (S5)")
+    rid_s5, _ = alta_h3("Hay una pérdida de aceite en el pad 3, prueba de la firma del revisor.")
+    sesion_h3 = {"Authorization": "Bearer " + tok.get("token", "")}
+    st, _, _ = pedir_h3("PUT", f"/api/observaciones/{rid_s5}/0", {"accion": "aprobar", "revisor": "Otra Persona"}, sesion_h3)
+    st2, det_s5, _ = pedir_h3("GET", f"/api/observaciones/{rid_s5}/0", cab=sesion_h3)
+    firma = json.loads(det_s5).get("revisor") if st2 == 200 else None
+    chequeo("aprobar guarda el correo de la sesión aunque el cuerpo diga otro nombre", st == 200 and firma == "hse@obsex.demo", (st, firma))
 
     print("Cerrar sesión y volver a entrar (lo que se muestra en la demo)")
     pag.click("#pc-salir")

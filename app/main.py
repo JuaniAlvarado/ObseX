@@ -14,9 +14,10 @@ import subprocess
 import sys
 import threading
 import time
+import ipaddress
 import traceback
 from contextlib import asynccontextmanager
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,7 +28,17 @@ from . import acceso, config, db, ia
 from . import pc as pc_app
 from .validar import validar
 
-VERSION = "2.4.1"
+
+
+def _leer_version():
+    """La versión sale del archivo VERSION de la raíz: es la misma que usan el lanzador y las Releases."""
+    try:
+        return (config.RAIZ / "VERSION").read_text(encoding="utf-8").strip() or "desconocida"
+    except OSError:
+        return "desconocida"
+
+
+VERSION = _leer_version()
 ESTATICOS = config.RAIZ / "static"
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
@@ -57,6 +68,42 @@ app = FastAPI(title="ObseX", version=VERSION, lifespan=_ciclo)
 # ORIGENES_PERMITIDOS (separados por coma).
 _origenes = [o.strip() for o in config.clave("ORIGENES_PERMITIDOS").split(",") if o.strip()] or ["*"]
 app.add_middleware(CORSMiddleware, allow_origins=_origenes, allow_methods=["*"], allow_headers=["*"])
+
+
+_LOCALES_HOST = ("localhost", "127.0.0.1", "::1")
+DOMINIO_TUNEL_RAPIDO = ".trycloudflare.com"
+
+
+def _host_permitido(host):
+    """Hosts que se aceptan: esta computadora, cualquier IP escrita como número (la de la red local con --red),
+    el túnel rápido de cloudflared (*.trycloudflare.com, que reenvía el Host público) y el de URL_PUBLICA.
+    Un nombre ajeno se rechaza: es lo que usa un ataque de DNS rebinding contra 127.0.0.1."""
+    if not host:
+        return True                       # HTTP/1.0 sin Host: no lo manda un navegador, no sirve para rebinding
+    try:
+        nombre = (urlsplit("//" + host).hostname or "").rstrip(".").lower()
+    except ValueError:
+        return False
+    if not nombre:
+        return False
+    if nombre in _LOCALES_HOST or nombre.endswith(".localhost"):
+        return True
+    try:
+        ipaddress.ip_address(nombre)
+        return True
+    except ValueError:
+        pass
+    if nombre.endswith(DOMINIO_TUNEL_RAPIDO):
+        return True
+    publica = (urlsplit(config.url_publica()).hostname or "").lower() if config.url_publica() else ""
+    return bool(publica) and nombre == publica
+
+
+@app.middleware("http")
+async def validar_host(request: Request, call_next):
+    if not _host_permitido(request.headers.get("host", "")):
+        return JSONResponse({"detail": "Host no permitido"}, status_code=400)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -99,6 +146,27 @@ def _sesion(request: Request):
     return acceso.sesion(_token(request))
 
 
+COOKIE_PIN = "obsex_pin"
+
+
+def _comprobar_pin(request: Request, pin, aceptar_pase=True):
+    """PIN del revisor: solo en la cabecera X-Pin (nunca en la dirección) o con el pase de la cookie.
+    Cinco PIN equivocados seguidos bloquean ese origen 30 segundos: el sexto ya no se compara."""
+    origen = "pin:" + _origen(request)
+    espera = acceso.bloqueado(origen)
+    if espera:
+        raise HTTPException(429, f"Demasiados intentos. Probá de nuevo en {espera} segundos.")
+    if aceptar_pase and acceso.pase_ok(request.cookies.get(COOKIE_PIN), pin):
+        return
+    dado = request.headers.get("x-pin") or ""
+    if dado and hmac.compare_digest(dado.encode("utf-8"), pin.encode("utf-8")):
+        acceso.olvidar_fallos(origen)
+        return
+    if dado:                              # sin PIN no cuenta como intento: la página lo pide antes de mandarlo
+        acceso.registrar_fallo(origen)
+    raise HTTPException(401, "PIN incorrecto")
+
+
 def exigir_pin(request: Request):
     """Todo lo del revisor. Con el inicio de sesión configurado hace falta una sesión de revisor.
     Sin configurar, vale lo anterior: abre directo desde esta computadora y pide PIN desde afuera."""
@@ -110,9 +178,7 @@ def exigir_pin(request: Request):
     pin = config.clave("PIN_REVISOR")
     if not pin or _es_local(request):
         return
-    dado = request.headers.get("x-pin") or request.query_params.get("pin") or ""
-    if not hmac.compare_digest(dado, pin):
-        raise HTTPException(401, "PIN incorrecto")
+    _comprobar_pin(request, pin)
 
 
 def _tipo_base(tipo):
@@ -571,6 +637,23 @@ async def acceso_entrar(request: Request):
     return _respuesta_sesion(request, token, usuario)
 
 
+@app.post("/api/acceso/pin")
+def acceso_pin(request: Request):
+    """Cambia el PIN (cabecera X-Pin) por un pase de 2 horas en una cookie, para abrir audio, foto y CSV
+    sin poner el PIN en la dirección."""
+    if acceso.configurado():
+        raise HTTPException(409, "Esta instalación usa inicio de sesión, no PIN")
+    pin = config.clave("PIN_REVISOR")
+    if not pin or _es_local(request):
+        return {"ok": True, "pase": False}
+    _comprobar_pin(request, pin, aceptar_pase=False)
+    resp = JSONResponse({"ok": True, "pase": True, "dura_s": acceso.DURACION_PASE_S})
+    seguro = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    resp.set_cookie(COOKIE_PIN, acceso.abrir_pase(pin), max_age=acceso.DURACION_PASE_S, httponly=True,
+                    samesite="strict", secure=seguro, path="/api/")
+    return resp
+
+
 @app.post("/api/acceso/salir")
 def acceso_salir(request: Request):
     acceso.salir(_token(request))
@@ -745,10 +828,18 @@ async def revisar(request: Request, rid: str, idx: int):
             estado = "aprobada" if final == json.loads(o["datos_ia"]) else "corregida"
         else:
             estado = "descartada"
+        # Quién revisó: con sesión, el correo de la sesión (el cuerpo no cuenta). Sin sesión, el nombre que escribió
+        # la persona, rotulado como declarado: nadie lo comprobó.
+        quien = _sesion(request)
+        if quien:
+            firma = quien["email"]
+        else:
+            nombre = str(cuerpo.get("revisor") or "").strip()[:40]
+            firma = f"{nombre} (nombre declarado)" if nombre else ""
         # El control va en el mismo UPDATE: si el registro se está procesando, esta ficha puede estar por cambiar.
         cur = c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=? "
                         "AND NOT EXISTS (SELECT 1 FROM registros WHERE id=? AND estado IN ('recibido','procesando'))",
-                        (db.jd(final), estado, db.ahora(), (cuerpo.get("revisor") or "")[:60], rid, idx, rid))
+                        (db.jd(final), estado, db.ahora(), firma, rid, idx, rid))
         if cur.rowcount == 0:
             raise HTTPException(409, "El registro se está volviendo a ordenar. Esperá a que termine y abrilo de nuevo.")
     return {"ok": True, "estado": estado}
@@ -820,6 +911,16 @@ COLUMNAS = ["registro_id", "n", "recibido", "reportante", "equipo_codigo", "equi
             "modo_ia", "revisado_en"]
 
 
+_INICIO_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _celda(v):
+    """Una celda de texto que una planilla tomaría como fórmula lleva un apóstrofo adelante."""
+    if isinstance(v, str) and v.startswith(_INICIO_FORMULA):
+        return "'" + v
+    return v
+
+
 @app.get("/api/export.csv")
 def exportar(request: Request, filtro: str = "aprobadas"):
     exigir_pin(request)
@@ -834,7 +935,7 @@ def exportar(request: Request, filtro: str = "aprobadas"):
         if filtro == "aprobadas" and f["estado"] not in ("aprobada", "corregida"):
             continue
         fin, orig = json.loads(f["datos_final"]), json.loads(f["datos_ia"])
-        w.writerow([f["registro_id"], f["idx"] + 1, f["recibido"], f["reportante"], f["equipo"] or "", f["e_nombre"] or "",
+        w.writerow(_celda(v) for v in [f["registro_id"], f["idx"] + 1, f["recibido"], f["reportante"], f["equipo"] or "", f["e_nombre"] or "",
                     f["estado"], "sí" if f["estado"] == "corregida" else "no", f["resuelta_en"] or "", fin["resumen"],
                     fin["tipo_condicion"], fin["lugar"] or "", fin["tarea_en_curso"] or "", fin["descripcion"],
                     fin["potencial_dano"] or "", fin["exposicion_personas"], fin["control_afectado"] or "",
