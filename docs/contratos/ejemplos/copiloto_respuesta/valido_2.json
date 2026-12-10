@@ -1,0 +1,32 @@
+{
+  "version": "copiloto.respuesta.v1",
+  "pregunta_id": "p-0002",
+  "estado": "sin_datos",
+  "modo": "simulado",
+  "modelo": null,
+  "rotulo": "simulado",
+  "texto": "No encontré observaciones que respondan esa pregunta en tu sitio y en el período consultado.",
+  "consultas": [
+    {
+      "id": "q1",
+      "herramienta": "buscar_texto",
+      "parametros": {
+        "filtros": {},
+        "texto": "grúa sin señalero",
+        "limite": 10
+      },
+      "resultado": {
+        "n": 0,
+        "excluidos_simulados": 0,
+        "ids": [],
+        "grupos": []
+      },
+      "error": null
+    }
+  ],
+  "citas": [],
+  "cifras": [],
+  "citas_quitadas": 0,
+  "cifras_quitadas": 0,
+  "avisos": []
+}

@@ -1,0 +1,59 @@
+{
+  "version": "copiloto.respuesta.v1",
+  "pregunta_id": "p-0003",
+  "estado": "respondida",
+  "modo": "real",
+  "modelo": "modelo-de-ejemplo",
+  "rotulo": "Respuesta generada por IA a partir de las fichas citadas. Revisá las fichas antes de decidir.",
+  "texto": "Por tipo, lo más reportado del mes es eléctrico (4), seguido de orden y limpieza (2).",
+  "consultas": [
+    {
+      "id": "q1",
+      "herramienta": "contar",
+      "parametros": {
+        "filtros": {
+          "desde": "2026-11-01",
+          "hasta": "2026-11-30"
+        },
+        "unidad": "reportes",
+        "por": "tipo_condicion"
+      },
+      "resultado": {
+        "n": null,
+        "excluidos_simulados": 0,
+        "ids": [],
+        "grupos": [
+          {
+            "clave": "electrico",
+            "n": 4
+          },
+          {
+            "clave": "orden_y_limpieza",
+            "n": 2
+          }
+        ]
+      },
+      "error": null
+    }
+  ],
+  "citas": [],
+  "cifras": [
+    {
+      "marca": "{{q1.clave:electrico}}",
+      "consulta": "q1",
+      "clave": "electrico",
+      "valor": 4
+    },
+    {
+      "marca": "{{q1.clave:orden_y_limpieza}}",
+      "consulta": "q1",
+      "clave": "orden_y_limpieza",
+      "valor": 2
+    }
+  ],
+  "citas_quitadas": 1,
+  "cifras_quitadas": 0,
+  "avisos": [
+    "Se quitó una cita que no salió de las consultas."
+  ]
+}

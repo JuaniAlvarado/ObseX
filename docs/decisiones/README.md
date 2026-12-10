@@ -40,6 +40,9 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Aceptada (10/12/2026) |
 | [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Aceptada (10/12/2026) |
 | [0019](0019-analisis-estatico-con-herramienta-externa.md) | Análisis estático de Python con una herramienta externa (ruff) solo en la integración continua | Aceptada (10/12/2026) |
+| [0020](0020-agrupacion-de-reportes.md) | Agrupación de reportes de la misma condición: candidatos por reglas y FTS5, el modelo compara, una persona vincula; reportes y condiciones | Propuesta |
+| [0021](0021-copiloto-preguntale-a-obsex.md) | Copiloto "Preguntale a ObseX": cuatro herramientas de consulta del servidor, cifras y citas verificadas, solo lectura | Propuesta |
+| [0022](0022-patrones-y-sugerencia-de-capa.md) | Patrones de riesgo emergente calculados por el servidor y sugerencia de CAPA con casos previos citados | Propuesta |
 | [0023](0023-seguridad-de-la-ia-sobre-el-historial.md) | Seguridad de la IA sobre el historial: sitio y rol de la sesión, inyección directa e indirecta, datos hacia Claude, topes y agrupación | Propuesta |
 | [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
 

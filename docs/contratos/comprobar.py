@@ -34,6 +34,11 @@ ESQUEMAS = {
     "cola_transiciones": "cola_transiciones.schema.json",
     "capa": "capa.schema.json",
     "traspaso": "traspaso.schema.json",
+    "grupo": "grupo.schema.json",
+    "copiloto_pregunta": "copiloto_pregunta.schema.json",
+    "copiloto_respuesta": "copiloto_respuesta.schema.json",
+    "alerta_patron": "alerta_patron.schema.json",
+    "sugerencia_capa": "sugerencia_capa.schema.json",
 }
 ESTADO_POR_FUENTE = {"relato": "dicho", "declarado": "dicho", "foto": "deducido", "deducido": "deducido", None: "faltante"}
 
@@ -140,8 +145,176 @@ def coherencia_traspaso(t):
     return errs
 
 
+# ---- IA proactiva (ADR 0020 a 0022)
+
+ORDEN_PRIORIDAD = {None: 0, "baja": 1, "media": 2, "alta": 3}
+NO_PERSONAS = {"ia", "reglas", "sistema"}
+
+
+def coherencia_grupo(g):
+    """ADR 0020: urgencia = máxima de los miembros sugeridos o vinculados; vincular exige una persona."""
+    errs = []
+    activos = [m for m in g["miembros"] if m["estado"] in ("sugerido", "vinculado")]
+    esperado = {"peligro_inmediato": any(m["peligro_inmediato"] is True for m in activos),
+                "confirmar_urgencia": any(m["confirmar_urgencia"] for m in activos),
+                "prioridad": max((m["prioridad"] for m in activos), key=lambda p: ORDEN_PRIORIDAD[p], default=None)}
+    if g["urgencia"] != esperado:
+        errs.append(f"la urgencia del grupo {g['urgencia']} no es la máxima de sus miembros {esperado} (regla 5)")
+    ids = [m["id"] for m in g["miembros"]]
+    if len(ids) != len(set(ids)):
+        errs.append("un reporte figura dos veces en el grupo")
+    for m in g["miembros"]:
+        if m["estado"] != "sugerido" and (not m["decidido_por"] or m["decidido_por"] in NO_PERSONAS):
+            errs.append(f"{m['id']}: '{m['estado']}' sin una persona que lo decida (regla 2)")
+        if m["estado"] == "desvinculado" and not m["motivo"]:
+            errs.append(f"{m['id']}: desvinculado sin motivo")
+    vinculados = sum(m["estado"] == "vinculado" for m in g["miembros"])
+    if g["estado"] in ("confirmado", "cerrado") and (vinculados < 2 or not g["confirmado_por"]):
+        errs.append("un grupo confirmado necesita dos reportes vinculados y quién lo confirmó")
+    if g["estado"] == "propuesto" and vinculados:
+        errs.append("un grupo propuesto no puede tener reportes vinculados")
+    if g["estado"] == "anulado" and not g["motivo"]:
+        errs.append("grupo anulado sin motivo")
+    if g["modo"] == "simulado" and "simulado" not in (g["rotulo"] or ""):
+        errs.append("modo simulado sin el rótulo (regla 1)")
+    return errs
+
+
+COPILOTO_FIJOS = {
+    "sin_datos": "No encontré observaciones que respondan esa pregunta en tu sitio y en el período consultado.",
+    "peligro": "Si hay peligro inmediato, avisá por radio o teléfono. Para registrarlo, usá la captura.",
+    "no_disponible": "El copiloto no está disponible en esta instalación.",
+}
+COPILOTO_ROTULO = "Respuesta generada por IA a partir de las fichas citadas. Revisá las fichas antes de decidir."
+REQUERIDO_POR_HERRAMIENTA = {"contar": "unidad", "buscar_texto": "texto", "detalle": "id", "listar": "orden"}
+
+
+def coherencia_copiloto(r):
+    """ADR 0021: citas y cifras salen de las consultas de la misma pregunta; respuestas fijas; rótulo."""
+    errs = []
+    consultas = {q["id"]: q for q in r["consultas"]}
+    if len(consultas) != len(r["consultas"]):
+        errs.append("dos consultas con el mismo id")
+    for q in r["consultas"]:
+        par = q["parametros"]
+        falta = REQUERIDO_POR_HERRAMIENTA[q["herramienta"]]
+        if falta not in par:
+            errs.append(f"{q['id']}: '{q['herramienta']}' sin '{falta}'")
+        if "limite" in par and not 1 <= par["limite"] <= 20:
+            errs.append(f"{q['id']}: límite fuera de 1 a 20")
+        if q["herramienta"] == "contar" and q["resultado"]["ids"]:
+            errs.append(f"{q['id']}: 'contar' no devuelve ids")
+    for c in r["citas"]:
+        vistos = set()
+        for qid in c["consultas"]:
+            q = consultas.get(qid)
+            if q is None:
+                errs.append(f"cita {c['id']}: la consulta {qid} no existe")
+            elif q["herramienta"] == "contar":
+                errs.append(f"cita {c['id']}: {qid} es un conteo y no da fichas")
+            else:
+                vistos |= set(q["resultado"]["ids"])
+        if c["id"] not in vistos:
+            errs.append(f"cita {c['id']}: no salió de ninguna consulta de esta pregunta")
+    valores = set()
+    for f in r["cifras"]:
+        q = consultas.get(f["consulta"])
+        if q is None:
+            errs.append(f"cifra {f['marca']}: la consulta no existe")
+            continue
+        res = q["resultado"]
+        real = res["n"] if f["clave"] is None else next((g["n"] for g in res["grupos"] if g["clave"] == f["clave"]), None)
+        if real != f["valor"]:
+            errs.append(f"cifra {f['marca']}: dice {f['valor']} y la consulta da {real}")
+        valores.add(f["valor"])
+    for num in re.findall(r"\b\d+\b", r["texto"]):
+        if int(num) not in valores:
+            errs.append(f"el texto dice {num} y no es una cifra de las consultas")
+    if "{{" in r["texto"]:
+        errs.append("quedó una marca sin reemplazar")
+    fijo = COPILOTO_FIJOS.get(r["estado"])
+    if fijo and r["texto"] != fijo:
+        errs.append(f"estado '{r['estado']}' con un texto distinto del fijo")
+    if r["estado"] in ("sin_datos", "peligro", "no_disponible") and (r["citas"] or r["cifras"]):
+        errs.append(f"estado '{r['estado']}' con citas o cifras")
+    if r["estado"] == "sin_datos" and any(q["resultado"]["ids"] or q["resultado"]["n"] or q["resultado"]["grupos"]
+                                          for q in r["consultas"]):
+        errs.append("'sin_datos' con consultas que sí devolvieron algo")
+    if r["estado"] in ("peligro", "no_disponible") and r["consultas"]:
+        errs.append(f"estado '{r['estado']}' no consulta")
+    if r["estado"] == "respondida" and r["modo"] != "simulado" and r["rotulo"] != COPILOTO_ROTULO:
+        errs.append("respuesta redactada sin el rótulo")
+    if r["modo"] == "simulado" and "simulado" not in (r["rotulo"] or ""):
+        errs.append("modo simulado sin el rótulo (regla 1)")
+    if (r["citas_quitadas"] or r["cifras_quitadas"]) and not r["avisos"]:
+        errs.append("se quitaron citas o cifras sin avisar")
+    return errs
+
+
+EJES_POR_TIPO = {"equipo_tipo_turno": [{"equipo", "tipo_condicion", "turno"}],
+                 "leves_en_aumento": [{"tipo_condicion"}, {"sector"}],
+                 "vencidas_por_sector": [{"sector"}]}
+
+
+def coherencia_alerta(a):
+    """ADR 0022: n = miembros, n >= umbral, ejes según el tipo, leves con el doble, revisión con persona."""
+    errs = []
+    if a["n"] != len(a["miembros"]) or len(set(a["miembros"])) != len(a["miembros"]):
+        errs.append(f"n = {a['n']} y hay {len(set(a['miembros']))} miembros distintos")
+    if a["n"] < a["umbral"]["valor"]:
+        errs.append("una alerta bajo el umbral")
+    if not any(req <= set(a["ejes"]) for req in EJES_POR_TIPO[a["tipo"]]):
+        errs.append(f"'{a['tipo']}' sin los ejes que le corresponden")
+    if a["tipo"] == "leves_en_aumento":
+        if a["n_anterior"] is None or a["n"] < 2 * a["n_anterior"]:
+            errs.append("'leves_en_aumento' sin el doble que la ventana anterior")
+    elif a["n_anterior"] is not None:
+        errs.append("n_anterior solo va en 'leves_en_aumento'")
+    if a["estado"] != "nueva" and not a["revisada_por"]:
+        errs.append("revisada sin quién")
+    if a["estado"] == "descartada" and not a["motivo"]:
+        errs.append("descartada sin motivo")
+    return errs
+
+
+SIN_ANTECEDENTES = "No hay acciones cerradas y verificadas parecidas en tu sitio. La acción se define sin antecedentes."
+
+
+def coherencia_sugerencia(s):
+    """ADR 0022: cada ítem cita casos que están en la lista; 'sin antecedentes' sin casos ni ítems y con el aviso fijo."""
+    errs = []
+    refs = [c["ref"] for c in s["casos"]]
+    if len(refs) != len(set(refs)):
+        errs.append("dos casos con la misma ref")
+    items = [("contencion", i) for i in s["contencion"]] + [("causa_raiz", i) for i in s["causa_raiz"]]
+    for lista, it in items:
+        if not it["citas"]:
+            errs.append(f"{lista}: un ítem sin cita")
+        for c in it["citas"]:
+            if c not in refs:
+                errs.append(f"{lista}: cita {c} que no está entre los casos")
+    if s["sin_antecedentes"]:
+        if s["casos"] or items:
+            errs.append("'sin antecedentes' con casos o ítems")
+        if SIN_ANTECEDENTES not in s["avisos"]:
+            errs.append("'sin antecedentes' sin el aviso fijo")
+    elif not s["casos"]:
+        errs.append("sin casos y sin marcar 'sin antecedentes'")
+    if (s["condicion"]["observacion"] is None) == (s["condicion"]["grupo_id"] is None):
+        errs.append("la condición es una observación o un grupo, una de las dos")
+    if items and s["modo"] != "simulado" and not s["rotulo"]:
+        errs.append("sugerencia redactada sin rótulo")
+    if s["modo"] == "simulado" and "simulado" not in (s["rotulo"] or ""):
+        errs.append("modo simulado sin el rótulo (regla 1)")
+    if s["items_quitados"] and not s["avisos"]:
+        errs.append("se quitaron ítems sin avisar")
+    return errs
+
+
 COHERENCIA = {"ficha_v2": coherencia_ficha, "observacion_v1": coherencia_observacion_v1,
-              "capa": coherencia_capa, "traspaso": coherencia_traspaso}
+              "capa": coherencia_capa, "traspaso": coherencia_traspaso, "grupo": coherencia_grupo,
+              "copiloto_respuesta": coherencia_copiloto, "alerta_patron": coherencia_alerta,
+              "sugerencia_capa": coherencia_sugerencia}
 
 
 # ------------------------------------------------------------------ 1 y 2: esquemas y ejemplos
@@ -239,8 +412,12 @@ def _esquema_de_hoy():
     raise RuntimeError("no encontré ESQUEMA en app/db.py")
 
 
+ADR_CON_MIGRACIONES = ["0013-modelo-de-datos-extendido.md", "0020-agrupacion-de-reportes.md",
+                       "0021-copiloto-preguntale-a-obsex.md", "0022-patrones-y-sugerencia-de-capa.md"]
+
+
 def _bloques_sql():
-    texto = (RAIZ / "docs" / "decisiones" / "0013-modelo-de-datos-extendido.md").read_text(encoding="utf-8")
+    texto = "".join((RAIZ / "docs" / "decisiones" / f).read_text(encoding="utf-8") for f in ADR_CON_MIGRACIONES)
     bloques = {}
     for b in re.findall(r"```sql\n(.*?)```", texto, re.S):
         m = re.match(r"-- (subir|bajar) (\w+)\n", b)
@@ -364,11 +541,72 @@ def _comprobar_seguridad(c):
     chequeo("el evento que sigue la cadena se agrega", not _falla_sql(c, ins, _fila_auditoria(sig)))
 
 
+def _comprobar_ia_proactiva(c):
+    """Migraciones 0015 a 0019 (ADR 0020 a 0022): FTS5, grupos, sugerencias, patrones y copiloto."""
+    chequeo("la carga inicial de fichas_texto trae las observaciones de antes",
+            c.execute("SELECT COUNT(*) FROM fichas_texto WHERE registro_id='r1'").fetchone()[0] == 1)
+    c.execute("INSERT INTO fichas_texto (texto, registro_id, idx, sitio) "
+              "VALUES ('Pérdida de aceite en la bomba P-101', 'r9', 0, 'principal')")
+    chequeo("FTS5 encuentra 'perdida' sin tilde (unicode61 remove_diacritics)",
+            c.execute("SELECT registro_id FROM fichas_texto WHERE fichas_texto MATCH '\"perdida\"'").fetchall() == [("r9",)])
+    gr = ("INSERT INTO grupos (id, titulo, estado, modo, creado_en, confirmado_por, modificado_en) "
+          "VALUES (?, 'Pérdida en P-101', ?, ?, 'c', ?, 'm')")
+    chequeo("un grupo confirmado sin persona se rechaza", _falla_sql(c, gr, ("g0", "confirmado", "real", None)))
+    chequeo("un grupo con modo fuera de la lista se rechaza", _falla_sql(c, gr, ("g0", "propuesto", "ia", None)))
+    chequeo("un grupo propuesto se guarda", not _falla_sql(c, gr, ("g1", "propuesto", "real", None)))
+    chequeo("otro grupo propuesto se guarda", not _falla_sql(c, gr, ("g2", "propuesto", "reglas", None)))
+    mi = ("INSERT INTO grupo_miembros (grupo_id, registro_id, idx, estado, sugerido_por, sugerido_en, decidido_por, "
+          "decidido_en, motivo) VALUES (?, 'r1', 0, ?, 'ia', 's', ?, ?, ?)")
+    chequeo("un miembro sugerido se guarda", not _falla_sql(c, mi, ("g1", "sugerido", None, None, None)))
+    chequeo("vincular sin persona se rechaza (regla 2)",
+            _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado' WHERE grupo_id='g1'"))
+    chequeo("vincular con decidido_por 'ia' se rechaza (regla 2)",
+            _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado', decidido_por='ia', decidido_en='d' WHERE grupo_id='g1'"))
+    chequeo("una persona vincula",
+            not _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado', decidido_por='usr-hse-01', decidido_en='d' "
+                              "WHERE grupo_id='g1'"))
+    chequeo("el mismo reporte no se vincula a dos grupos (índice único parcial)",
+            _falla_sql(c, mi, ("g2", "vinculado", "usr-hse-01", "d", None)))
+    chequeo("pero sí puede quedar sugerido en otro grupo", not _falla_sql(c, mi, ("g2", "sugerido", None, None, None)))
+    chequeo("desvincular sin motivo se rechaza",
+            _falla_sql(c, "UPDATE grupo_miembros SET estado='desvinculado' WHERE grupo_id='g1'"))
+    chequeo("desvincular con motivo se guarda",
+            not _falla_sql(c, "UPDATE grupo_miembros SET estado='desvinculado', motivo='Es otra bomba' WHERE grupo_id='g1'"))
+    chequeo("una acción guarda el grupo de su condición",
+            not _falla_sql(c, "UPDATE acciones SET grupo_id='g1' WHERE id='a1'"))
+    chequeo("un tipo de acción fuera de la lista se rechaza",
+            _falla_sql(c, "UPDATE acciones SET tipo_accion='preventiva' WHERE id='a1'"))
+    sg = ("INSERT INTO sugerencias_capa (id, sitio, registro_id, idx, grupo_id, pedida_por, pedida_en, casos, "
+          "sin_antecedentes, contencion, modo) VALUES (?, 'principal', ?, 0, NULL, 'usr-hse-01', 'p', ?, ?, ?, 'real')")
+    chequeo("una sugerencia sin condición se rechaza", _falla_sql(c, sg, ("s0", None, "[]", 1, "[]")))
+    chequeo("'sin antecedentes' con ítems se rechaza", _falla_sql(c, sg, ("s0", "r1", "[]", 1, '[{"texto":"x"}]')))
+    chequeo("'sin antecedentes' vacía se guarda", not _falla_sql(c, sg, ("s1", "r1", "[]", 1, "[]")))
+    al = ("INSERT INTO alertas_patron (id, sitio, tipo, clave, ventana_desde, ventana_hasta, n, n_anterior, umbral, miembros, "
+          "detectada_en) VALUES (?, 'principal', ?, ?, 'd', '2026-12-10', ?, ?, 3, '[]', 'x')")
+    chequeo("una alerta bajo el umbral se rechaza", _falla_sql(c, al, ("al0", "equipo_tipo_turno", "k", 2, None)))
+    chequeo("'leves_en_aumento' sin el doble se rechaza", _falla_sql(c, al, ("al0", "leves_en_aumento", "k", 4, 3)))
+    chequeo("una alerta válida se guarda", not _falla_sql(c, al, ("al1", "equipo_tipo_turno", "k", 3, None)))
+    chequeo("la misma alerta no se crea dos veces (idempotente)",
+            _falla_sql(c, al, ("al2", "equipo_tipo_turno", "k", 3, None)))
+    chequeo("descartar sin persona ni motivo se rechaza",
+            _falla_sql(c, "UPDATE alertas_patron SET estado='descartada' WHERE id='al1'"))
+    chequeo("un resumen 'sin_ia' con texto se rechaza",
+            _falla_sql(c, "INSERT INTO resumenes_semanales (id, sitio, semana, numeros, texto, modo, generado_en) "
+                          "VALUES ('rs1', 'principal', '2026-W50', '{}', 'hola', 'sin_ia', 'g')"))
+    cp = ("INSERT INTO consultas_copiloto (id, sitio, usuario_id, momento, pregunta, estado, modo, borrar_desde) "
+          "VALUES (?, 'principal', 'usr-hse-01', 'm', ?, ?, 'real', 'b')")
+    chequeo("una pregunta de más de 500 caracteres se rechaza", _falla_sql(c, cp, ("cp0", "x" * 501, "respondida")))
+    chequeo("un estado de consulta fuera de la lista se rechaza", _falla_sql(c, cp, ("cp0", "hola", "inventada")))
+    chequeo("una consulta del copiloto se guarda", not _falla_sql(c, cp, ("cp1", "¿Cuántas eléctricas?", "respondida")))
+
+
 def comprobar_migraciones():
     print("Migraciones del ADR 0013, orden único de la Ola 2 (SQLite " + sqlite3.sqlite_version + ")")
     # el orden único de la Ola 2 (ADR 0013), sin las migraciones que escriben sus dueños (0001, 0005, 0008, 0010, 0013 y 0014)
     orden = ["sitio", "sincronizacion", "usuarios_y_dispositivos", "versiones_ficha", "auditoria", "capa", "traspasos",
-             "activos_y_recurrencia"]
+             "activos_y_recurrencia",
+             # IA proactiva (ADR 0020 a 0022): 0015 a 0019
+             "busqueda_texto", "grupos", "sugerencias_capa", "patrones", "copiloto"]
     bloques = _bloques_sql()
     for n in orden:
         chequeo(f"'{n}' tiene subir y bajar escritos", ("subir", n) in bloques and ("bajar", n) in bloques)
@@ -438,6 +676,7 @@ def comprobar_migraciones():
         chequeo("una subida no puede tener más bytes recibidos que el total",
                 _falla_sql(c, "INSERT INTO subidas (dueno_id, tipo, total, recibidos, sha256, creado, actualizado) "
                               "VALUES ('r1', 'audio', 10, 11, 'x', 'c', 'a')"))
+        _comprobar_ia_proactiva(c)
         # vuelta atrás: se borran primero las filas de prueba de las tablas viejas que no existían antes
         c.execute("DELETE FROM registros WHERE id='r2'")
         for n in reversed(orden):
@@ -457,7 +696,9 @@ def comprobar_migraciones():
         chequeo("no queda ninguna tabla ni trigger de la Ola 2",
                 not c.execute("SELECT name FROM sqlite_master WHERE name IN ('sitios', 'usuarios', 'usuarios_sitios', "
                               "'dispositivos', 'versiones_ficha', 'auditoria', 'auditoria_sin_update', "
-                              "'auditoria_sin_delete', 'auditoria_encadenada', 'versiones_ficha_sin_update')").fetchall())
+                              "'auditoria_sin_delete', 'auditoria_encadenada', 'versiones_ficha_sin_update', 'fichas_texto', "
+                              "'grupos', 'grupo_miembros', 'sugerencias_capa', 'alertas_patron', 'resumenes_semanales', "
+                              "'consultas_copiloto')").fetchall())
         c.close()
 
 
