@@ -47,6 +47,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
 | [0025](0025-capacidades-de-campo.md) | Capacidades de campo: estado crítico de equipo, observaciones positivas, ronda sin señal, reporte confidencial y plano | Propuesta (las decisiones de producto, aprobadas por el dueño el 10/12/2026) |
 | [0026](0026-identidad-confidencial-y-estado-critico.md) | Identidad confidencial custodiada y revelada entre dos, estado crítico de equipo en el QR sin nombres, rondas, positivas y plano: controles de seguridad | Propuesta |
+| [0028](0028-seguridad-de-la-salida.md) | Seguridad de la salida: webhooks firmados, claves de integración, cliente contra SSRF, mensaje mínimo, avisos e importación de equipos | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -65,6 +66,9 @@ plano) y propone cómo hacerlas: migraciones 0015 a 0019 en la tabla de 0013 (la
 cola v2 del celular con la ronda y dónde caen las rutas en la partición de H4.
 0026 fija los controles de seguridad y privacidad de la expansión de campo (reporte confidencial, estado crítico
 en el QR, ronda, positivas y plano); el modelo de datos y los contratos funcionales son del 0025 (arquitectura).
+0028 fija los controles de seguridad de la salida hacia sistemas del cliente (firma de webhooks, claves de integración,
+cliente contra SSRF, límites, qué puede salir, avisos e importación de equipos); el motor y sus contratos son del 0027
+(arquitectura).
 
 ## Plantilla
 

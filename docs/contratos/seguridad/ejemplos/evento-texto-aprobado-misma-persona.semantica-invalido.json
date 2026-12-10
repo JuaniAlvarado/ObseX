@@ -1,0 +1,24 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000408",
+  "momento": "2026-12-12T16:00:00Z",
+  "tipo": "integracion.texto_aprobado",
+  "actor": {
+    "tipo": "usuario",
+    "id": "u-7c1e",
+    "rol": "analista_hse",
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "destino",
+    "id": "d-cmms-01"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "solicitante": "u-7c1e"
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sello": null
+}

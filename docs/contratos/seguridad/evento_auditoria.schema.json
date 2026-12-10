@@ -95,7 +95,18 @@
         "identidad.revelacion_rechazada",
         "plano.cargado",
         "observacion.positiva_cambiada",
-        "plano.observacion_ubicada"
+        "plano.observacion_ubicada",
+        "integracion.destino_guardado",
+        "integracion.destino_suspendido",
+        "integracion.secreto_rotado",
+        "integracion.clave_creada",
+        "integracion.clave_revocada",
+        "integracion.texto_pedido",
+        "integracion.texto_aprobado",
+        "integracion.salida_bloqueada",
+        "integracion.entrega_abandonada",
+        "alertas.reglas_cambiadas",
+        "equipo.importacion"
       ]
     },
     "actor": {
@@ -117,7 +128,8 @@
             "sistema",
             "ia",
             "pin",
-            "custodiado"
+            "custodiado",
+            "integracion"
           ]
         },
         "id": {
@@ -126,7 +138,7 @@
             "null"
           ],
           "maxLength": 64,
-          "description": "Id del usuario o dispositivo; nunca el correo. Con actor 'custodiado' (reporte confidencial, ADR 0026): el seudónimo del registro, nunca el usuario ni el dispositivo."
+          "description": "Id del usuario o dispositivo; nunca el correo. Con actor 'custodiado' (reporte confidencial, ADR 0026): el seudónimo del registro, nunca el usuario ni el dispositivo. Con actor 'integracion' (ADR 0028): el prefijo de la clave (obsk_ y 6 caracteres), nunca la clave."
         },
         "rol": {
           "type": [
@@ -179,7 +191,11 @@
             "sugerencia_capa",
             "ronda",
             "plano",
-            "ronda_item"
+            "ronda_item",
+            "destino",
+            "clave_integracion",
+            "regla_alerta",
+            "importacion"
           ]
         },
         "id": {
@@ -732,6 +748,105 @@
         "positiva": {
           "type": "boolean",
           "description": "Valor nuevo de observaciones.positiva (ADR 0025); lo cambia una persona."
+        },
+        "canal": {
+          "type": "string",
+          "enum": [
+            "webhook",
+            "teams",
+            "correo"
+          ],
+          "description": "Canal de salida (ADR 0028)."
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 253,
+          "description": "Solo el nombre del host del destino; nunca la ruta, la consulta ni credenciales (la URL de Teams es secreta)."
+        },
+        "huella_secreto": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 16,
+          "description": "Primeros 16 hexadecimales del SHA-256 del secreto; nunca el secreto (regla 6)."
+        },
+        "huella_anterior": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 16,
+          "description": "Huella del secreto que se reemplaza."
+        },
+        "ventana_h": {
+          "type": "integer",
+          "description": "Horas en que conviven el secreto nuevo y el anterior (24 de entrada, 168 como máximo)."
+        },
+        "incluye_texto": {
+          "type": "boolean",
+          "description": "Si el destino lleva resumen y descripción revisados (segunda persona, ADR 0028)."
+        },
+        "motivo_bloqueo": {
+          "type": "string",
+          "enum": [
+            "esquema_no_https",
+            "credenciales_en_url",
+            "puerto_no_permitido",
+            "ip_bloqueada",
+            "dns_sin_respuesta",
+            "redireccion",
+            "lista_pruebas_en_real",
+            "tls_invalido"
+          ],
+          "description": "Por qué el cliente saliente rechazó el envío (ADR 0028, sección 4)."
+        },
+        "prefijo_clave": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 12,
+          "description": "obsk_ y 6 caracteres; nunca la clave entera."
+        },
+        "alcances": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "leer",
+              "leer_pendientes",
+              "equipos:escribir"
+            ]
+          }
+        },
+        "estado_http": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Código HTTP del último intento; nunca el cuerpo de la respuesta."
+        },
+        "creados": {
+          "type": "integer"
+        },
+        "actualizados": {
+          "type": "integer"
+        },
+        "rechazados": {
+          "type": "integer"
+        },
+        "vence_en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40,
+          "description": "Vencimiento de una clave de integración (ADR 0028); nulo si no vence."
         }
       }
     },

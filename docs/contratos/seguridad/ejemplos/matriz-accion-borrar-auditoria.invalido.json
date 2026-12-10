@@ -58,7 +58,12 @@
       "plano.cargar": "no",
       "plano.ver": "no",
       "equipo_estado.historial": "no",
-      "plano.ubicar": "no"
+      "plano.ubicar": "no",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -108,7 +113,12 @@
       "plano.cargar": "no",
       "plano.ver": "no",
       "equipo_estado.historial": "no",
-      "plano.ubicar": "no"
+      "plano.ubicar": "no",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -158,7 +168,12 @@
       "plano.cargar": "no",
       "plano.ver": "sitio",
       "equipo_estado.historial": "sitio",
-      "plano.ubicar": "sitio"
+      "plano.ubicar": "sitio",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -208,7 +223,12 @@
       "plano.cargar": "sitio",
       "plano.ver": "sitio",
       "equipo_estado.historial": "sitio",
-      "plano.ubicar": "sitio"
+      "plano.ubicar": "sitio",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "sitio",
+      "integracion.aprobar_texto": "sitio",
+      "alertas.configurar": "sitio",
+      "equipo.importar": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -259,7 +279,12 @@
       "plano.cargar": "no",
       "plano.ver": "no",
       "equipo_estado.historial": "no",
-      "plano.ubicar": "no"
+      "plano.ubicar": "no",
+      "integracion.configurar": "solo_local",
+      "integracion.log_ver": "todos",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "todos"
     }
   },
   "condiciones": [
@@ -272,6 +297,21 @@
       "rol": "supervisor_turno",
       "accion": "observacion.resolver",
       "regla": "Solo observaciones ya aprobadas o corregidas."
+    },
+    {
+      "rol": "administrador",
+      "accion": "integracion.configurar",
+      "regla": "Solo desde la propia computadora; nunca vuelve a ver un secreto guardado (solo su huella); la URL pasa por el cliente contra SSRF."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "integracion.aprobar_texto",
+      "regla": "Segunda persona: distinta de quien pidió incluir el texto; el Administrador nunca aprueba."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "alertas.configurar",
+      "regla": "Elige destinos que ya creó el Administrador y destinatarios que son usuarios de su sitio; nunca escribe una URL ni un correo suelto."
     }
   ],
   "rutas": [
@@ -745,6 +785,126 @@
       "contexto": "cualquiera",
       "estado": "prevista",
       "nota": "ADR 0022 y 0023: guarda la sugerencia; la acción CAPA la crea una persona con su propia acción."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/pc/integraciones",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: destinos con su huella; nunca muestra un secreto guardado. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: crear o cambiar un destino; la URL pasa por el cliente contra SSRF al guardar. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones/{destino_id}/rotar",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: secreto nuevo en .env; dos firmas durante la ventana (24 h, hasta 7 días). ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones/{destino_id}/suspender",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: revocación inmediata; los envíos pendientes esperan. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/claves-integracion",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028 y 0015: clave obsk_ mostrada una vez; la base guarda el SHA-256 y el prefijo. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/claves-integracion/{clave_id}/revocar",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: revocación inmediata, sin caché. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/integraciones/{destino_id}/texto/aprobar",
+      "acciones": [
+        "integracion.aprobar_texto"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: segunda persona para incluye_texto; distinta de quien lo pidió, nunca el Administrador. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/integraciones/entregas",
+      "acciones": [
+        "integracion.log_ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: solo metadatos y el hash del cuerpo; nunca el cuerpo, la respuesta ni la URL. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/alertas/reglas",
+      "acciones": [
+        "alertas.configurar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/alertas/reglas/{regla_id}",
+      "acciones": [
+        "alertas.configurar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: destinos ya creados y destinatarios que son usuarios del sitio; nunca una URL ni un correo suelto. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/importar",
+      "acciones": [
+        "equipo.importar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: todo o nada, solo su sitio, sin fórmulas; evento equipo.importacion. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/v1/equipos",
+      "acciones": [
+        "equipo.importar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028 y 0015: con sesión o con una clave de alcance equipos:escribir de ese sitio. ADR 0028; ruta provisoria hasta el ADR 0027."
     }
   ]
 }
