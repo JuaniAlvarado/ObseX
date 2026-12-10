@@ -177,9 +177,10 @@ diseno-ux), cambiar `.github/workflows/pruebas.yml` (cuando estén el orquestado
 - La explotación de S1 a través del servidor real la reprodujo el área de seguridad en una carpeta temporal; la revisión solo
   comprobó cómo resuelve la ruta Windows. S9 (*DNS rebinding*) no se reprodujo.
 - Que `TrustedHostMiddleware` funcione con el túnel rápido: los pedidos pueden llegar con el `Host` de `trycloudflare.com`.
-- Que Windows no pueda ejecutar los falsos de bash es una deducción de la lectura del código, no algo observado; tampoco se
-  comprobó si en Windows `.js` puede servirse como `text/plain` y romper los módulos del navegador.
-- Los 186 chequeos salen de `docs/GUIA.md`; no se corrieron las pruebas en esta revisión.
+- No se comprobó si en Windows `.js` puede servirse como `text/plain` y romper los módulos del navegador.
+- Los 186 chequeos se corrieron el 10/12/2026 en una PC con Windows 11 y Python 3.14, en modo de prueba, y pasaron todos.
+  Para `prueba_acceso` y `prueba_escritorio` se usaron versiones `.cmd` del túnel y del navegador falsos, fuera del
+  repositorio, porque los de `tests/falsos/` son de bash; eso es lo que resuelve el paso de plataforma-entrega.
 - Precios y datos de mercado: de la web solo se abrieron algunas fuentes (Mitti y el anuncio de HSI Donesafe). Lo de retención
   cero de los proveedores, el tope de pedidos del túnel rápido y los costos de despliegue y de firma de código no se verificaron.
 - Lectura al sol, guantes, iPhone y Android reales: los contrastes están calculados, no probados en campo. La recomendación de
