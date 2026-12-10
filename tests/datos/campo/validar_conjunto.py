@@ -39,7 +39,7 @@ from app.validar import validar         # noqa: E402  (solo funciones puras, sin
 ARCHIVOS = ("conjunto.json", "rondas.json", "relatos.json", "modo_prueba.json")
 TIPOS_EQUIPO = {"bomba_centrifuga", "compresor", "tanque", "tablero", "otro"}   # como app/servicios/equipos.py
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")                              # como app/servicios/equipos.py
-ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")                                    # como app/main.py
+ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")                                    # como app/rutas/dependencias.py
 TRAMPAS = {"al_reves", "cierre_antes_del_final", "confidencial_ignorado", "conflicto", "cortes", "equipo_dos_veces",
            "incompleta", "invalidos", "otra_persona", "reloj_atrasado", "repetidos", "sesion_vence", "sin_cierre", "sin_huella",
            "sobre_invalido"}

@@ -198,6 +198,9 @@ def main():
     de_bd = re.findall(r"^from \.bd(?:\.(\w+))? import (.+)$", principal, re.M)
     chequeo("app/main.py solo usa app/bd para iniciar la base: las rutas leen y escriben por app/servicios",
             de_bd == [("", "esquema as bd_esquema")], de_bd)
+    lineas = len(principal.splitlines())
+    chequeo("app/main.py tiene menos de 80 líneas y no declara rutas: todas están en app/rutas (ADR 0009)",
+            lineas < 80 and not re.search(r"^@app\.(get|post|put|delete|patch|api_route)\(", principal, re.M), lineas)
     rutas = texto("rutas/*.py")
     chequeo("app/rutas no importa app/bd: lee y escribe por app/servicios",
             not re.search(r"^\s*from \.\.bd\b|^\s*from app\.bd\b|^\s*import app\.bd\b", rutas, re.M))
