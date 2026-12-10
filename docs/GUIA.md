@@ -143,7 +143,7 @@ Alta y edición de equipos, y generación de la hoja de QR imprimible.
 
 ## 6. Funcionamiento del servidor
 
-1. Recibe el registro y guarda audio y foto en `datos/`.
+1. Recibe el registro y guarda audio y foto en `datos/`. El nombre de cada archivo es siempre `{id}.{extensión}`, con la extensión sacada de una lista fija: la foto se reconoce por sus primeros bytes (JPG, PNG o WebP) y el audio por su tipo, que si no figura en la lista queda como `audio/webm`. Si la foto no es una de esas tres, el registro entra igual sin la foto y la respuesta lo indica con `"foto_descartada": true`.
 2. Transcribe el audio con ElevenLabs.
 3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
 4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
@@ -221,6 +221,7 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 - **Datos que ingresan:** audio, foto, texto del relato, código del equipo y nombre opcional de quien registra.
 - **Terceros:** el audio se envía a ElevenLabs para su transcripción; el texto y la foto, a la API de Anthropic (Claude). Las condiciones de retención y uso de datos de cada proveedor deben revisarse y acordarse con la organización antes de un piloto.
 - **Almacenamiento:** `datos/` (base SQLite, audios y fotos), sin cifrar.
+- **Archivos recibidos:** el nombre y el tipo de la foto y del audio no salen de lo que manda el celular (ver sección 6), y el servidor comprueba que cada archivo quede dentro de `datos/fotos` o `datos/audios`. Al servirlos, la foto lleva el tipo que indican sus bytes, el audio uno de la lista fija, y ambos la cabecera `X-Content-Type-Options: nosniff`, para que el navegador no los interprete como otra cosa (por ejemplo, una página).
 - **Acceso:** con el inicio de sesión activado (sección 14), la bandeja, los audios, las fotos, la exportación y el alta de equipos piden una sesión de revisor; sin activarlo, el panel se protege con `PIN_REVISOR`. La captura no requiere inicio de sesión, y el informe de un equipo es visible para quien tenga su QR o su dirección (muestra resumen, prioridad, estado y fecha; no muestra nombres, audio ni fotos).
 
 Para un piloto en una organización se recomienda agregar autenticación por usuario o por dispositivo y cifrado de los datos almacenados.
