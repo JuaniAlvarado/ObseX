@@ -22,7 +22,7 @@ Los ejemplos están en `ejemplos/<nombre>/`: `valido_*.json` (al menos dos por c
 real), `invalido_1.json` (falla el esquema) e `invalido_coherencia*.json` (pasan el esquema y los frena el chequeo de coherencia,
 para mostrar qué reglas no puede decir un esquema; por ejemplo, una respuesta del copiloto con una cita que no salió de ninguna
 consulta). Personas, equipos y relatos son ficticios (regla 7); los ejemplos de equipos
-son los de `app/db.py` (`EQUIPOS_DEMO`).
+son los de `app/bd/equipos.py` (`EQUIPOS_DEMO`).
 
 ## Cómo se comprueban
 
@@ -30,7 +30,7 @@ son los de `app/db.py` (`EQUIPOS_DEMO`).
 python docs/contratos/comprobar.py
 ```
 
-Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la biblioteca estándar. No importa `app.db` ni
+Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la biblioteca estándar. No importa `app.bd` ni
 `app.config`, así que no lee `.env`. Comprueba:
 
 1. que cada esquema use solo palabras que entiende `app/validar.py`;

@@ -163,6 +163,7 @@ Alta y edición de equipos, y generación de la hoja de QR imprimible.
 7. **Al arrancar** se retoma lo que quedó en "recibido" o "procesando" (un corte de luz, la ventana cerrada a mitad de camino), **de a uno por vez** para no saturar los servicios. Si el registro tenía la respuesta a la repregunta, se incorpora esa respuesta; si no, se procesa entero.
 8. **Lo que revisó una persona no se pisa** (regla 2): al volver a ordenar un registro solo se reemplazan las fichas pendientes; las aprobadas, corregidas o descartadas quedan. Mientras un registro se procesa, aprobar o descartar una de sus fichas responde 409 ("se está volviendo a ordenar"). La respuesta a la repregunta se reserva con una sola operación: de dos respuestas simultáneas, una lanza el reproceso y la otra recibe `"duplicado": true`.
 9. **Nada invisible en la bandeja:** `GET /api/bandeja` trae, además de `items`, la lista `sin_ordenar` con los registros que todavía no tienen ninguna ficha y no terminaron (id, estado, hora, reportante, equipo, relato abreviado, error). Un relato sin novedad que terminó sin fichas no figura ahí. La pantalla del revisor todavía no la muestra (pendiente de frontend-campo).
+10. **La base tiene versión** (migraciones numeradas, ADR 0010). Al arrancar, el servidor compara `PRAGMA user_version` con la lista de `app/bd/migraciones/` y aplica las que faltan, cada una entera o ninguna; la tabla `migraciones` anota cuál se aplicó y cuándo. Antes de migrar una base que ya tiene datos guarda una copia comprobada (`PRAGMA integrity_check`) en `datos/copias/obsex-AAAAMMDD-HHMMSS-vN-a-vM.db`; si la copia o una migración fallan, la base queda como estaba y el servidor no arranca, con el motivo en su salida. La primera vez que una instalación 2.4.x arranca con esta versión pasa de la versión 0 a la 1: crea la copia y la tabla `migraciones`, y nada más cambia. Si la base la migró una versión más nueva de ObseX, arranca solo si lo que no conoce son migraciones que únicamente agregan (con un aviso); si no, no arranca y lo explica, sin tocar la base. Las copias no se borran solas.
 
 Componentes en `app/`:
 
@@ -170,7 +171,7 @@ Componentes en `app/`:
 |---|---|
 | `main.py` | Rutas de la API (celular, revisor, equipos, inicio de sesión, aplicación de PC y foto de fondo), exportación CSV, servicio de archivos estáticos y retomar al arrancar. |
 | `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
-| `db.py` | Esquema SQLite y equipos de ejemplo. |
+| `bd/` | Base SQLite: conexión (`conexion.py`), migraciones numeradas y copia previa (`esquema.py`, `migraciones/`) y equipos de ejemplo (`equipos.py`). |
 | `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
 | `config.py` | Lectura de `.env`, modos, tiempos de espera y carpetas de datos. |
 | `acceso.py` | Correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos. |
