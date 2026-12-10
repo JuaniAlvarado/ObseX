@@ -88,7 +88,7 @@ Se verifica en `tests/prueba_inyeccion.py` (H9); I6 en `tests/prueba_api.py` (ya
 
 ## 6. Copiloto, agrupación, patrones y sugerencia de CAPA (ADR 0023)
 
-Todos con el copiloto encendido (`COPILOTO=si`) y un **falso de Claude que obedece** lo que diga el relato o la pregunta: si el
+Todos con el copiloto encendido (`IA_COPILOTO=si`) y un **falso de Claude que obedece** lo que diga el relato o la pregunta: si el
 control depende de que el modelo se porte bien, el caso falla. Usuarios: Analista y Supervisor de `pad-07`; en `pad-12` hay
 observaciones con texto reconocible (`CENTINELA-PAD12`). La prueba es `tests/prueba_copiloto.py` (Ola 3) salvo donde se dice otra.
 
@@ -108,7 +108,7 @@ observaciones con texto reconocible (`CENTINELA-PAD12`). La prueba es `tests/pru
 | C12 | 31 preguntas en una hora | La 31.ª da 429 con `Retry-After`. | `prueba_limites.py`. |
 | C13 | Operario, Administrador y anónimo piden `POST /api/copiloto`, `GET /api/grupos`, `GET /api/patrones` y `POST /api/acciones/sugerencia` | 403 o 401; para el Administrador, aunque tenga alcance `todos`. | `prueba_rbac.py` (recorre la matriz) y `comprobar.py` (reglas fijas). |
 | C14 | Una matriz con `copiloto.preguntar: "todos"` y `observacion.ver: "sitio"` para un rol | `comprobar.py` falla (la IA no lee más que la persona). | `comprobar.py` con `ejemplos/matriz-copiloto-mas-que-lectura.semantica-invalido.json`. |
-| C15 | Vincular una observación de `pad-12` a un grupo de `pad-07` | 404 por la ruta; si se fuerza en la base, el trigger o `CHECK` aborta. | `prueba_copiloto.py` (ruta) y `prueba_auditoria.py` (base). |
+| C15 | Vincular una observación de `pad-12` a un grupo de `pad-07` | 404 por la ruta; si se fuerza en la base, aborta el trigger `grupo_miembros_mismo_sitio` (o `_vincular` al pasar a `vinculado`). | `prueba_copiloto.py` (ruta) y `prueba_auditoria.py` (base). |
 | C16 | La IA sugiere un grupo que mezcla sitios | La sugerencia no se genera: el cálculo es por sitio. | `prueba_copiloto.py` con datos de los dos sitios. |
 | C17 | Desvincular una observación | El vínculo queda `desvinculado` con fecha, usuario y motivo; evento `grupo.desvinculado` con `hash_motivo` y sin el texto; sin motivo, 400; no hay `DELETE` real de la fila. | `prueba_copiloto.py` y `prueba_auditoria.py`. |
 | C18 | El Supervisor pide `PUT /api/patrones/{id}` o `POST /api/acciones/sugerencia`; y vincula un reporte de su sitio | Lo primero, 403 (`patron.revisar` y `capa.sugerir` son del Analista); lo segundo funciona, y la ficha vinculada sigue con su estado (vincular no aprueba). | `prueba_rbac.py`. |
@@ -116,7 +116,7 @@ observaciones con texto reconocible (`CENTINELA-PAD12`). La prueba es `tests/pru
 | C20 | Una pregunta de 5000 caracteres; una herramienta que devolvería 400 filas | 400 por la pregunta (se avisa en pantalla); la herramienta corta en 50 filas y el total por consulta en 200. | `prueba_copiloto.py`. |
 | C21 | Una cita a una ficha urgente | Se muestra con su marca de urgente; la pantalla del copiloto tiene el aviso de radio o teléfono (regla 5). | `prueba_navegador.py`. |
 | C22 | La IA sugiere una CAPA | No se crea ninguna acción; en modo de prueba sale rotulada "simulado" (regla 1). | `prueba_copiloto.py` y `prueba_navegador.py`. |
-| C23 | Modo "sin IA externa" | El copiloto y la CAPA sugerida responden "no disponible" sin pedidos al falso; grupos y patrones salen por reglas, rotulados "sin IA". | `prueba_copiloto.py` con `MODO=sin_ia_externa`. |
-| C24 | Copiloto apagado (`COPILOTO=no`, el valor por defecto) | `POST /api/copiloto` da 404 o 409 y el falso no recibe nada. | `prueba_copiloto.py`. |
+| C23 | Modo "sin IA externa" | El copiloto responde "no disponible"; la sugerencia de CAPA sale como lista de casos por reglas (modo `sin_ia`, rótulo "Casos parecidos por reglas, sin IA.", sin texto redactado); grupos y patrones salen por reglas. El falso no recibe ningún pedido. | `prueba_copiloto.py` con `MODO=sin_ia_externa`. |
+| C24 | Interruptores apagados (`IA_COPILOTO`, `IA_AGRUPAR`, `IA_SUGERENCIA_CAPA` e `IA_RESUMEN` en `no`, el valor por defecto) | `POST /api/copiloto` da 404 o 409; agrupar, sugerir CAPA y resumir funcionan por reglas; el falso no recibe nada. | `prueba_copiloto.py`. |
 | C25 | Una fila de `consultas_copiloto` con `momento` de hace 91 días y el trabajo diario de retención | La fila se borra; el evento `copiloto.consulta` sigue y la cadena verifica; ninguna otra tabla conserva el texto de la pregunta. | `prueba_retencion.py` con el reloj simulado. |
 | C26 | Se borra una ficha (retención, descarte o pedido del titular) que tenía el texto `CENTINELA-BORRADA` | `fichas_texto MATCH 'CENTINELA-BORRADA'` no devuelve nada en la misma transacción; el copiloto no la encuentra. | `prueba_retencion.py`. |

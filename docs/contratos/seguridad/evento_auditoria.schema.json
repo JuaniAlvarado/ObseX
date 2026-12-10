@@ -84,7 +84,8 @@
         "patron.revisado",
         "resumen.generado",
         "capa.sugerida",
-        "capa.sugerencia_usada"
+        "capa.sugerencia_usada",
+        "recurrencia.serie_corregida"
       ]
     },
     "actor": {
@@ -273,8 +274,11 @@
           "type": "string",
           "enum": [
             "real",
-            "simulado"
-          ]
+            "simulado",
+            "sin_ia",
+            "reglas"
+          ],
+          "description": "real o simulado; sin_ia cuando la capacidad corre por reglas sin modelo (ADR 0021 y 0022); reglas en grupo.sugerido (ADR 0020)."
         },
         "modelo": {
           "type": [
@@ -401,7 +405,8 @@
             "desvinculado",
             "nueva",
             "vista",
-            "convertida",
+            "util",
+            "no_util",
             null
           ]
         },
@@ -429,7 +434,8 @@
             "desvinculado",
             "nueva",
             "vista",
-            "convertida",
+            "util",
+            "no_util",
             null
           ]
         },
