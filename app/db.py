@@ -1,11 +1,15 @@
-"""SQLite: un archivo, sin servidor aparte. Una conexión por operación."""
-import json
-import sqlite3
-from contextlib import contextmanager
-from datetime import datetime, timezone
+"""Compatibilidad mientras se parte app/main.py (ADR 0009): lo de la base vive ahora en `app/bd/`.
 
-from . import config
+Este archivo se borra en el paso de ADR 0009 que cambia `app/main.py` para llamar a `bd.esquema.iniciar()` y a
+`bd.conexion` directamente. Hasta entonces, `db.conexion`, `db.ahora`, `db.jd`, `db.jl` y `db.iniciar()` siguen andando igual.
+"""
+from .bd import esquema as _esquema
+from .bd.conexion import ahora, conexion, jd, jl  # noqa: F401
+from .bd.equipos import EQUIPOS_DEMO  # noqa: F401
 
+# Copia del esquema de 2.4.1 SOLO para `docs/contratos/comprobar.py`, que lo lee de este archivo como texto (sin importarlo).
+# La fuente es la migración 0001 (`app/bd/migraciones/m0001_esquema_2_4_1.py`); `tests/prueba_migraciones.py` comprueba
+# que digan lo mismo. Se borra con este archivo, cuando comprobar.py pase a leer la migración.
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS registros (
   id TEXT PRIMARY KEY,
@@ -50,52 +54,7 @@ CREATE TABLE IF NOT EXISTS equipos (
 );
 """
 
-# Equipos inventados para la demostración. No corresponden a ninguna instalación real.
-EQUIPOS_DEMO = [
-    ("P-101", "Bomba centrífuga de transferencia P-101", "bomba_centrifuga", "Planta de demostración, sala de bombas"),
-    ("P-102", "Bomba centrífuga de reserva P-102", "bomba_centrifuga", "Planta de demostración, sala de bombas"),
-    ("C-201", "Compresor de aire C-201", "compresor", "Planta de demostración, playa de servicios"),
-    ("TK-301", "Tanque de agua de proceso TK-301", "tanque", "Planta de demostración, playa de tanques"),
-    ("TE-401", "Tablero eléctrico TE-401", "tablero", "Planta de demostración, sala eléctrica"),
-]
-
-
-def ahora():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-@contextmanager
-def conexion():
-    c = sqlite3.connect(str(config.datos_dir() / "obsex.db"), timeout=15)
-    c.row_factory = sqlite3.Row
-    c.execute("PRAGMA journal_mode=WAL")
-    try:
-        yield c
-        c.commit()
-    finally:
-        c.close()
-
-
-def _columnas(c, tabla):
-    return {f["name"] for f in c.execute(f"PRAGMA table_info({tabla})").fetchall()}
-
 
 def iniciar():
-    with conexion() as c:
-        c.executescript(ESQUEMA)
-        # bases creadas con una versión anterior: se agregan las columnas nuevas sin perder nada
-        if "equipo" not in _columnas(c, "registros"):
-            c.execute("ALTER TABLE registros ADD COLUMN equipo TEXT")
-        if "resuelta_en" not in _columnas(c, "observaciones"):
-            c.execute("ALTER TABLE observaciones ADD COLUMN resuelta_en TEXT")
-        if c.execute("SELECT COUNT(*) FROM equipos").fetchone()[0] == 0:
-            c.executemany("INSERT INTO equipos (codigo, nombre, tipo, ubicacion, creado) VALUES (?,?,?,?,?)",
-                          [(*e, ahora()) for e in EQUIPOS_DEMO])
-
-
-def jl(texto):
-    return json.loads(texto) if texto else None
-
-
-def jd(obj):
-    return json.dumps(obj, ensure_ascii=False)
+    """Deja la base al día con las migraciones numeradas (ADR 0010)."""
+    return _esquema.iniciar()
