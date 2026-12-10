@@ -12,7 +12,7 @@ QUÉ NO PRUEBA: los servicios reales. Eso solo se prueba con las claves de verda
 import base64
 import json
 import os
-import subprocess
+import shutil
 import sys
 import tempfile
 import threading
@@ -24,23 +24,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app.ia import estructurar_simulado  # noqa: E402
-from prueba_api import Cliente, multipart  # noqa: E402
+from comun import apagar_app, arrancar_app, chequeo, terminar  # noqa: E402
 
-PUERTO_FALSO, PUERTO_APP = 8112, 8111
 registro = []  # lo que recibió el servidor falso
 servicio = {"caido": True}  # para "FALLA_TEMPORAL": el modelo falla hasta que la prueba lo "levanta"
 ESPERA_S = 2      # ANTHROPIC_TIMEOUT_S y ELEVENLABS_TIMEOUT_S de la instancia: el falso tarda más con "FORZAR_DEMORA"
-ok = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok, fallos
-    if cond:
-        ok += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
 
 
 class Falso(BaseHTTPRequestHandler):
@@ -116,20 +104,19 @@ class Falso(BaseHTTPRequestHandler):
 
 
 def main():
-    srv = ThreadingHTTPServer(("127.0.0.1", PUERTO_FALSO), Falso)
+    # los dos puertos los elige el sistema (bind al 0): nada fijo que choque con otra corrida en la misma computadora
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Falso)
+    falso = f"http://127.0.0.1:{srv.server_address[1]}"
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    datos = tempfile.mkdtemp(prefix="obsex_ext_")
-    env = dict(os.environ, OBSEX_DATOS=datos, ANTHROPIC_API_KEY="clave-anthropic-falsa", ELEVENLABS_API_KEY="clave-eleven-falsa",
-               ANTHROPIC_URL=f"http://127.0.0.1:{PUERTO_FALSO}/v1/messages",
-               ELEVENLABS_STT_URL=f"http://127.0.0.1:{PUERTO_FALSO}/v1/speech-to-text", FALSO_422_V3="1",
+    carpeta = tempfile.mkdtemp(prefix="obsex_ext_")
+    env = dict(os.environ, OBSEX_DATOS=carpeta, ANTHROPIC_API_KEY="clave-anthropic-falsa", ELEVENLABS_API_KEY="clave-eleven-falsa",
+               ANTHROPIC_URL=f"{falso}/v1/messages", ELEVENLABS_STT_URL=f"{falso}/v1/speech-to-text", FALSO_422_V3="1",
                ANTHROPIC_TIMEOUT_S=str(ESPERA_S), ELEVENLABS_TIMEOUT_S=str(ESPERA_S))
     env.pop("MODO", None)
     os.environ["FALSO_422_V3"] = "1"
-    app = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(PUERTO_APP),
-                            "--log-level", "warning"], cwd=str(RAIZ), env=env)
+    # espera por sondeo a que conteste y verifica que sea esta instancia (antes: 2,5 s fijos y un puerto fijo)
+    app, c = arrancar_app(env, carpeta)
     try:
-        time.sleep(2.5)
-        c = Cliente(f"http://127.0.0.1:{PUERTO_APP}")
         s, e = c.json("GET", "/api/estado")
         chequeo("con claves arranca en modo real (estructura y voz)", e["modo_estructura"] == "real" and e["modo_transcripcion"] == "real", e)
         chequeo("el modelo por defecto es claude-sonnet-5-5", e["modelo"] == "claude-sonnet-5-5", e)
@@ -220,7 +207,7 @@ def main():
         antes = len([x for x in registro if x["api"] == "claude"])
         s, j = c.json("POST", f"/api/registros/{rid5}/reintentar")
         chequeo("si una persona ya la completó a mano, responde 409", s == 409, (s, j))
-        time.sleep(1.5)
+        time.sleep(1.5)   # a propósito: se mira que NO pase nada (ningún proceso en segundo plano); no hay qué sondear
         s, det5b = c.json("GET", f"/api/observaciones/{rid5}/0")
         chequeo("y la ficha revisada queda igual (datos_ia y datos_final)",
                 det5b["estado"] == "corregida" and det5b["datos_final"] == datos and det5b["datos_ia"] == det5["datos_ia"]
@@ -275,10 +262,10 @@ def main():
                 else:
                     os.environ[k] = v
     finally:
-        app.terminate()
+        apagar_app(app)
         srv.shutdown()
-    print(f"\n{ok} chequeos bien, {fallos} con falla")
-    sys.exit(1 if fallos else 0)
+        shutil.rmtree(carpeta, ignore_errors=True)
+    terminar()
 
 
 if __name__ == "__main__":

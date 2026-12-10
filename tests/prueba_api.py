@@ -14,91 +14,13 @@ import argparse
 import json
 import os
 import shutil
-import socket
 import sqlite3
-import subprocess
-import sys
 import tempfile
 import threading
-import time
-import urllib.error
-import urllib.request
 import uuid
 from pathlib import Path
 
-ok_total = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok_total, fallos
-    if cond:
-        ok_total += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
-
-
-def multipart(campos, archivos=()):
-    borde = uuid.uuid4().hex
-    partes = []
-    for k, v in campos.items():
-        partes.append(f'--{borde}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    for campo, nombre, datos, tipo in archivos:
-        partes.append((f'--{borde}\r\nContent-Disposition: form-data; name="{campo}"; filename="{nombre}"\r\n'
-                       f"Content-Type: {tipo}\r\n\r\n").encode() + datos + b"\r\n")
-    partes.append(f"--{borde}--\r\n".encode())
-    return b"".join(partes), f"multipart/form-data; boundary={borde}"
-
-
-class Cliente:
-    def __init__(self, base, pin=""):
-        self.base, self.pin = base.rstrip("/"), pin
-
-    def pedir(self, metodo, ruta, cuerpo=None, ctype=None):
-        h = {"X-Pin": self.pin} if self.pin else {}
-        if ctype:
-            h["Content-Type"] = ctype
-        req = urllib.request.Request(self.base + ruta, data=cuerpo, method=metodo, headers=h)
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                datos = r.read()
-                return r.status, datos, r.headers
-        except urllib.error.HTTPError as e:
-            return e.code, e.read(), e.headers
-
-    def json(self, metodo, ruta, cuerpo=None, ctype=None):
-        s, d, _ = self.pedir(metodo, ruta, cuerpo, ctype)
-        try:
-            return s, json.loads(d.decode("utf-8"))
-        except ValueError:
-            return s, d
-
-    def alta(self, texto="", audio=None, foto=None, rid=None, reportante="Prueba", equipo=""):
-        rid = rid or str(uuid.uuid4())
-        arch = []
-        if audio:
-            arch.append(("audio", "audio.webm", audio, "audio/webm"))
-        if foto:
-            arch.append(("foto", "foto.jpg", foto, "image/jpeg"))
-        cuerpo, ct = multipart({"id": rid, "creado": "2026-12-09T12:00:00Z", "reportante": reportante, "texto": texto, "equipo": equipo}, arch)
-        s, j = self.json("POST", "/api/registros", cuerpo, ct)
-        return rid, s, j
-
-    def alta_archivos(self, archivos, texto="Prueba de archivos subidos."):
-        rid = str(uuid.uuid4())
-        cuerpo, ct = multipart({"id": rid, "creado": "2026-12-09T12:00:00Z", "reportante": "Prueba", "texto": texto}, archivos)
-        s, j = self.json("POST", "/api/registros", cuerpo, ct)
-        return rid, s, j
-
-    def esperar(self, rid, estados=("listo", "a_mano"), seg=90):
-        t0 = time.time()
-        while time.time() - t0 < seg:
-            s, j = self.json("GET", "/api/registros/" + rid)
-            if s == 200 and j["estado"] in estados:
-                return j
-            time.sleep(0.7)
-        return None
+from comun import Cliente, apagar_app, arrancar_app, chequeo, multipart, terminar  # noqa: E402,F401  (Cliente y multipart: los importa scripts/capturas.py)
 
 
 PNG_MIN = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
@@ -164,15 +86,6 @@ def archivos_subidos(c, datos):
             bool(fila) and fila["audio"] == f"{rid_a}.webm" and fila["audio_tipo"] == "audio/webm", dict(fila) if fila else None)
 
 
-RAIZ = Path(__file__).resolve().parent.parent
-
-
-def _puerto_libre():
-    with socket.socket() as so:
-        so.bind(("127.0.0.1", 0))
-        return so.getsockname()[1]
-
-
 def _db(datos, sql, args=()):
     con = sqlite3.connect(str(Path(datos) / "obsex.db"), timeout=15)
     try:
@@ -182,34 +95,16 @@ def _db(datos, sql, args=()):
         con.close()
 
 
-def _arrancar(datos, puerto):
+def _arrancar(datos, puerto=None):
     env = dict(os.environ, MODO="simulado", OBSEX_DATOS=datos, PIN_REVISOR="", USUARIOS="")
-    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(puerto),
-                             "--log-level", "warning"], cwd=str(RAIZ), env=env)
-    c = Cliente(f"http://127.0.0.1:{puerto}")
-    for _ in range(60):
-        try:
-            if c.json("GET", "/api/estado")[0] == 200:
-                return proc, c
-        except OSError:
-            pass
-        time.sleep(0.5)
-    return proc, c
-
-
-def _apagar(proc):
-    proc.terminate()
-    try:
-        proc.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        proc.kill()
+    proc, c = arrancar_app(env, datos, puerto)
+    return proc, c, int(c.base.rsplit(":", 1)[1])
 
 
 def retomar_al_reiniciar():
     """H0: con una instancia propia (modo de prueba, carpeta de datos nueva) se simula un corte en pleno proceso."""
     datos = tempfile.mkdtemp(prefix="obsex_retomar_")
-    puerto = _puerto_libre()
-    proc, c = _arrancar(datos, puerto)
+    proc, c, puerto = _arrancar(datos)          # puerto que elige el sistema; el reinicio usa el mismo
     try:
         rid_a, _, _ = c.alta("Hay una pérdida de aceite en la bomba del pad 8 y el operador está al lado.")
         rid_b, _, _ = c.alta("Cable pelado en el tablero del obrador, hay gente trabajando cerca.")
@@ -234,14 +129,14 @@ def retomar_al_reiniciar():
         chequeo("un relato sin novedad (listo y sin observaciones) no figura ahí",
                 [x["registro_id"] for x in b.get("sin_ordenar", [])] == [rid_a], b.get("sin_ordenar"))
     finally:
-        _apagar(proc)
+        apagar_app(proc)
 
     # corte: A quedó en 'procesando' sin fichas, B en 'recibido', C con la respuesta a la repregunta a medio incorporar
     _db(datos, "DELETE FROM observaciones WHERE registro_id=?", (rid_b,))
     _db(datos, "UPDATE registros SET estado='recibido', modo=NULL WHERE id=?", (rid_b,))
     _db(datos, "UPDATE registros SET estado='procesando', respondido=1, respuesta_texto=? WHERE id=?",
         ("Es la manguera hidráulica de la grúa, en el pad 3.", rid_c))
-    proc, c = _arrancar(datos, puerto)
+    proc, c, _ = _arrancar(datos, puerto)
     try:
         ra, rb, rc = (c.esperar(r, seg=40) for r in (rid_a, rid_b, rid_c))
         chequeo("al reiniciar, el registro que quedó en 'procesando' se vuelve a procesar",
@@ -255,7 +150,7 @@ def retomar_al_reiniciar():
         chequeo("después no queda nada 'sin ordenar'", b.get("sin_ordenar") == [] and b.get("procesando") == 0,
                 (b.get("sin_ordenar"), b.get("procesando")))
     finally:
-        _apagar(proc)
+        apagar_app(proc)
         shutil.rmtree(datos, ignore_errors=True)
 
 
@@ -458,8 +353,7 @@ def main():
     rn = c.esperar(ridn)
     chequeo("un relato sin condiciones no inventa observaciones", bool(rn) and rn["estado"] == "listo" and rn["observaciones"] == [], rn)
 
-    print(f"\n{ok_total} chequeos bien, {fallos} con falla")
-    sys.exit(1 if fallos else 0)
+    terminar()
 
 
 if __name__ == "__main__":
