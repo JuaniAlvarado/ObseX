@@ -19,6 +19,10 @@ ficha v1) **no cambia** hasta H10: ese hito copia `ficha_v2.schema.json` a `prom
 | [estado_equipo.schema.json](estado_equipo.schema.json) | Estado crítico de un equipo: movimiento del historial (vista interna, con la persona) o vigente en el QR y en la lista de equipos (vista pública: sin persona, id ni sitio, con `copia_en`); `actor.tipo` solo `usuario`; texto de hasta 200; la leyenda fija del QR de `seguridad/` | [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia y frontend-campo (H32) |
 | [ronda.schema.json](ronda.schema.json) | Ronda y su parte consolidado: ítems en orden de `secuencia`, motivo en `no_accesible`, registro en `con_novedad`, visto de a uno, `faltan` con los huecos, `confidencial` siempre `false`; la novedad con el id de su registro | [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia y frontend-campo (H34) |
 | [ronda_lote.schema.json](ronda_lote.schema.json) y [su respuesta](ronda_lote_respuesta.schema.json) | Lote de ítems de una ronda (hasta 50, sin sitio ni firma: los pone el servidor) y un resultado por ítem (200, 201, 400 o 409) | [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia y frontend-campo (H34) |
+| [webhook_evento.schema.json](webhook_evento.schema.json) | Cuerpo de un webhook (Standard Webhooks): seis eventos en español sobre lo revisado, sin evento de urgencia ni de lo pendiente; lo mínimo, sin relato ni nombres; `texto` solo con `incluye_texto`; confidencial con la fecha sola | [0027](../decisiones/0027-integraciones-y-avisos.md) | backend-ia (H21) |
+| [destino.schema.json](destino.schema.json) | Webhook, Teams o correo, de eventos o de avisos de un escalón; apagado y sin simulado de entrada; secretos en `.env`, por nombre; encendido con el aviso T5 al día | [0027](../decisiones/0027-integraciones-y-avisos.md) | backend-ia (H12 y H21); la matriz, seguridad-datos (ADR 0028) |
+| [regla_aviso.schema.json](regla_aviso.schema.json) | Regla de aviso de un sitio: ficha crítica sin acción, CAPA crítica vencida (tres escalones) o resumen por turno; solo `datos_final`; silencio, tope y agrupación | [0027](../decisiones/0027-integraciones-y-avisos.md) | backend-ia (H12) |
+| [entrega.schema.json](entrega.schema.json) | Registro de una entrega: estado e intentos con status, duración, error corto y el sha256 del cuerpo; sin cuerpo, URL ni respuesta | [0027](../decisiones/0027-integraciones-y-avisos.md) | backend-ia (H21) |
 | `seguridad/` | Auditoría, sesiones y claves | — | **Es de seguridad-datos.** Este README no la describe |
 
 La **ficha corta** (id, sitio, equipo, lugar, fecha, resumen de hasta 120 caracteres, tipo, prioridad, si está revisada y si es
@@ -61,7 +65,14 @@ Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la bibliote
    encuentre sin tildes, que no se pueda vincular sin una persona, ni a dos grupos, ni entre sitios (al insertar y al vincular),
    que una sugerencia de la IA sin razones y desvincular sin motivo se rechacen, que una alerta bajo el umbral o repetida se
    rechace, que marcarla útil o no útil pida quién y cuándo, y que una sugerencia "sin antecedentes" no traiga ítems; y que la
-   recurrencia (migración 0012) quede por serie, con el umbral y sin duplicados.
+   recurrencia (migración 0012) quede por serie, con el umbral y sin duplicados;
+7. que las migraciones 0010, 0013 y 0026 de integraciones y avisos (ADR 0027) suban en su lugar del orden y bajen: que una
+   regla sobre `datos_ia`, sobre lo pendiente o que escala la prioridad alta se rechace; que un escalón se cree una sola vez
+   y vaya a quien le toca; que un aviso solo se marque visto, una vez, y que su SQL no toque acciones ni observaciones; que
+   no haya eventos de lo pendiente ni de `peligro_inmediato` y que el cuerpo guardado no lleve texto; que la base no guarde
+   secretos, ni Teams lleve texto, ni `incluye_texto` lo apruebe la misma persona, ni se encienda un destino sin el aviso
+   T5; que lo simulado hacia un destino que no lo acepta solo entre bloqueado; que el registro de intentos pida el hash y
+   solo agregue; y que una importación no dé de alta un código de otro sitio, no dé de baja y se aplique una sola vez.
 
 ## Límites del validador (anotados)
 
@@ -79,6 +90,10 @@ esas palabras queda en la descripción del campo y, cuando importa, en una funci
 | Ronda: secuencias únicas desde 1 y en orden; motivo solo en `no_accesible`; registro solo en `con_novedad`, con su mismo id, que no se marca visto; `faltan` = los huecos | `coherencia_ronda` (y en la base: `CHECK` y triggers de la migración 0017) |
 | Cola: un `ronda_item` lleva ronda, secuencia, equipo y cómo se identificó, sin adjuntos; la novedad va como `registro`; el cierre lleva `items_declarados`; `en_respaldo` solo para registros y aclaraciones sin enviar; con sesión, con nombre; `vista_servidor` solo en un registro, y un urgente con su motivo; un ítem de ronda nunca por la ruta vieja | `coherencia_cola` |
 | Lote de ronda: al menos un ítem, en orden de secuencia, sin ids repetidos; motivo solo en `no_accesible`. Respuesta: un resultado por ítem; error solo y siempre en 400 y 409 | `coherencia_ronda_lote`, `coherencia_ronda_lote_respuesta` |
+| Webhook: el tipo dice el objeto y el estado; una acción lleva nivel, vencimiento y su observación; `texto` solo con `incluye_texto`; un confidencial sin texto y con la fecha sola | `coherencia_webhook_evento` (y en la base: `CHECK` de la migración 0013) |
+| Destino: cada tipo con lo suyo; `ref_secreto` y `ref_url` son nombres `OBSEX_…`; URL `https` sin usuario ni clave; el texto solo en un webhook y con dos personas; el jefe de sitio con Teams o dirección; encendido con el aviso T5 | `coherencia_destino` (y en la base: `CHECK` de la migración 0013) |
+| Regla de aviso: escala solo lo crítico, en tres escalones en orden (analista, supervisora, jefe de sitio) y horas crecientes; el resumen va por turno y no escala; turnos HH:MM | `coherencia_regla_aviso` (y en la base: `CHECK` de la migración 0010) |
+| Entrega: de un evento o de un aviso; intentos numerados con sha256; entregada solo con un 2xx al final; bloqueada sin intentos; pendiente con su próximo intento | `coherencia_entrega` (y en la base: `CHECK` y triggers de la migración 0013) |
 | Cierre con evidencia "después"; quien cierra no verifica; rechazo o anulación con motivo | `coherencia_capa` (y en la base: `CHECK` y trigger del ADR 0013) |
 | Traspaso confirmado con quién y cuándo; el borrador solo cita ids de la lista | `coherencia_traspaso` |
 | Grupo: urgencia = máxima de los miembros; vincular con persona; puntaje = suma de las razones; razones contra otro miembro; ficha del mismo sitio | `coherencia_grupo` (y en la base: `CHECK` y triggers de la migración 0016) |

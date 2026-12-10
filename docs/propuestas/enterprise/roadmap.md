@@ -207,7 +207,7 @@ prueba en campo.
   `sesiones` en base, `intentos_fallidos`; `operador→operario`, `revisor→analista_hse`; `app/permisos.py` con matriz
   declarativa; `dispositivos`, `codigos_alta`, `uso_diario`, `registros.cuarentena`; cabecera `X-Obsex-Dispositivo`; modo
   `CREDENCIAL_DISPOSITIVO=no|opcional|obligatoria`; S8 (confiar en `cf-connecting-ip` solo desde `127.0.0.1`).
-- **Dueño:** seguridad-datos; frontend-campo para pantallas. **Tamaño:** M–L. **Depende de:** H4. **Migraciones:** 0002, 0003.
+- **Dueño:** seguridad-datos; frontend-campo para pantallas. **Tamaño:** M–L. **Depende de:** H4. **Migraciones:** 0004, 0005 (ADR 0013).
 - **Hecho cuando** `tests/prueba_rbac.py` recorre **todas** las rutas de `app.routes` contra la matriz (falla si aparece una
   ruta sin fila), con 200 sin sesión en las rutas de captura (regla 4); las sesiones sobreviven a un reinicio; el bloqueo se
   mantiene aunque cambie `cf-connecting-ip`; en modo obligatoria sin credencial el alta da 202 en cuarentena y el falso de IA no
@@ -220,7 +220,7 @@ prueba en campo.
   UPDATE y DELETE; `GET /api/auditoria/verificar`; tabla de transiciones en `app/servicios/revision.py` (409 a lo no
   permitido; revertir pide motivo); el reproceso agrega una versión en vez de borrar.
 - **Dueño:** backend-ia y seguridad-datos. **Tamaño:** M. **Depende de:** H4; H6 para el `usuario_id` (puede ir antes con
-  `usuario_id` nulo). **Migraciones:** 0004, 0005 (con carga inicial desde `datos_ia`/`datos_final`; lo ya perdido no se recupera).
+  `usuario_id` nulo). **Migraciones:** 0006, 0007 (ADR 0013; con carga inicial desde `datos_ia`/`datos_final`; lo ya perdido no se recupera).
 - **Hecho cuando** `prueba_api.py`: tras responder la repregunta existen v1 (con `faltantes=["lugar"]` y la pregunta) y v2;
   reabrir conserva la fecha anterior en la auditoría; `UPDATE auditoria` da error; alterar una fila hace que `verificar`
   informe la primera rota; descartar una resuelta y re-aprobar una descartada sin motivo dan 409.
@@ -284,7 +284,7 @@ prueba en campo.
   `keyterms`; si la respuesta es un 400 o 422 que nombra ese parámetro, se repite **una vez** sin él, se recuerda mientras la
   aplicación esté abierta (como `_SIN_FORZAR`, `app/ia.py`) y el registro queda con `stt_keyterms = 0`. Sin el diccionario, el
   pedido es el de hoy. El costo adicional por minuto se mide en el piloto (no se conoce).
-- **Dueño:** backend-ia; calidad-pruebas para el falso. **Tamaño:** M. **Depende de:** H4. **Migraciones:** 0006 (más la columna
+- **Dueño:** backend-ia; calidad-pruebas para el falso. **Tamaño:** M. **Depende de:** H4. **Migraciones:** 0008 (ADR 0013; más la columna
   `registros.stt_keyterms`).
 - **Hecho cuando** `prueba_llamadas_externas.py` y `prueba_modelo_sin_forzar.py`: con 429 y `Retry-After: 1` la espera se
   respeta; un 401 no se reintenta; principal en 500 y respaldo bien → ficha con `modelo` registrado; `tests/prueba_inyeccion.py`:
@@ -332,16 +332,19 @@ prueba en campo.
   verificada | rechazada | anulada`, `CHECK verificado_por <> cerrado_por`), `evidencias` (antes/después, tipo por bytes,
   sha256), rutas `POST /api/observaciones/{rid}/{idx}/acciones`, `GET /api/acciones`, `PUT /api/acciones/{id}`,
   `POST /api/acciones/{id}/evidencias`; pantalla de acciones (sumar a `sw.js`).
-- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H6, H7. **Migraciones:** 0007.
+- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H6, H7. **Migraciones:** 0009 (ADR 0013).
 - **Hecho cuando:** crear una acción sobre una ficha pendiente da 409; `vence_en` = creación + horas del nivel **elegido por la
   persona**; proponer cierre sin foto "después" da 422; un HTML renombrado a `.jpg` se rechaza; quien cerró no puede verificar
   (409 y `CHECK`); con el reloj simulado adelantado nada pasa a `verificada` sin un `PUT` de una persona; todo queda en la
   auditoría; el informe del equipo y el CSV muestran responsable y estado.
 
 ### H12. Alertas y escalamiento (incluye 1.12 "aviso al supervisor")
+- **Diseño (Ola 1, Propuesta):** [ADR 0027](../../decisiones/0027-integraciones-y-avisos.md) (reglas de aviso sobre lo
+  revisado, escalones analista, supervisora y jefe de sitio, silencio, tope y agrupación) y contratos
+  [regla_aviso](../../contratos/regla_aviso.schema.json) y [destino](../../contratos/destino.schema.json).
 - **Entregables:** `revisar_vencimientos()` al arrancar, cada 5 min y en cada bandeja, idempotente; contador en la aplicación;
   correo opcional con `smtplib` sin el relato; la pantalla sigue diciendo que no reemplaza la radio.
-- **Dueño:** backend-ia. **Tamaño:** M. **Depende de:** H11. **Migraciones:** 0008 (`escalamientos`).
+- **Dueño:** backend-ia. **Tamaño:** M. **Depende de:** H11. **Migraciones:** 0010 (`avisos`, antes `escalamientos`; SQL en el ADR 0027).
 - **Hecho cuando:** con el reloj adelantado se crea exactamente un escalamiento por nivel aunque se corra dos veces; sin SMTP
   no falla; contra un SMTP falso en Python llega un correo sin relato; el estado de la acción no cambia.
 
@@ -350,7 +353,7 @@ prueba en campo.
 - **Entregables:** lista determinística imprimible (HTML) de lo aprobado sin resolver por lugar o equipo; borrador opcional
   con IA rotulado con modo y modelo, que cita ids, y se confirma.
 - **Dueño:** backend-ia y frontend-campo. **Tamaño:** S (lista) + M (borrador). **Depende de:** lista: H4; borrador: H7, H9.
-  **Migraciones:** 0009 (`traspasos`).
+  **Migraciones:** 0011 (`traspasos`, ADR 0013).
 - **Hecho cuando:** lo resuelto no aparece; en simulado el borrador dice "simulado"; contra el falso que rechaza `tool_choice`
   sale el borrador; un id inventado en el borrador se descarta; sin confirmar queda `borrador`.
 
@@ -364,7 +367,12 @@ prueba en campo.
   ubicación técnica), `padre` y `clase_iso14224` (opcional), todas admiten NULL (ADR 0010, solo agrega); importación por CSV con
   una plantilla cuyas columnas se llaman como en SAP y Maximo, con vista previa y sin borrar lo que no viene en el archivo. El
   QR sigue llevando `/e/{codigo}` con el TAG de la chapa.
-- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H7; H11 para vencidas. **Migraciones:** 0010.
+- **Importación y planchas (Ola 1, Propuesta):** [ADR 0027](../../decisiones/0027-integraciones-y-avisos.md), sección 7:
+  vista previa, un código de otro sitio es un conflicto, nunca se da de baja lo que no viene; CSV primero y XLSX después
+  (`zipfile`, `xml.etree`); plancha de QR en HTML imprimible con aviso fuerte si la dirección es `localhost`, `http` o un
+  túnel efímero.
+- **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H7; H11 para vencidas. **Migraciones:** 0012
+  (`activos_y_recurrencia`, ADR 0013) y 0026 (`importacion_equipos`, ADR 0027).
 - **Hecho cuando:** con N condiciones aprobadas de la misma clave en 30 días la recurrencia dice N y la ventana (el borde de
   30 días entra y 30 días y un minuto no, como PAT-06 y PAT-07 del conjunto de calidad; mismo equipo con otra falla, como PAR-07 a
   PAR-09, no suma); un ítem simulado sale rotulado en el
@@ -439,6 +447,10 @@ prueba en campo.
 
 ### H21. Integración saliente: contrato v1, webhooks firmados, API de lectura y Teams (Inv. 11 a 14 y 21)
 - **Diseño (Ola 1, Propuesta):** [ADR 0015](../../decisiones/0015-api-versionada.md) (`/api/v1` y convivencia con las rutas de hoy) y contrato [obsex.observacion.v1](../../contratos/observacion_v1.schema.json).
+- **Eventos, despachador y destinos (Ola 1, Propuesta):** [ADR 0027](../../decisiones/0027-integraciones-y-avisos.md),
+  secciones 4 a 6: `eventos` (el outbox) y `entregas` reemplazan a `envios`; contratos
+  [webhook_evento](../../contratos/webhook_evento.schema.json), [destino](../../contratos/destino.schema.json) y
+  [entrega](../../contratos/entrega.schema.json). Firma, SSRF y secretos: ADR 0028 (seguridad-datos).
 Principio de la investigación: ObseX emite eventos y expone datos; el sistema del cliente crea el aviso o el incidente. Todo con
 la biblioteca estándar (`urllib`, `hmac`, `hashlib`, `base64`, `secrets`).
 - **Entregables:**
@@ -447,7 +459,7 @@ la biblioteca estándar (`urllib`, `hmac`, `hashlib`, `base64`, `secrets`).
     (`hora_observacion` con su origen, `capturado_en`, `recibido_en`), `revisado_en`, `resuelta_en`, revisor, reportante, equipo
     con código externo (H14 si existe), `ficha` (`datos_final`), `propuesta_ia` (`datos_ia`), `inferido`, `faltantes`, `enlace`.
     Un solo contrato para API, webhooks y CSV. Columna `observaciones.modificado_en`, que se actualiza en cada cambio.
-  - **Outbox y correspondencias:** tablas `envios` y `vinculos_externos`; el evento se escribe en la **misma transacción** que la
+  - **Outbox y correspondencias:** tablas `eventos` y `entregas` (antes `envios`) y `vinculos_externos`; el evento se escribe en la **misma transacción** que la
     aprobación, corrección, descarte o resolución (en `app/servicios/revision.py`); un hilo reintenta con el calendario de Standard
     Webhooks que cita la investigación (inmediato, 5 s, 5 min, 30 min, 2 h, 5 h, 10 h, 14 h, 20 h, 24 h).
   - **Webhooks firmados** con el formato Standard Webhooks: `webhook-id` estable entre reintentos, `webhook-timestamp`,
@@ -464,13 +476,13 @@ la biblioteca estándar (`urllib`, `hmac`, `hashlib`, `base64`, `secrets`).
     (`registro.urgencia_propuesta`, rotulado "propuesta del modelo, sin revisar" y "no reemplaza la radio") queda **apagado** hasta
     que el dueño lo decida (pregunta 3 de la investigación; afecta la regla 5).
 - **Dueño:** backend-ia; seguridad-datos para claves, firmas y `/docs`. **Tamaño:** L. **Depende de:** H4, H7 (transiciones en
-  `servicios/revision.py`), H10 (campos del contrato), H6 (quién creó cada clave). **Migraciones:** 0011 y 0012 (número según el
-  orden de fusión, ADR 0010).
+  `servicios/revision.py`), H10 (campos del contrato), H6 (quién creó cada clave). **Migraciones:** 0013 (`integracion_salida`,
+  SQL en el ADR 0027) y 0014 (`claves_integracion`, seguridad-datos).
 - **Hecho cuando** `tests/prueba_integracion.py` contra un receptor falso en Python: aprobar una ficha produce exactamente un
   pedido con firma válida, verificada en la prueba con el secreto; con el receptor devolviendo 500 el segundo intento lleva el
   mismo `webhook-id` y después de recuperarse no hay duplicados; cortar la instancia entre la aprobación y el envío y volver a
-  arrancar envía el evento igual (estaba en `envios`); una ficha simulada hacia un destino de producción queda
-  `bloqueado_simulado` y el receptor no recibe nada; una ficha pendiente no genera evento; `GET /api/v1/observaciones` sin clave
+  arrancar envía el evento igual (estaba en `eventos`); una ficha simulada hacia un destino de producción queda
+  `bloqueada_simulado` y el receptor no recibe nada; una ficha pendiente no genera evento; `GET /api/v1/observaciones` sin clave
   da 401, con una clave revocada 401, con `modificado_desde` devuelve solo lo cambiado después y cada ítem valida contra
   `contrato_observacion_v1.json`; `/docs` desde afuera da 404; el falso de Teams recibe una tarjeta de menos de 28 KB sin el
   audio ni la foto.
@@ -871,6 +883,11 @@ Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las reco
 17. **Capacidades de campo** (pedido "Ola 1 · Expansión de campo"): las decisiones 1 a 7 (orden, estado crítico, positivas,
     ronda, confidencial, plano y mapa de calor) quedan registradas en el [ADR 0025](../../decisiones/0025-capacidades-de-campo.md);
     la 8 (recurrencia por condición: sitio, objeto y falla en 30 días) en el ADR 0013, que la anota como aprobada.
+18. **Integraciones y avisos** (pedido "Ola 1 · Integraciones y avisos"): las decisiones 1 a 11 (no se reabre la 14; crítico
+    = `urgente_ahora` en `datos_final` o CAPA crítica; eventos en español sin evento de urgencia; regla 8 sin excepción; lo
+    mínimo en el cuerpo; escalones analista, supervisora y jefe de sitio; permisos; red privada bloqueada; correo y Teams
+    apagados; importación sin bajas; valores de ejemplo) quedan registradas en el
+    [ADR 0027](../../decisiones/0027-integraciones-y-avisos.md).
 
 Siguen abiertas: 13 (fichas "a mano"), 16 (demostración con fecha), los límites diarios de la credencial de dispositivo, y la
 persona para 0.3 con la cuenta y el dominio del túnel con nombre.

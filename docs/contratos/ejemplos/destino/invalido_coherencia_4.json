@@ -1,0 +1,30 @@
+{
+  "version": "destino.v1",
+  "id": "dst-cmms-01",
+  "nombre": "Órdenes de trabajo (CMMS de ejemplo)",
+  "tipo": "webhook",
+  "uso": "eventos",
+  "sitio": null,
+  "url": "https://cmms.ejemplo.test/obsex/eventos",
+  "ref_secreto": "OBSEX_DESTINO_CMMS_SECRETO",
+  "ref_url": null,
+  "para": null,
+  "escalon": null,
+  "eventos": [
+    "observacion.aprobada",
+    "accion.creada",
+    "accion.verificada"
+  ],
+  "acepta_simulado": false,
+  "incluye_texto": {
+    "activo": false,
+    "pedido_por": null,
+    "aprobado_por": null,
+    "en": null
+  },
+  "aviso_t5": null,
+  "activo": true,
+  "creado_por": "usr-adm-01",
+  "creado_en": "2026-12-10T09:00:00+00:00",
+  "modificado_en": "2026-12-10T09:00:00+00:00"
+}

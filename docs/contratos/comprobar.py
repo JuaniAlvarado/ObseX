@@ -45,6 +45,10 @@ ESQUEMAS = {
     "estado_equipo": "estado_equipo.schema.json",
     "ronda_lote": "ronda_lote.schema.json",
     "ronda_lote_respuesta": "ronda_lote_respuesta.schema.json",
+    "webhook_evento": "webhook_evento.schema.json",
+    "destino": "destino.schema.json",
+    "regla_aviso": "regla_aviso.schema.json",
+    "entrega": "entrega.schema.json",
     "ronda": "ronda.schema.json",
 }
 ESTADO_POR_FUENTE = {"relato": "dicho", "declarado": "dicho", "foto": "deducido", "deducido": "deducido", None: "faltante"}
@@ -613,12 +617,152 @@ def coherencia_ronda_lote_respuesta(r):
     return errs
 
 
+TIPO_EVENTO = {"observacion.aprobada": ("observacion", ("aprobada",), False),
+               "observacion.corregida": ("observacion", ("corregida",), False),
+               "observacion.descartada": ("observacion", ("descartada",), False),
+               "observacion.resuelta": ("observacion", ("aprobada", "corregida"), True),
+               "accion.creada": ("accion", ("abierta",), False),
+               "accion.verificada": ("accion", ("verificada",), False)}
+
+
+def coherencia_webhook_evento(e):
+    """ADR 0027, sección 4: el tipo dice el objeto y el estado; el texto va solo con incluye_texto; un confidencial, con la
+    fecha sola y sin texto (ADR 0026)."""
+    errs = []
+    d = e["data"]
+    objeto, estados, resuelta = TIPO_EVENTO[e["type"]]
+    if d["objeto"] != objeto or d["estado"] not in estados:
+        errs.append(f"'{e['type']}' es de una {objeto} en {' o '.join(estados)}, no de una {d['objeto']} en {d['estado']}")
+    if objeto == "observacion":
+        if d["resuelta"] != resuelta or (d["horas"]["resuelta"] is not None) != resuelta:
+            errs.append("'resuelta' y su hora van solo y siempre en observacion.resuelta")
+        if d["id"] != d["observacion_id"] or d["nivel"] is not None or d["horas"]["vence"] is not None:
+            errs.append("una observación es su propio observacion_id, sin nivel ni vencimiento")
+    elif d["nivel"] is None or d["horas"]["vence"] is None or d["id"] == d["observacion_id"]:
+        errs.append("una acción lleva su nivel, su vencimiento y la observación de la que nace")
+    if d["texto"] is not None and not d["incluye_texto"]:
+        errs.append("el texto viaja solo con incluye_texto, que aprueba una segunda persona (decisión 5)")
+    if d["confidencial"]:
+        if d["texto"] is not None:
+            errs.append("un confidencial no lleva texto, aunque el destino tenga incluye_texto (ADR 0026)")
+        if any(h is not None and len(h) != 10 for h in d["horas"].values()):
+            errs.append("un confidencial lleva las horas solo con la fecha (AAAA-MM-DD), como el CSV (ADR 0026)")
+    return errs
+
+
+def _ref_env(v):
+    return isinstance(v, str) and re.fullmatch(r"OBSEX_[A-Z0-9_]+", v) is not None
+
+
+def coherencia_destino(d):
+    """ADR 0027, sección 6: cada tipo con lo suyo; los secretos en .env, por nombre; el texto solo en un webhook y con dos
+    personas; encendido solo con el aviso T5 al día."""
+    errs = []
+    t = d["tipo"]
+    if (t == "webhook") != (d["url"] is not None) or (t == "webhook") != (d["ref_secreto"] is not None):
+        errs.append("un webhook lleva su url y la referencia a su secreto; los otros tipos no")
+    if d["url"] is not None:
+        if not d["url"].startswith("https://"):
+            errs.append("la url de un webhook es https")
+        elif "@" in d["url"].split("/")[2]:
+            errs.append("la url no lleva usuario ni clave: el secreto va en .env")
+    for k in ("ref_secreto", "ref_url"):
+        if d[k] is not None and not _ref_env(d[k]):
+            errs.append(f"{k} es el nombre de una variable de .env (OBSEX_…), nunca el secreto ni la URL (regla 6)")
+    if (t == "teams") != (d["ref_url"] is not None):
+        errs.append("Teams lleva la referencia a la URL de su flujo, y solo Teams")
+    if t != "correo" and d["para"] is not None:
+        errs.append("una dirección fija ('para') es solo de un correo")
+    if t == "webhook" and d["uso"] != "eventos":
+        errs.append("un webhook es de eventos; los avisos salen por Teams o por correo")
+    if (d["uso"] == "avisos") != (d["escalon"] is not None):
+        errs.append("un destino de avisos dice su escalón, y solo ese")
+    if (d["uso"] == "eventos") != bool(d["eventos"]) or len(set(d["eventos"] or [])) != len(d["eventos"] or []):
+        errs.append("un destino de eventos dice qué tipos recibe, sin repetir")
+    if d["escalon"] == 3 and t != "teams" and not d["para"]:
+        errs.append("el jefe de sitio no tiene bandeja: necesita Teams o una dirección de correo")
+    it = d["incluye_texto"]
+    if it["activo"]:
+        if t != "webhook":
+            errs.append("Teams y el correo nunca llevan el texto de la ficha (decisión 9)")
+        if not it["pedido_por"] or not it["aprobado_por"] or not it["en"] or it["pedido_por"] == it["aprobado_por"]:
+            errs.append("incluye_texto lo pide una persona y lo aprueba otra, con fecha (decisión 5)")
+    if d["activo"] and not d["aviso_t5"]:
+        errs.append("un destino se enciende con el aviso T5 ('qué se envía a quién') al día (decisión 5)")
+    return errs
+
+
+DESTINATARIO_ESCALON = {1: "analista_hse", 2: "supervisor_turno", 3: "jefe_sitio"}
+
+
+def coherencia_regla_aviso(r):
+    """ADR 0027, sección 3: escala solo lo crítico, en tres escalones en orden; el resumen va por turno y no escala."""
+    errs = []
+    if r["disparo"] == "resumen_turno":
+        if r["escalones"]:
+            errs.append("el resumen por turno no escala")
+        if not r["turnos"]:
+            errs.append("el resumen por turno dice sus turnos")
+    else:
+        if r["nivel"] != "critico":
+            errs.append("solo escala lo crítico; la prioridad alta va al resumen por turno (decisión 2)")
+        if r["turnos"] is not None:
+            errs.append("los turnos son del resumen; el escalamiento usa los del sitio para el tope")
+        esc = r["escalones"]
+        if [e["escalon"] for e in esc] != [1, 2, 3] or any(DESTINATARIO_ESCALON[e["escalon"]] != e["destinatario"]
+                                                           for e in esc):
+            errs.append("tres escalones en orden: analista_hse, supervisor_turno y jefe de sitio (decisión 6)")
+        horas = [e["horas"] for e in esc]
+        if horas != sorted(horas) or (horas and (horas[0] < 0 or horas[-1] > 720)):
+            errs.append("las horas de los escalones van de menor a mayor, desde 0 y hasta 720")
+    for tr in r["turnos"] or []:
+        if not all(re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", tr[k]) for k in ("desde", "hasta")) \
+                or tr["desde"] == tr["hasta"]:
+            errs.append(f"el turno {tr['nombre']} va de HH:MM a otra HH:MM")
+    if len({tr["nombre"] for tr in r["turnos"] or []}) != len(r["turnos"] or []):
+        errs.append("dos turnos con el mismo nombre")
+    if not 0 <= r["silencio_horas"] <= 72 or not 1 <= r["tope_por_rol_turno"] <= 100:
+        errs.append("el silencio va de 0 a 72 horas y el tope de 1 a 100")
+    return errs
+
+
+def coherencia_entrega(e):
+    """ADR 0027, sección 5: con un evento o con un aviso; intentos numerados; entregada solo con un 2xx al final; bloqueada
+    sin intentos; pendiente con su próximo intento."""
+    errs = []
+    if (e["evento_id"] is None) == (e["aviso_id"] is None):
+        errs.append("una entrega es de un evento o de un aviso, no de los dos")
+    if e["tipo_destino"] == "webhook" and e["evento_id"] is None:
+        errs.append("un webhook solo lleva eventos")
+    its = e["intentos"]
+    if [i["n"] for i in its] != list(range(1, len(its) + 1)):
+        errs.append("los intentos van numerados desde 1, sin huecos")
+    if any(not re.fullmatch(r"[0-9a-f]{64}", i["hash_cuerpo"]) for i in its):
+        errs.append("el hash del cuerpo es un sha256 en hexadecimal")
+    ok = [i["status"] is not None and 200 <= i["status"] <= 299 for i in its]
+    est = e["estado"]
+    if est == "entregada":
+        if not ok or not ok[-1] or any(ok[:-1]) or not e["entregada_en"]:
+            errs.append("entregada es el último intento con un 2xx (y ninguno antes), con su hora")
+    elif any(ok) or e["entregada_en"]:
+        errs.append("sin entregar no hay ningún 2xx ni hora de entrega")
+    if est.startswith("bloqueada") and its:
+        errs.append("una entrega bloqueada no salió nunca: no tiene intentos")
+    if (est == "pendiente") != (e["proximo_intento"] is not None):
+        errs.append("el próximo intento va solo y siempre en una pendiente")
+    if est == "fallida" and not its:
+        errs.append("una fallida tiene al menos un intento")
+    return errs
+
+
 COHERENCIA = {"ficha_v2": coherencia_ficha, "observacion_v1": coherencia_observacion_v1,
               "capa": coherencia_capa, "traspaso": coherencia_traspaso, "grupo": coherencia_grupo,
               "copiloto_respuesta": coherencia_copiloto, "alerta_patron": coherencia_alerta,
               "sugerencia_capa": coherencia_sugerencia, "estado_equipo": coherencia_estado_equipo,
               "ronda": coherencia_ronda, "cola": coherencia_cola, "ronda_lote": coherencia_ronda_lote,
-              "ronda_lote_respuesta": coherencia_ronda_lote_respuesta}
+              "ronda_lote_respuesta": coherencia_ronda_lote_respuesta,
+              "webhook_evento": coherencia_webhook_evento, "destino": coherencia_destino,
+              "regla_aviso": coherencia_regla_aviso, "entrega": coherencia_entrega}
 
 
 # ------------------------------------------------------------------ 1 y 2: esquemas y ejemplos
@@ -733,7 +877,8 @@ def _esquema_de_hoy():
 
 
 ADR_CON_MIGRACIONES = ["0013-modelo-de-datos-extendido.md", "0025-capacidades-de-campo.md", "0020-agrupacion-de-reportes.md",
-                       "0021-copiloto-preguntale-a-obsex.md", "0022-patrones-y-sugerencia-de-capa.md"]
+                       "0021-copiloto-preguntale-a-obsex.md", "0022-patrones-y-sugerencia-de-capa.md",
+                       "0027-integraciones-y-avisos.md"]
 
 
 def _bloques_sql():
@@ -1046,15 +1191,158 @@ def _comprobar_campo(c):
                               "modificado_en='m2' WHERE id='ro1'"))
 
 
+def _comprobar_integraciones(c):
+    """ADR 0027: avisos (0010), integración de salida (0013) e importación de equipos (0026)."""
+    # 0010 avisos
+    chequeo("avisos: turnos y reglas de ejemplo cargados y rotulados (decisión 11)",
+            c.execute("SELECT COUNT(*) FROM turnos WHERE rotulo='ejemplo'").fetchone()[0] == 3 and
+            c.execute("SELECT COUNT(*) FROM reglas_aviso WHERE rotulo='ejemplo' AND silencio_horas=4 "
+                      "AND tope_por_rol_turno=10").fetchone()[0] == 3 and
+            c.execute("SELECT horas_escalon_1, horas_escalon_2, horas_escalon_3 FROM reglas_aviso "
+                      "WHERE id='principal-capa-critica'").fetchone() == (0, 4, 24))
+    regla = ("INSERT INTO reglas_aviso (id, sitio, disparo, fuente, nivel, horas_escalon_1, horas_escalon_2, "
+             "horas_escalon_3, actualizado) VALUES ('x1', 'pad-07', ?, ?, ?, ?, ?, ?, 'a')")
+    chequeo("avisos: una regla sobre datos_ia se rechaza (regla 2)",
+            _falla_sql(c, regla, ("capa_critica_vencida", "datos_ia", "critico", 0, 4, 24)))
+    chequeo("avisos: una regla sobre lo pendiente se rechaza (no sale de la aplicación)",
+            _falla_sql(c, regla, ("ficha_pendiente_urgente", "datos_final", "critico", 0, 4, 24)))
+    chequeo("avisos: escalar la prioridad alta se rechaza (va al resumen por turno)",
+            _falla_sql(c, regla, ("capa_critica_vencida", "datos_final", "alto", 0, 4, 24)))
+    chequeo("avisos: un escalamiento sin las horas de un escalón se rechaza",
+            _falla_sql(c, regla, ("capa_critica_vencida", "datos_final", "critico", 0, None, 24)))
+    chequeo("avisos: escalones fuera de orden se rechazan",
+            _falla_sql(c, regla, ("capa_critica_vencida", "datos_final", "critico", 4, 0, 24)))
+    chequeo("avisos: la regla de otro sitio con los valores de ejemplo se guarda",
+            not _falla_sql(c, regla, ("capa_critica_vencida", "datos_final", "critico", 0, 4, 24)))
+    av = ("INSERT INTO avisos (id, regla_id, sitio, objeto_tipo, objeto_id, desde, escalon, destinatario, modo, salida, "
+          "creado) VALUES (?, 'principal-capa-critica', 'principal', 'accion', 'a1', '2026-12-10T10:00:00+00:00', ?, ?, "
+          "'real', ?, 'c')")
+    chequeo("avisos: el escalón 1 va a la analista", not _falla_sql(c, av, ("av1", 1, "analista_hse", "solo_app")))
+    chequeo("avisos: dos pasadas no crean el mismo escalón dos veces",
+            _falla_sql(c, av, ("av1b", 1, "analista_hse", "solo_app"), por="UNIQUE"))
+    chequeo("avisos: el escalón 2 no va a la analista", _falla_sql(c, av, ("av2", 2, "analista_hse", "solo_app")))
+    chequeo("avisos: el jefe de sitio no tiene bandeja: sin destino queda 'sin_destino'",
+            _falla_sql(c, av, ("av3", 3, "jefe_sitio", "solo_app")) and
+            not _falla_sql(c, av, ("av3", 3, "jefe_sitio", "sin_destino")))
+    visto = "UPDATE avisos SET visto_por=?, visto_rol=?, visto_en='v' WHERE id='av1'"
+    chequeo("avisos: el Administrador no marca visto", _falla_sql(c, visto, ("usr-adm-01", "administrador")))
+    chequeo("avisos: una analista marca visto", not _falla_sql(c, visto, ("usr-hse-01", "analista_hse")))
+    chequeo("avisos: marcarlo visto otra vez se rechaza",
+            _falla_sql(c, visto, ("usr-sup-01", "supervisor_turno"), por="solo se marca visto"))
+    chequeo("avisos: un aviso no cambia de objeto",
+            _falla_sql(c, "UPDATE avisos SET objeto_id='a9' WHERE id='av3'", por="solo se marca visto"))
+    chequeo("avisos: un aviso no se borra", _falla_sql(c, "DELETE FROM avisos WHERE id='av3'", por="no se borra"))
+    chequeo("avisos: el SQL no toca acciones ni observaciones (solo avisa, decisión 6)",
+            not re.search(r"\b(acciones|observaciones)\b", _bloques_sql()[("subir", "avisos")]))
+    # 0013 integracion_salida: destinos
+    def destino(**k):
+        d = dict(id="d1", nombre="CMMS de ejemplo", tipo="webhook", uso="eventos", url="https://cmms.ejemplo.test/obsex",
+                 ref_secreto="OBSEX_DESTINO_CMMS_SECRETO", ref_url=None, para=None, escalon=None,
+                 eventos='["observacion.aprobada", "accion.creada"]', incluye_texto=0, incluye_texto_pedido_por=None,
+                 incluye_texto_aprobado_por=None, incluye_texto_en=None, aviso_t5=None, activo=0)
+        d.update(k)
+        return (f"INSERT INTO destinos ({', '.join(d)}, creado_por, creado_en, modificado_en) "
+                f"VALUES ({', '.join('?' * len(d))}, 'usr-adm-01', 'c', 'm')", tuple(d.values()))
+    teams = dict(tipo="teams", url=None, ref_secreto=None, ref_url="OBSEX_DESTINO_TEAMS_URL")
+    chequeo("destino: un webhook sin https se rechaza", _falla_sql(c, *destino(url="http://cmms.ejemplo.test/obsex")))
+    chequeo("destino: el secreto guardado en la base se rechaza (va en .env, por nombre)",
+            _falla_sql(c, *destino(ref_secreto="whsec_ejemplo")))
+    chequeo("destino: la URL de Teams guardada en la base se rechaza",
+            _falla_sql(c, *destino(**dict(teams, ref_url="https://flujo.ejemplo.test/sig=x"))))
+    chequeo("destino: Teams con el texto de la ficha se rechaza (decisión 9)",
+            _falla_sql(c, *destino(**teams, incluye_texto=1, incluye_texto_pedido_por="usr-adm-01",
+                                   incluye_texto_aprobado_por="usr-hse-01", incluye_texto_en="e")))
+    chequeo("destino: incluir el texto lo aprueba otra persona (decisión 5)",
+            _falla_sql(c, *destino(incluye_texto=1, incluye_texto_pedido_por="usr-adm-01",
+                                   incluye_texto_aprobado_por="usr-adm-01", incluye_texto_en="e")))
+    chequeo("destino: encenderlo sin el aviso T5 al día se rechaza", _falla_sql(c, *destino(activo=1)))
+    chequeo("destino: un webhook de avisos se rechaza", _falla_sql(c, *destino(uso="avisos", escalon=1, eventos=None)))
+    chequeo("destino: el jefe de sitio por correo necesita una dirección",
+            _falla_sql(c, *destino(id="d3", nombre="Jefe de sitio", tipo="correo", uso="avisos", url=None,
+                                   ref_secreto=None, escalon=3, eventos=None)))
+    chequeo("destino: un webhook bien armado nace apagado y sin simulado",
+            not _falla_sql(c, *destino()) and
+            c.execute("SELECT activo, acepta_simulado FROM destinos WHERE id='d1'").fetchone() == (0, 0))
+    chequeo("destino: con el aviso T5 al día se enciende",
+            not _falla_sql(c, "UPDATE destinos SET aviso_t5='2026-12-10', activo=1 WHERE id='d1'"))
+    # eventos
+    ev = "INSERT INTO eventos (id, tipo, sitio, objeto_id, modo, cuerpo, creado) VALUES (?, ?, 'principal', 'r1:0', ?, ?, 'c')"
+    cuerpo = '{"type": "observacion.aprobada", "data": {"id": "r1:0", "texto": null}}'
+    chequeo("evento: algo pendiente no es un evento (decisión 1)",
+            _falla_sql(c, ev, ("evt_0", "observacion.pendiente", "real", cuerpo)))
+    chequeo("evento: peligro_inmediato no es un evento (ADR 0015)",
+            _falla_sql(c, ev, ("evt_0", "observacion.peligro_inmediato", "real", cuerpo)))
+    chequeo("evento: el cuerpo guardado no lleva texto ni relato",
+            _falla_sql(c, ev, ("evt_0", "observacion.aprobada", "real", '{"data": {"texto": {"resumen": "x"}}}')) and
+            _falla_sql(c, ev, ("evt_0", "observacion.aprobada", "real", '{"data": {"relato": "x"}}')))
+    chequeo("evento: uno real y uno simulado se guardan",
+            not _falla_sql(c, ev, ("evt_1", "observacion.aprobada", "real", cuerpo)) and
+            not _falla_sql(c, ev, ("evt_2", "observacion.aprobada", "simulado", cuerpo)))
+    chequeo("evento: no se cambia", _falla_sql(c, "UPDATE eventos SET modo='real' WHERE id='evt_2'", por="no se cambia"))
+    # entregas
+    en = ("INSERT INTO entregas (id, evento_id, aviso_id, destino_id, estado, proximo_intento, creada, modificado_en) "
+          "VALUES (?, ?, ?, 'd1', ?, ?, 'c', 'm')")
+    chequeo("entrega: lo simulado no sale a un destino que no lo acepta (regla 1)",
+            _falla_sql(c, en, ("e2", "evt_2", None, "pendiente", "p"), por="regla 1"))
+    chequeo("entrega: queda bloqueada y no se libera",
+            not _falla_sql(c, en, ("e2", "evt_2", None, "bloqueada_simulado", None)) and
+            _falla_sql(c, "UPDATE entregas SET estado='pendiente', proximo_intento='p' WHERE id='e2'", por="no se libera"))
+    chequeo("entrega: lo real sale", not _falla_sql(c, en, ("e1", "evt_1", None, "pendiente", "p")))
+    chequeo("entrega: el mismo evento no va dos veces al mismo destino",
+            _falla_sql(c, en, ("e1b", "evt_1", None, "pendiente", "p"), por="UNIQUE"))
+    chequeo("entrega: va con un evento o con un aviso, no con los dos",
+            _falla_sql(c, en, ("e3", "evt_1", "av1", "pendiente", "p")))
+    chequeo("entrega: entregada sin un 2xx se rechaza",
+            _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=500 WHERE id='e1'"))
+    it = ("INSERT INTO entrega_intentos (entrega_id, n, en, status, duracion_ms, error, hash_cuerpo) "
+          "VALUES ('e1', ?, 'x', 500, 120, ?, ?)")
+    h = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    chequeo("entrega: un intento sin el hash del cuerpo se rechaza", _falla_sql(c, it, (1, "HTTP 500", None)))
+    chequeo("entrega: un error largo (el cuerpo de la respuesta) se rechaza", _falla_sql(c, it, (1, "x" * 201, h)))
+    chequeo("entrega: el registro guarda los metadatos del intento", not _falla_sql(c, it, (1, "HTTP 500", h)))
+    chequeo("entrega: el registro solo agrega",
+            _falla_sql(c, "UPDATE entrega_intentos SET status=200 WHERE entrega_id='e1'", por="solo agrega"))
+    chequeo("entrega: con un 2xx queda entregada",
+            not _falla_sql(c, "UPDATE entregas SET estado='entregada', entregada_en='x', ultimo_status=200, intentos=2 "
+                              "WHERE id='e1'"))
+    # 0026 importacion_equipos
+    im = ("INSERT INTO importaciones (id, sitio, formato, archivo_sha256, filas, por, por_rol, creada_en) "
+          "VALUES (?, 'pad-07', 'csv', ?, ?, 'usr-hse-01', ?, 'c')")
+    chequeo("importación: la hace la analista o el Administrador, no un operario",
+            _falla_sql(c, im, ("i0", h, 4, "operario")))
+    chequeo("importación: más de 5000 filas se rechaza", _falla_sql(c, im, ("i0", h, 5001, "analista_hse")))
+    chequeo("importación: una vista previa se guarda", not _falla_sql(c, im, ("i1", h, 4, "analista_hse")))
+    fi = "INSERT INTO importacion_filas (importacion_id, linea, codigo, accion, datos, detalle) VALUES ('i1', ?, ?, ?, ?, ?)"
+    chequeo("importación: un código que ya existe en otro sitio no se da de alta (trigger)",
+            _falla_sql(c, fi, (2, "P-101", "crear", '{"nombre": "Bomba de ejemplo"}', None), por="otro sitio"))
+    chequeo("importación: queda como conflicto, con su motivo",
+            not _falla_sql(c, fi, (2, "P-101", "conflicto", None, "ya existe en el sitio principal")))
+    chequeo("importación: una fila nunca da de baja", _falla_sql(c, fi, (3, "C-201", "baja", None, "baja")))
+    chequeo("importación: una fila no trae estado ni sitio",
+            _falla_sql(c, fi, (3, "C-201", "actualizar", '{"estado": "baja"}', None)) and
+            _falla_sql(c, fi, (3, "C-201", "actualizar", '{"sitio": "principal"}', None)))
+    chequeo("importación: un error lleva su motivo", _falla_sql(c, fi, (4, None, "error", None, None)))
+    chequeo("importación: una fila nueva se guarda",
+            not _falla_sql(c, fi, (3, "K-9", "crear", '{"nombre": "Compresor de ejemplo"}', None)))
+    chequeo("importación: la vista previa no se edita",
+            _falla_sql(c, "UPDATE importacion_filas SET accion='crear' WHERE linea=2", por="no se edita"))
+    chequeo("importación: se aplica una sola vez",
+            not _falla_sql(c, "UPDATE importaciones SET estado='aplicada', cerrada_en='x' WHERE id='i1'") and
+            _falla_sql(c, "UPDATE importaciones SET estado='descartada' WHERE id='i1'", por="una sola vez"))
+
+
 def comprobar_migraciones():
     print("Migraciones del ADR 0013, orden único de la Ola 2 (SQLite " + sqlite3.sqlite_version + ")")
-    # el orden único de la Ola 2 (ADR 0013), sin las migraciones que escriben sus dueños (0001, 0005, 0008, 0010, 0013 y 0014)
-    orden = ["sitio", "sincronizacion", "usuarios_y_dispositivos", "versiones_ficha", "auditoria", "capa", "traspasos",
-             "activos_y_recurrencia",
+    # el orden único de la Ola 2 (ADR 0013), sin las que escriben sus dueños o llegan después (0001, 0005, 0008, 0014, 0018,
+    # 0019 y 0025); la 0010, la 0013 y la 0026 son del ADR 0027 (integraciones y avisos)
+    orden = ["sitio", "sincronizacion", "usuarios_y_dispositivos", "versiones_ficha", "auditoria", "capa", "avisos",
+             "traspasos", "activos_y_recurrencia", "integracion_salida",
              # capacidades de campo (ADR 0025): 0015 a 0017; 0018 la escribe seguridad-datos y 0019 llega con H36
              "estado_equipo", "positiva", "rondas",
              # IA proactiva (ADR 0020 a 0022): 0020 a 0024
-             "busqueda_texto", "grupos", "sugerencias_capa", "patrones", "copiloto"]
+             "busqueda_texto", "grupos", "sugerencias_capa", "patrones", "copiloto",
+             # importación de equipos (ADR 0027): 0026
+             "importacion_equipos"]
     bloques = _bloques_sql()
     for n in orden:
         chequeo(f"'{n}' tiene subir y bajar escritos", ("subir", n) in bloques and ("bajar", n) in bloques)
@@ -1134,6 +1422,7 @@ def comprobar_migraciones():
                               "VALUES ('r1', 'audio', 10, 11, 'x', 'c', 'a')"))
         _comprobar_ia_proactiva(c)
         _comprobar_campo(c)
+        _comprobar_integraciones(c)
         # vuelta atrás: se borran primero las filas de prueba de las tablas viejas que no existían antes
         c.execute("DELETE FROM registros WHERE id IN ('r2', 'r3', 'r4')")
         c.execute("DELETE FROM observaciones WHERE registro_id='r3'")
@@ -1161,7 +1450,12 @@ def comprobar_migraciones():
                               "'estados_equipo_sin_delete', 'estados_equipo_sitio', 'estados_equipo_vigente', "
                               "'acciones_sin_positiva', 'observaciones_positiva_sin_capa', 'rondas', 'ronda_items', "
                               "'ronda_items_mismo_sitio', 'ronda_items_solo_visto', 'ronda_items_sin_delete', "
-                              "'rondas_firma_fija')").fetchall())
+                              "'rondas_firma_fija', 'turnos', 'reglas_aviso', 'avisos', 'avisos_solo_visto', "
+                              "'avisos_sin_delete', 'vinculos_externos', 'destinos', 'eventos', 'entregas', "
+                              "'entrega_intentos', 'eventos_sin_update', 'entregas_simulado_bloqueado', "
+                              "'entregas_bloqueo_fijo', 'entrega_intentos_solo_agrega', 'importaciones', "
+                              "'importacion_filas', 'importacion_filas_otro_sitio', 'importacion_filas_fijas', "
+                              "'importaciones_una_vez')").fetchall())
         c.close()
 
 

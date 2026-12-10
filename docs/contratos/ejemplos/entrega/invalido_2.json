@@ -1,0 +1,23 @@
+{
+  "version": "entrega.v1",
+  "id": "ent-0001",
+  "evento_id": "evt_2f9c4b1e8a7d",
+  "aviso_id": null,
+  "destino_id": "dst-cmms-01",
+  "tipo_destino": "webhook",
+  "estado": "entregada",
+  "intentos": [
+    {
+      "n": 1,
+      "en": "2026-12-10T12:05:01Z",
+      "status": 200,
+      "duracion_ms": 180,
+      "error": null,
+      "hash_cuerpo": "cb53b2e603767661b92383111040ce516f30f40ac946a2590f9648a19080f15d",
+      "respuesta": "ok"
+    }
+  ],
+  "proximo_intento": null,
+  "creada": "2026-12-10T12:05:00Z",
+  "entregada_en": "2026-12-10T12:05:06Z"
+}
