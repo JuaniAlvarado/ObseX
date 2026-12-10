@@ -9,6 +9,8 @@ Acompañan a este documento:
 - `docs/propuestas/diseno/guia-celular.png` (390 px de ancho) y `guia-escritorio.png` (1440 px): capturas de esa guía.
 - `docs/propuestas/diseno/actual/`: siete capturas de ObseX 2.4.1 tal como está hoy, tomadas en modo de prueba con datos
   ficticios. Son la evidencia de los problemas graves de la sección 1.
+- `docs/propuestas/diseno/ola1/`: Ola 1, con los tokens de los temas sol y noche, ocho prototipos de campo y de la bandeja
+  con sus capturas, el contraste calculado y el traspaso a frontend-campo (empezar por su `README.md`).
 
 Cómo leer este documento:
 
