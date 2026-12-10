@@ -54,6 +54,12 @@ with sync_playwright() as pw:
     from PIL import Image
     leidos = zxingcpp.read_barcodes(Image.open(io.BytesIO(pag.locator("#qr-cel svg").screenshot())))
     chequeo("el QR para el celular, leído con un lector, es esa dirección", bool(leidos) and leidos[0].text == "https://prueba-obsex-demo-tunel.trycloudflare.com", [x.text for x in leidos])
+    # con el tema noche el QR sigue siendo papel blanco y tinta oscura (tokens --qr-*), y el lector lo lee
+    pag.evaluate("document.documentElement.dataset.tema = 'noche'")
+    papel = pag.evaluate("getComputedStyle(document.querySelector('#qr-cel svg rect')).fill")
+    noche = zxingcpp.read_barcodes(Image.open(io.BytesIO(pag.locator("#qr-cel svg").screenshot())))
+    chequeo("en tema noche el QR sigue blanco y se lee", papel == "rgb(255, 255, 255)" and bool(noche) and noche[0].text == leidos[0].text, [papel, [x.text for x in noche]])
+    pag.evaluate("delete document.documentElement.dataset.tema")
     chequeo("dice qué claves faltan y dónde van", "ANTHROPIC_API_KEY" in pag.inner_text("#claves-caja") and "ELEVENLABS_API_KEY" in pag.inner_text("#claves-caja") and ".env" in pag.inner_text("#claves-caja"))
     env_esperado = Path(os.environ.get("OBSEX_CONFIG") or Path(__file__).resolve().parent.parent) / ".env"
     chequeo("el archivo de claves está en OBSEX_CONFIG (o en la carpeta del programa) y existe",
