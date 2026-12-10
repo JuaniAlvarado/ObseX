@@ -27,6 +27,8 @@ Fuera de esta lista por ser internos (sin cambio para quien usa o instala): los 
 siguientes), la prueba sin servidor del resumen simulado (tests/prueba_ia_simulada.py, f69bfe8), los ajustes de
 tests/prueba_acceso.py (a4c6060) y de tests/prueba_navegador.py (ffe9a2e), la clase .texto-riesgo en el revisor y el número
 del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/enterprise/ y docs/investigacion/.
+Tampoco van los ADR 0012 a 0019 ni docs/contratos/ (d76d5ec, 2185b7b, efa72d2: propuestas, nada implementado), el diseño de
+la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ y el comentario de requirements-dev.txt.
 -->
 
 ### Seguridad
@@ -40,6 +42,18 @@ del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/en
   dentro de su carpeta, y los dos se sirven con `X-Content-Type-Options: nosniff`. Hasta la 2.4.1, en Windows, un envío
   sin sesión podía escribir un archivo fuera de `datos/`, y una "foto" de tipo `text/html` se abría como página
   (`app/main.py`; `docs/ESTADO.md`, "Falla de seguridad corregida"; commit `03c8b26`).
+- Quién firma una revisión: con inicio de sesión, el correo de la sesión, aunque el pedido diga otro nombre. Sin inicio de
+  sesión, el nombre escrito queda como "Nombre (nombre declarado)". Antes se guardaba el nombre que mandaba el pedido
+  (`app/main.py`, commit `de2e6ac`).
+- PIN del revisor: solo se acepta en la cabecera `X-Pin`; en la dirección (`?pin=`) ya no sirve. Cinco PIN equivocados
+  bloquean ese origen 30 segundos. `POST /api/acceso/pin` cambia el PIN por un pase de 2 horas en una cookie `HttpOnly`
+  que no lo contiene, y la bandeja abre audio, foto y CSV con ese pase, sin poner el PIN en ninguna dirección
+  (`app/main.py`, `app/acceso.py`, `static/revisor.js`, commit `de2e6ac`).
+- El servidor responde 400 a un pedido cuyo Host no sea esta computadora, una IP (la de la red local con `--red`),
+  `*.trycloudflare.com` o el de `URL_PUBLICA`, contra el "DNS rebinding". Sin verificar con un túnel real (`app/main.py`,
+  commit `de2e6ac`).
+- Exportación CSV: una celda que empieza con `=`, `+`, `-`, `@`, tabulación o retorno lleva un apóstrofo adelante, para
+  que la planilla no la tome como fórmula (`app/main.py`, commit `de2e6ac`).
 
 ### Agregado
 
@@ -60,6 +74,13 @@ del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/en
 - Para quien desarrolla: `python -m tests` corre las ocho pruebas automáticas, cada una con su instancia recién creada, en
   modo de prueba y sin leer las claves de `.env`; nunca corre `tests/prueba_claves.py`. Y `docs/PRUEBA_MANUAL.md`, con los
   casos para probar a mano en dispositivos reales (commits `0d43d0b` y `28eb710`).
+- Para quien desarrolla: el orquestador saltea puertos ocupados y comprueba que el servidor que contesta sea su propia
+  instancia (si no, falla en claro); lo común de las pruebas está en `tests/comun.py`. La integración continua corre
+  `python -m tests`, las ocho pruebas, en Linux y en Windows, y guarda la salida si algo falla (`tests/__main__.py`,
+  `.github/workflows/pruebas.yml`, commit `b89f475`).
+- Para quien desarrolla: chequeos estáticos que corren en segundos y sin instalar nada (compilación, `node --check`, JSON,
+  versión única, reglas 11 y 12, secretos, dependencias y peso de `static/`): `python herramientas/ci/todos.py` en la PC y
+  `.github/workflows/estatico.yml` en Linux y Windows (commit `efa72d2`).
 
 ### Cambiado
 
@@ -69,6 +90,8 @@ del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/en
   `ed18886`).
 - Aprobar o descartar una ficha de un registro que se está procesando responde 409 ("se está volviendo a ordenar")
   (`app/main.py`, commit `60655cc`).
+- `/api/estado` informa la versión leída del archivo `VERSION`, en lugar de un número escrito en `app/main.py`
+  (commit `de2e6ac`).
 - Celular sin transcripción (modo de prueba sin clave de voz): abre en la vista de texto, la bajada invita a escribir y
   grabar queda como opción secundaria con el aviso de que la voz no se pasa a texto. La repregunta se contesta
   escribiendo. El último modo conocido se recuerda para abrir igual sin señal (`static/app.js`, commit `2256192`).

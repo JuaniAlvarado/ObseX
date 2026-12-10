@@ -24,7 +24,8 @@ está en `CHANGELOG.md`, sección "Sin publicar": no hay una versión nueva publ
 - **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D. "Quitar de la lista" pide confirmación si algo no llegó al servidor, lo que quedó en error dice "Requiere atención" con su botón y un 404 al consultar el estado se reenvía una vez (hito H1, sin publicar; probado solo en Chromium con micrófono simulado).
 - **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla. Desde la bandeja, el revisor puede **Reintentar** un registro que quedó "a mano" por una falla del servicio (probado solo contra un servidor simulado y en modo de prueba; sin verificar con ElevenLabs ni Claude reales).
 - **Aplicación de PC:** bandeja del revisor (aprobar, corregir, descartar, resolver), equipos y hoja de QR, pestaña Celular (QR del túnel, claves, foto de fondo), apagado.
-- **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor.
+- **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor. Sin inicio de sesión, el panel del revisor
+  se protege con un PIN (en la cabecera `X-Pin`, con bloqueo por intentos; hito H3, sin publicar).
 - **Servidor solo (`iniciar.py`):** escucha únicamente en esta computadora; `--red` lo abre a la red local.
 - **Paquete de Windows:** `ObseX.exe` con Python empaquetado (se publica como Release).
 
@@ -74,13 +75,39 @@ En una computadora con Windows del equipo:
 - **Pendiente:** que la pantalla del revisor muestre `sin_ordenar` (frontend-campo). Que retomar de a uno no sature la API
   real con muchos pendientes se razonó, no se midió.
 
+## Seguridad de la Etapa 0 (hito H3, 10/12/2026, sin publicar todavía)
+
+- **S5, quién firma la revisión:** con sesión, el correo de la sesión; lo que diga el pedido no cuenta. Sin sesión, el
+  nombre escrito queda como "Nombre (nombre declarado)". Antes se guardaba el nombre que mandaba el pedido, sin más.
+- **S3, PIN del revisor:** solo se acepta en la cabecera `X-Pin`; en la dirección (`?pin=`) no sirve. Cinco PIN
+  equivocados bloquean ese origen 30 segundos y el sexto ya no se compara. `POST /api/acceso/pin` cambia el PIN por un
+  pase de 2 horas en una cookie `HttpOnly` (sin el PIN adentro) para abrir audio, foto y CSV; la bandeja ya no pone el PIN
+  en ninguna dirección.
+- **S9, nombres permitidos:** el servidor responde 400 a un Host que no sea esta computadora, una IP (la de la red local
+  con `--red`), `*.trycloudflare.com` o el de `URL_PUBLICA`.
+- **S11, CSV:** las celdas que empiezan con `=`, `+`, `-`, `@`, tabulación o retorno llevan un apóstrofo adelante.
+- **Versión:** `/api/estado` devuelve la versión leída de `VERSION` (hoy 2.4.1). Publicar la 2.4.2 que pide el hito lo
+  ordena una persona: no se hizo.
+- **Cómo se probó:** chequeos nuevos en `tests/prueba_api.py`, `tests/prueba_acceso.py` y `tests/prueba_navegador.py`, en
+  modo de prueba. **Sin verificar:** S9 con un túnel real de `cloudflared` (se admite `*.trycloudflare.com` porque el
+  túnel reenvía el Host público).
+
 ## Pruebas automáticas (10/12/2026)
 
-- `python -m tests` corre las ocho pruebas, cada una con su instancia, en modo de prueba y sin servicios reales.
-- El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `ecd53ec`), dieron 335 chequeos bien en las 8 pruebas, en
-  Windows 11 con Python 3.14 (corrida informada por la sesión de integración). Se repitió
-  esa misma tarde en otra copia de la rama, con el mismo resultado: 335 bien, 0 con falla (llamadas externas 49, modelo sin
-  forzar 8, modo de prueba 46, API 74, navegador 89, cliente v0 13, acceso 37, escritorio 19).
+- `python -m tests` corre las ocho pruebas, cada una con su instancia, en modo de prueba y sin servicios reales. Desde el
+  hito H2a comprueba que el servidor que contesta sea la instancia que levantó (si no, falla en claro), y lo repetido entre
+  pruebas está en `tests/comun.py`.
+- La integración continua está configurada para correr lo mismo, las ocho pruebas, en Linux y en Windows
+  (`.github/workflows/pruebas.yml`), y guardar la salida como artefacto si algo falla. No hay registro de una ejecución en
+  GitHub (el repositorio no se publicó), ni de las diez corridas seguidas en verde que pide el hito H2.
+- El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `41e489c`, con H2a y H3), dieron 375 chequeos bien en las 8
+  pruebas, dos veces seguidas (corrida informada por la sesión de integración): llamadas externas 49, modelo sin forzar 8,
+  modo de prueba 46, API 88, navegador 93, cliente v0 13, acceso 59, escritorio 19. Se repitió esa tarde en Windows 11 con
+  Python 3.14, sobre el mismo commit: 375 bien, 0 con falla, con el mismo desglose.
+- Chequeos estáticos (sin servidores ni navegador, en segundos): `python herramientas/ci/todos.py` en la PC y
+  `.github/workflows/estatico.yml` en Linux y Windows con Python 3.10 y 3.14. Compilación de Python, `node --check`, JSON de
+  `prompts/` y `docs/contratos/`, versión única, reglas 11 y 12, secretos, dependencias (regla 8) y peso de `static/`. El
+  10/12/2026, en Windows: 9 bien, 0 con falla.
 - Pasar no cambia nada de "Sin verificar": nada de esto toca ElevenLabs, Claude ni un celular real. Los casos para probar a
   mano están en `docs/PRUEBA_MANUAL.md`.
 
@@ -92,12 +119,13 @@ En una computadora con Windows del equipo:
 - El cliente de `integraciones/v0` dentro de un proyecto real de v0 o publicado.
 - La versión 2.4.1 del paquete de Windows en un emulador o en Windows (la 2.4 sí pasó por un emulador; el cambio es de un archivo de Python).
 - El aviso de "guardar contraseña" del navegador durante el ingreso.
+- Los nombres permitidos (S9) con un túnel real de `cloudflared` y con `URL_PUBLICA`.
 - Uso con ruido, guantes, jerga y señal real de campo: nada de eso se probó.
 
 ## Límites conocidos (decididos, no olvidados)
 
 - **Una sola contraseña** para todos los correos habilitados. Para un piloto: credencial corporativa.
-- **Las sesiones viven en memoria:** se pierden al cerrar la aplicación.
+- **Las sesiones y los pases del PIN viven en memoria:** se pierden al cerrar la aplicación.
 - **Enviar un registro no exige sesión,** a propósito, para no trabar la cola sin señal. Si hay sesión, el registro queda firmado con esa persona.
 - **La dirección del celular cambia** cada vez que se abre la aplicación (túnel rápido de `cloudflared`): hay que volver a escanear el QR y a imprimir las etiquetas.
 - **Los criterios de prioridad son ejemplos del equipo,** no una norma ni la matriz de riesgo de ninguna operadora.
@@ -116,21 +144,25 @@ En una computadora con Windows del equipo:
 7. Lo que sigue está en `docs/HOJA_DE_RUTA.md` y, para el salto a plataforma, en `docs/propuestas/enterprise/roadmap.md`.
 
 Hechos desde el 10/12/2026: Reintentar (ítem 2), la corrección de seguridad S1 y S2, la versión única (`VERSION`), `iniciar.py`
-solo local (S6), los hitos H0 (nada colgado en el servidor) y H1 (nada perdido en el celular) y el orquestador de pruebas.
+solo local (S6), los hitos H0 (nada colgado en el servidor), H1 (nada perdido en el celular), H2a (el orquestador verifica su
+servidor; CI en Linux y Windows) y H3 (S3, S5, S9 y S11), el orquestador de pruebas y los chequeos estáticos.
 
 ## Organización (10/12/2026)
 
 - Equipo de agentes, uno por área, en `.claude/agents/`. Las propuestas por área y el plan unificado están en
   `docs/propuestas/` y siguen **sin aprobar**, salvo lo que diga cada decisión.
-- Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 y 0008 aceptadas (0004, 0005, 0007 y 0008 el 10/12/2026; en 0001 a 0003 falta que una persona confirme la redacción); 0006 y 0009
-  a 0011 en estado Propuesta.
+- Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 y 0008 aceptadas (0004, 0005, 0007 y 0008 el 10/12/2026; en 0001 a
+  0003 falta que una persona confirme la redacción); 0006 y 0011 en estado Propuesta.
+- **Los ADR 0009, 0010 y 0012 a 0019 están en Propuesta, esperando al dueño.** Ninguno está implementado. Los contratos que
+  acompañan a 0012 a 0018 (`docs/contratos/` y `docs/contratos/seguridad/`) también están en Propuesta; qué historia de
+  usuario cubre cada uno está en `docs/producto/trazabilidad.md`.
 - La falla de seguridad crítica de `docs/propuestas/plataforma-y-seguridad.md`, sección 0, ya está corregida en el código
   (ver "Falla de seguridad corregida"), pero no publicada.
 
 ## Hacia una plataforma industrial (propuestas, 10/12/2026)
 
 - `docs/propuestas/enterprise/diagnostico.md`: diagnóstico del código actual contra lo que pide una plataforma industrial.
-- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H18 en sprints de 2 semanas. H0 y H1 ya están en el código (arriba);
+- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H27 en sprints de 2 semanas. H0, H1, H2a y H3 ya están en el código (arriba);
   el resto es propuesta del área de arquitectura, con las decisiones que confirmó el dueño anotadas en el mismo archivo.
 - `docs/investigacion/README.md`: investigación para llevar el producto a operadoras, plantas y yacimientos de Vaca Muerta
   (mercado, normativa, campo, integración, instalación y comercial). Es una propuesta sin aprobar; lo que figura "sin

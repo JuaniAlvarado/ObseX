@@ -92,7 +92,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | Ocho conjuntos de pruebas automáticas (API, integraciones, modo de prueba, interfaz, inicio de sesión, aplicación de escritorio y cliente externo, con Playwright); siete corren en GitHub Actions |
+| Calidad | Ocho conjuntos de pruebas automáticas (API, integraciones, modo de prueba, interfaz, inicio de sesión, aplicación de escritorio y cliente externo, con Playwright); las ocho corren en GitHub Actions, en Linux y Windows, junto con chequeos estáticos |
 
 ## Inicio rápido
 
@@ -149,6 +149,7 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 pip install -r requirements-dev.txt && playwright install chromium
 python -m tests                                            # las ocho pruebas, cada una con su instancia
 python -m tests api navegador                              # solo esas
+python herramientas/ci/todos.py                            # chequeos estáticos, en segundos
 ```
 
 Todas corren en modo de prueba, sin llamar a ElevenLabs ni a Claude. Cada prueba también se puede correr sola; el comando está en la cabecera de su archivo y en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
