@@ -1,0 +1,97 @@
+{
+  "version": "alerta_patron.v1",
+  "id": "al-0003",
+  "sitio": "pad-07",
+  "tipo": "vencidas_por_sector",
+  "ejes": {
+    "sector": "Sala de compresores"
+  },
+  "ventana": {
+    "desde": "2026-12-10",
+    "hasta": "2026-12-10"
+  },
+  "n": 3,
+  "n_anterior": null,
+  "umbral": {
+    "valor": 3,
+    "rotulo": "ejemplo"
+  },
+  "miembros": [
+    {
+      "tipo": "accion",
+      "id": "a-0101",
+      "reportes": 1,
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/3",
+        "sitio": "pad-07",
+        "equipo": "C-201",
+        "lugar": "Sala de compresores",
+        "fecha": "2026-11-05T10:00:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Guarda del acople del compresor floja",
+        "tipo_condicion": "equipo_rotativo_o_maquinaria",
+        "prioridad": "alta",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": {
+        "descripcion": "Fijar la guarda del acople y revisar los bulones",
+        "vence_en": "2026-11-12T18:00:00-03:00",
+        "estado": "abierta"
+      }
+    },
+    {
+      "tipo": "accion",
+      "id": "a-0102",
+      "reportes": 1,
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/3",
+        "sitio": "pad-07",
+        "equipo": "C-201",
+        "lugar": "Sala de compresores",
+        "fecha": "2026-11-19T08:20:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Fuga de aire en la línea del compresor",
+        "tipo_condicion": "equipo_rotativo_o_maquinaria",
+        "prioridad": "alta",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": {
+        "descripcion": "Cambiar el racor de la línea de aire",
+        "vence_en": "2026-11-26T18:00:00-03:00",
+        "estado": "en_curso"
+      }
+    },
+    {
+      "tipo": "accion",
+      "id": "a-0103",
+      "reportes": 1,
+      "ficha": {
+        "id": "c0ffee00-1234-4abc-8def-0123456789ab/3",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sala de compresores",
+        "fecha": "2026-12-01T13:00:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Señal de uso de protector auditivo caída",
+        "tipo_condicion": "senalizacion",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": {
+        "descripcion": "Reponer la señal de protección auditiva",
+        "vence_en": "2026-12-08T18:00:00-03:00",
+        "estado": "abierta"
+      }
+    }
+  ],
+  "excluidos_simulados": 0,
+  "turno_desde_recibido": false,
+  "estado": "util",
+  "detectada_en": "2026-12-10T06:00:00Z",
+  "revisada_por": "usr-hse-01",
+  "revisada_en": "2026-12-10T10:30:00Z",
+  "motivo": null
+}

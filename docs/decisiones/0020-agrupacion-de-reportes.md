@@ -9,8 +9,11 @@
 - **Relacionado:** ADR 0013 (orden único de migraciones, CAPA y recurrencia), ADR 0014 (ficha v2 y camino sin `tool_choice`
   forzado), ADR 0016 (sitio y permisos), ADR 0017 (auditoría); roadmap H9 (`trabajos_ia`), H10 (ficha v2), H11 (CAPA),
   H14 (recurrencia) y H16 (indicadores); contrato `docs/contratos/grupo.schema.json`
-- **Pide a otras áreas:** seguridad-datos (ADR 0023) suma los eventos y las acciones de la matriz de la sección 7; producto-docs
-  define los textos de pantalla y cómo se explican las dos métricas (sección 6).
+- **Pide a otras áreas:** seguridad-datos alinea el ADR 0023 con la sección 9; producto-docs define los textos de pantalla y cómo
+  se explican las dos métricas (sección 6).
+- **Cierre de la Ola 1 (10/12/2026):** suma las razones de la sugerencia por separado y la ficha corta (sección 8), el sitio en
+  cada miembro con dos triggers (pedido del ADR 0023, sección 7) y una sola definición de recurrencia, que vive en el ADR 0013
+  (migración 0012) y usa el comparador de este ADR.
 
 ## Contexto
 
@@ -24,12 +27,15 @@ Hay que distinguir dos cosas que se parecen:
 |---|---|---|
 | Pregunta | ¿estos reportes son **la misma condición**, vista por varias personas? | ¿una condición **vuelve a aparecer** después de tratada? |
 | Escala de tiempo | horas (ventana de ejemplo: 12 h) | semanas (ejemplo: 3 casos en 30 días) |
-| Qué cuenta | reportes dentro de una condición | condiciones distintas en el mismo equipo o tipo |
+| Qué cuenta | reportes dentro de una condición | condiciones con la misma clave (sitio, objeto y falla) |
 | Quién decide | una persona vincula cada reporte | el servidor detecta; una persona revisa |
 | Efecto en métricas | 3 reportes, 1 condición | 3 condiciones, 1 recurrencia |
 
-Por eso, con este ADR la recurrencia de H14 cuenta **condiciones** (un grupo cuenta una vez), no reportes: una fuga contada por
-tres personas en dos horas no es una recurrencia.
+Las dos usan **el mismo comparador** ("¿es la misma condición?", sección 2, paso 2), con ventanas distintas: 12 h para sugerir
+un grupo, 30 días para sumar a la serie de una recurrencia. La definición completa de la recurrencia está en el ADR 0013
+(migración 0012, "Recurrencia: una sola definición"): una fuga contada por tres personas en dos horas es **una** condición; la
+misma pérdida del sello de la P-101 que vuelve tres veces en el mes son **tres** y recurre; la P-101 con el sello un día y la
+guarda del acople otro día no suman (otra falla).
 
 ## Opciones
 
@@ -72,15 +78,18 @@ la misma espera y reintentos que el resto de `trabajos_ia`; si falla, la ficha s
    - coincidencia en `fichas_texto` (FTS5, migración 0015) con los términos del resumen y la descripción; la consulta la arma el
      servidor con cada término entre comillas (ningún operador de FTS5 viene del texto).
 
-   Puntaje por reglas: QR 3, equipo 2, lugar 2, mismo `tipo_condicion` 1, rango de FTS5 normalizado 0 a 1. Se mandan los
-   **5 mejores** con puntaje ≥ 2 (ejemplo). Las observaciones `descartada`, las simuladas cuando la nueva es real (y al revés) y
+   Puntaje por reglas: QR 3, equipo 2, lugar o ubicación padre 2, mismo `tipo_condicion` 1, rango de FTS5 normalizado 0 a 1.
+   Cada parte se guarda por separado en `razones` (sección 8), y el puntaje es su suma: la pantalla muestra **por qué** (mismo
+   QR, 3 h de diferencia, mismo lugar, palabras en común "sello", "aceite"), no un número suelto. Se mandan los **5 mejores** con
+   puntaje ≥ 2 (ejemplo). Las observaciones `descartada`, las simuladas cuando la nueva es real (y al revés) y
    las de otro sitio nunca son candidatas.
 2. **Comparación (modelo).** Un pedido a Claude con la ficha nueva y los candidatos. Cada uno va con un **id corto** (`c1`…`c5`)
    que el servidor traduce; el modelo nunca ve `registro_id`. Va solo: resumen, `tipo_condicion`, `categoria_peligro`, lugar,
    equipo, hora de observación y `peligro_inmediato`. **No van** el relato, la transcripción, nombres de reportante ni revisor,
    audio ni foto. El texto de las fichas va dentro de `<fichas id="NONCE">` con los marcadores neutralizados como en H9.
    Salida estructurada con la herramienta `comparar`: por candidato, `misma_condicion` (`si | no | dudoso`) y `motivo` (hasta
-   200 caracteres). Camino de la regla 9: primero con `tool_choice` forzado; si el modelo lo rechaza, el mismo pedido sin
+   200 caracteres), que se guardan en `razones.comparacion`. "Misma condición" quiere decir mismo objeto y misma falla: el
+   prompt lo dice con ejemplos (mismo equipo y otra falla es "no"; misma falla en otro equipo es "no"). Camino de la regla 9: primero con `tool_choice` forzado; si el modelo lo rechaza, el mismo pedido sin
    forzar, y se lee la herramienta o el JSON del texto. Un id que no esté entre los enviados se descarta; una salida inválida
    deja la sugerencia por reglas.
 3. **Sugerencia.** Los candidatos con `si` (o `dudoso` con puntaje ≥ 4) quedan como miembros `sugerido` del grupo del candidato
@@ -93,7 +102,7 @@ la misma espera y reintentos que el resto de `trabajos_ia`; si falla, la ficha s
 | real | reglas y FTS5 | Claude | "Sugerencia: posible misma condición" |
 | simulado (`MODO=simulado` o sin clave) | reglas y FTS5 | ninguna: sugiere los de puntaje ≥ 4 | "simulado" (regla 1) |
 | solo texto (decisión 9) | reglas y FTS5 | Claude (solo texto; igual que arriba) | igual que real |
-| sin IA externa (H24) | reglas y FTS5 | ninguna, como en simulado | "por reglas" |
+| sin IA externa (H24) o `IA_AGRUPAR=no` | reglas y FTS5 | ninguna, como en simulado | "por reglas, sin IA" |
 
 ### 4. La sugerencia nunca vincula sola
 
@@ -127,20 +136,42 @@ radio sigue en pantalla.
   - mapa equipo × tipo y recurrencia (H14): por **condiciones**;
   - nuevo: "reportes por condición" (mediana y máximo), útil para ver cuánto se repite el reporte de lo mismo.
 
-### 7. Auditoría y permisos (los define seguridad-datos en el ADR 0023)
+### 7. Auditoría y permisos (los fija seguridad-datos en el ADR 0023)
 
-Eventos nuevos, con `objeto.tipo = "grupo"` y `objeto.id = grupo_id`; `datos` solo con ids y estados, sin texto:
+El ADR 0023 ya usa estos nombres (alineado el 10/12/2026). Permisos: `grupo.ver`, `grupo.vincular` y `grupo.desvincular`, del
+Supervisor de turno y del Analista HSE de su sitio (vincular no aprueba ninguna ficha, así que no choca con la variante A);
+Operario, Administrador y anónimo, no. Eventos, con `objeto.tipo = "grupo"`, `objeto.id = grupo_id` y `datos` sin texto:
 
-| Evento | Cuándo | `datos` propuestos |
+| Evento | Cuándo | `datos` |
 |---|---|---|
 | `grupo.sugerido` | el trabajo `agrupar` deja miembros `sugerido` | `miembros`, `modo`, `modelo`, `puntajes` |
-| `grupo.vinculado` | una persona vincula un reporte | `miembro`, `estado_antes`, `estado_despues` |
+| `grupo.vinculado` | una persona vincula un reporte | `miembro`, `estado_antes`, `estado_despues`, `origen_sugerencia` |
 | `grupo.sugerencia_rechazada` | "No es lo mismo" | `miembro` |
-| `grupo.desvinculado` | se saca un reporte | `miembro`, `motivo` (hash) |
+| `grupo.desvinculado` | se saca un reporte | `miembro`, `estado_antes`, `estado_despues`, `origen_sugerencia`, `hash_motivo` |
 | `grupo.estado_cambiado` | confirmado, cerrado o anulado | `estado_antes`, `estado_despues` |
 
-Acciones de la matriz: `grupo.ver` (quien ve las fichas del sitio), `grupo.vincular` y `grupo.desvincular` (`analista_hse`
-sitio y `supervisor_turno` sitio; `administrador` no, como con la evidencia; `operario` no).
+Las razones de la sección 8 no van a la auditoría: `puntajes` alcanza para saber por qué se sugirió, y las palabras en común son
+texto de la ficha.
+
+### 8. Razones y ficha corta (lo que la pantalla muestra)
+
+**Razones** (`razones`, en cada miembro sugerido): `comparado_con` (el otro reporte del grupo contra el que se comparó: el
+que disparó la sugerencia), `mismo_qr`, `mismo_equipo`, `mismo_lugar`, `misma_ubicacion_padre`,
+`mismo_tipo` (sí o no), `horas_diferencia` (entre las fechas de los dos reportes), `rango_texto` (0 a 1) con
+`palabras_en_comun` (hasta 10, sacadas de `fichas_texto`, nunca del relato), y `comparacion` (`si`, `no`, `dudoso` o nada, con el
+`motivo` del modelo; nada en modo simulado o sin IA). El `puntaje` es la suma de la sección 2 y el contrato lo comprueba. Un
+miembro que agregó una persona a mano no lleva razones ni puntaje.
+
+**Ficha corta** (`ficha`): lo que se muestra de un reporte en una fila o en una tarjeta, igual en los ADR 0020 a 0022: `id`,
+`sitio`, `equipo`, `lugar`, `fecha` (hora de observación o, si falta, recibido, con `fecha_origen`), `resumen` (hasta 120
+caracteres), `tipo_condicion`, `prioridad`, `revisada` y `simulada`. **Sin nombres de personas**: el contrato no tiene dónde
+ponerlos (`additionalProperties: false`). Es lo que la persona ya puede ver con `observacion.ver`; no se manda al modelo.
+
+### 9. Qué tiene que alinear seguridad-datos en el ADR 0023
+
+1. La sección 7 del 0023 dice que `grupo_miembros` no tiene sitio y que falta el trigger. Ya está en la migración 0016:
+   `grupo_miembros.sitio` y los triggers `grupo_miembros_mismo_sitio` (al insertar) y `grupo_miembros_mismo_sitio_vincular`
+   (al pasar a `vinculado`), que abortan si el sitio del reporte o el del grupo no coinciden. Hay que sacar el "falta".
 
 ### Migraciones (continúan el orden único del ADR 0013)
 
@@ -214,9 +245,10 @@ CREATE TABLE grupo_miembros (
   registro_id TEXT NOT NULL,
   idx INTEGER NOT NULL,
   estado TEXT NOT NULL DEFAULT 'sugerido' CHECK (estado IN ('sugerido', 'vinculado', 'rechazado', 'desvinculado')),
+  sitio TEXT NOT NULL,
   sugerido_por TEXT NOT NULL CHECK (sugerido_por IN ('ia', 'reglas', 'persona')),
   puntaje REAL,
-  motivo_sugerencia TEXT CHECK (motivo_sugerencia IS NULL OR length(motivo_sugerencia) <= 200),
+  razones TEXT,
   sugerido_en TEXT NOT NULL,
   decidido_por TEXT,
   decidido_en TEXT,
@@ -225,8 +257,24 @@ CREATE TABLE grupo_miembros (
   FOREIGN KEY (registro_id, idx) REFERENCES observaciones (registro_id, idx),
   CHECK (estado = 'sugerido' OR (decidido_por IS NOT NULL AND decidido_en IS NOT NULL)),
   CHECK (decidido_por IS NULL OR decidido_por NOT IN ('ia', 'reglas', 'sistema')),
-  CHECK (estado <> 'desvinculado' OR motivo IS NOT NULL)
+  CHECK (estado <> 'desvinculado' OR motivo IS NOT NULL),
+  CHECK (sugerido_por = 'persona' OR razones IS NOT NULL)
 );
+CREATE TRIGGER grupo_miembros_mismo_sitio
+BEFORE INSERT ON grupo_miembros
+WHEN NEW.sitio IS NOT (SELECT sitio FROM grupos WHERE id = NEW.grupo_id)
+  OR NEW.sitio IS NOT (SELECT sitio FROM registros WHERE id = NEW.registro_id)
+BEGIN
+  SELECT RAISE(ABORT, 'grupo_miembros: el reporte y el grupo tienen que ser del mismo sitio');
+END;
+CREATE TRIGGER grupo_miembros_mismo_sitio_vincular
+BEFORE UPDATE ON grupo_miembros
+WHEN NEW.estado = 'vinculado' AND (
+  NEW.sitio IS NOT (SELECT sitio FROM grupos WHERE id = NEW.grupo_id)
+  OR NEW.sitio IS NOT (SELECT sitio FROM registros WHERE id = NEW.registro_id))
+BEGIN
+  SELECT RAISE(ABORT, 'grupo_miembros: el reporte y el grupo tienen que ser del mismo sitio');
+END;
 CREATE UNIQUE INDEX grupo_miembros_un_grupo ON grupo_miembros (registro_id, idx) WHERE estado = 'vinculado';
 CREATE INDEX grupo_miembros_observacion ON grupo_miembros (registro_id, idx);
 ALTER TABLE acciones ADD COLUMN grupo_id TEXT;
@@ -237,6 +285,8 @@ CREATE INDEX acciones_grupo ON acciones (grupo_id);
 -- bajar grupos
 DROP INDEX acciones_grupo;
 ALTER TABLE acciones DROP COLUMN grupo_id;
+DROP TRIGGER grupo_miembros_mismo_sitio_vincular;
+DROP TRIGGER grupo_miembros_mismo_sitio;
 DROP TABLE grupo_miembros;
 DROP TABLE grupos;
 ```
@@ -244,6 +294,10 @@ DROP TABLE grupos;
 - El índice único parcial hace que un reporte esté vinculado a un solo grupo; los `sugerido` y `rechazado` pueden repetirse.
 - `decidido_por` no admite `ia`, `reglas` ni `sistema`: lo que no decidió una persona no puede quedar `vinculado`.
 - La urgencia del grupo no es columna (sección 5).
+- `razones` es el JSON de la sección 8; un miembro que agregó una persona a mano no lo lleva.
+- Los dos triggers frenan un vínculo entre sitios aunque el servicio tenga un error (ADR 0023, sección 7): uno al insertar
+  (también una sugerencia) y otro cuando un miembro pasa a `vinculado`, por si el sitio del reporte cambió entre la sugerencia y
+  la decisión.
 
 ## Revisión contra las reglas y las decisiones confirmadas
 
@@ -258,7 +312,8 @@ DROP TABLE grupos;
 | Decisión 1 (CAPA acotado) | La CAPA sigue naciendo de observaciones; el grupo solo las junta |
 | Decisión 9 (solo texto) | No se manda audio ni foto; sí el texto mínimo de la sección 2 |
 | Decisiones del 10/12 (ningún aviso antes de la revisión, SMTP apagado) | La sugerencia no avisa a nadie: se ve en la bandeja |
-| ADR 0016 (sitio) | Candidatos solo del mismo sitio; `sin_sitio` solo con `sin_sitio` |
+| ADR 0016 (sitio) | Candidatos solo del mismo sitio; `sin_sitio` solo con `sin_sitio`; la base frena un vínculo entre sitios (trigger) |
+| ADR 0023 | Mismos permisos y eventos que el 0023; la base frena un vínculo entre sitios al insertar y al vincular; la ficha corta no tiene nombres; las razones no van a la auditoría |
 
 ## Consecuencias
 
@@ -284,6 +339,7 @@ DROP TABLE grupos;
 ## Cómo se verifica
 
 - **Ya:** `python docs/contratos/comprobar.py` sube 0015 y 0016 sobre el resto de la Ola 2, prueba que vincular sin persona, que
-  un reporte en dos grupos y que desvincular sin motivo se rechazan, que FTS5 encuentra una ficha sin tildes, y baja todo. Valida
-  `grupo.schema.json` y su coherencia (urgencia = máxima de los miembros; vinculado con persona).
+  un reporte en dos grupos, que un vínculo entre sitios y que desvincular sin motivo se rechazan, que FTS5 encuentra una ficha sin tildes, y baja todo. Valida
+  `grupo.schema.json` y su coherencia (urgencia = máxima de los miembros; vinculado con persona; puntaje = suma de las razones;
+  ficha corta del mismo sitio que el grupo).
 - **Ola 2 (H28):** ver "Hecho cuando" en el roadmap.

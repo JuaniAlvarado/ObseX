@@ -357,13 +357,17 @@ prueba en campo.
 ### H14. Activos y recurrencia (1.11)
 - **Diseño (Ola 1, Propuesta):** migración `activos_y_recurrencia` del [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md); la columna `sitio` va antes, en la migración `sitio` del mismo ADR.
 - **Entregables:** estado del equipo (`activo | fuera_servicio | baja`), historial por la auditoría, riesgo calculado,
-  recurrencia en 30 días con N y ventana, `modo` por ítem en el informe público, etiquetas QR elegibles por equipo y tamaño.
+  recurrencia en 30 días con N y ventana (una sola definición, ADR 0013 "Recurrencia: una sola definición": condiciones con la
+  misma clave sitio + objeto + falla en una ventana cerrada; un grupo cuenta una vez; mismo equipo con otra falla no suma),
+  `modo` por ítem en el informe público, etiquetas QR elegibles por equipo y tamaño.
   **Maestro ampliado (Inv. 20):** `equipos` suma `sitio`, `codigo_externo`, `sistema_externo`, `tipo_objeto` (equipo o
   ubicación técnica), `padre` y `clase_iso14224` (opcional), todas admiten NULL (ADR 0010, solo agrega); importación por CSV con
   una plantilla cuyas columnas se llaman como en SAP y Maximo, con vista previa y sin borrar lo que no viene en el archivo. El
   QR sigue llevando `/e/{codigo}` con el TAG de la chapa.
 - **Dueño:** backend-ia; frontend-campo. **Tamaño:** M–L. **Depende de:** H7; H11 para vencidas. **Migraciones:** 0010.
-- **Hecho cuando:** con N fichas aprobadas en 30 días la recurrencia dice N y la ventana; un ítem simulado sale rotulado en el
+- **Hecho cuando:** con N condiciones aprobadas de la misma clave en 30 días la recurrencia dice N y la ventana (el borde de
+  30 días entra y 30 días y un minuto no, como PAT-06 y PAT-07 del conjunto de calidad; mismo equipo con otra falla, como PAR-07 a
+  PAR-09, no suma); un ítem simulado sale rotulado en el
   informe del QR; cambiar la ubicación deja el valor anterior en la auditoría; un QR de un equipo dado de baja sigue permitiendo
   registrar (regla 4). Importar un CSV de ejemplo (ficticio, regla 7) con 3 equipos nuevos y 1 existente crea 3, actualiza 1 y no
   borra los demás; una fila con código inválido se informa con su número de línea y no entra; `/e/P-101` sigue abriendo igual.
@@ -525,7 +529,8 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   sitio, ventana de 12 h de ejemplo, QR, equipo, lugar y FTS5; `ia.comparar_fichas()` solo con los candidatos); tablas `grupos` y
   `grupo_miembros`; `acciones.grupo_id`; rutas de grupos; en la bandeja, "Posible misma condición" con **Vincular**, **No es lo
   mismo** y **Desvincular**; urgencia del grupo = máxima de sus miembros; indicadores de H16 y H16a con `unidad`
-  (`reportes` o `condiciones`) y la recurrencia de H14 contando condiciones.
+  (`reportes` o `condiciones`); el mismo comparador arma las series de la recurrencia de H14 (ventana de 30 días); en cada
+  sugerencia, las razones por separado (mismo QR, horas de diferencia, lugar, palabras en común) y la ficha corta.
 - **Dueño:** backend-ia; pantalla frontend-campo; textos producto-docs; eventos y permisos seguridad-datos (ADR 0023).
   **Tamaño:** M–L. **Depende de:** H9 (`trabajos_ia`), H10 (ficha v2), H11 (acciones) y el ADR 0023. **Migraciones:** 0015
   `busqueda_texto` y 0016 `grupos`.
@@ -543,11 +548,13 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   [sugerencia_capa](../../contratos/sugerencia_capa.schema.json).
 - **Entregables:** `POST /api/acciones/sugerencia`; casos verificados del mismo sitio en 24 meses (ejemplo) por tipo y equipo, clase
   o FTS5; `ia.sugerir_capa()` con contención y causa raíz separadas, cada ítem con su cita; botón **Usar** que copia al
-  formulario; `acciones.tipo_accion`, `causa_raiz` y `sugerencia_id`.
+  formulario; `acciones.tipo_accion`, `causa_raiz` y `sugerencia_id`; cada caso con su ficha corta. Sin IA externa o con
+  `IA_SUGERENCIA_CAPA=no`, la misma lista de casos por reglas, sin redacción y rotulada "Casos parecidos por reglas, sin IA.".
 - **Dueño:** backend-ia; pantalla frontend-campo. **Tamaño:** M. **Depende de:** H28, H11 y H14 (clase de equipo, opcional).
   **Migraciones:** 0017 `sugerencias_capa`.
 - **Hecho cuando** `tests/prueba_sugerencia_capa.py`: sin acciones verificadas parecidas, la respuesta es la fija "sin
-  antecedentes" y el falso de IA **no recibe ningún pedido**; con dos casos sembrados, un ítem del falso que cita `k4` (inexistente)
+  antecedentes" y el falso de IA **no recibe ningún pedido**; en modo sin IA externa, con casos sembrados, la respuesta trae
+  los casos, `modo = "sin_ia"`, contención y causa raíz vacías y el falso tampoco recibe nada; con dos casos sembrados, un ítem del falso que cita `k4` (inexistente)
   se quita y `items_quitados = 1` con aviso; una acción `anulada` nunca aparece como caso; después de pedir la sugerencia no hay
   ninguna acción nueva hasta el `POST` de la persona, y esa acción guarda `sugerencia_id`; el nivel y el plazo de la acción son
   los que eligió la persona (plazos de `plazos_riesgo`), aunque el falso devuelva un plazo; nada de lo enviado al falso contiene
@@ -557,7 +564,8 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
 - **Diseño:** [ADR 0022](../../decisiones/0022-patrones-y-sugerencia-de-capa.md), secciones 1 y 2, y
   [alerta_patron](../../contratos/alerta_patron.schema.json).
 - **Entregables:** trabajo diario `patrones` con los tres tipos (equipo × tipo × turno, leves en aumento, vencidas por sector) y
-  umbrales en `parametros` rotulados "ejemplo"; panel "Riesgo emergente" en la PC y en la bandeja; revisión de cada alerta;
+  umbrales en `parametros` rotulados "ejemplo"; panel "Patrones observados" en la PC y en la bandeja; cada alerta con sus
+  condiciones en ficha corta, y la persona la marca útil, no útil o descartada (HU-111);
   resumen semanal con `ia.resumir()` y citas y cifras verificadas, o solo la tabla sin IA.
 - **Dueño:** backend-ia; panel frontend-campo; umbrales y textos producto-docs. **Tamaño:** M. **Depende de:** H28 (condiciones),
   H14 (sector y `parametros`), H11 (vencidas) y H16 (cálculos de indicadores). **Migraciones:** 0018 `patrones`.
@@ -573,14 +581,17 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   [copiloto_pregunta](../../contratos/copiloto_pregunta.schema.json) y [copiloto_respuesta](../../contratos/copiloto_respuesta.schema.json).
 - **Entregables:** `POST /api/copiloto`; `servicios/copiloto.py` con las cuatro herramientas (`contar`, `listar`, `buscar_texto`,
   `detalle`) con SQL fijo sobre una conexión `query_only`; bucle de herramientas en `ia.preguntar()` (hasta 4 vueltas y 8
-  llamadas); marcas de cifras y verificación de citas; respuestas fijas (sin datos, peligro, no disponible); tabla
+  llamadas); marcas de cifras y verificación de citas, cada cita con su marca `[n]` en el texto y su ficha corta; respuestas
+  fijas (sin datos, peligro, personas, tope, no disponible); interruptor `IA_COPILOTO` (`no` por defecto); tabla
   `consultas_copiloto` con retención; pantalla con el rótulo y las citas como enlaces.
 - **Dueño:** backend-ia; pantalla frontend-campo; matriz y retención seguridad-datos (ADR 0023). **Tamaño:** M–L. **Depende de:**
   H28 (unidad `condiciones` y `fichas_texto`), H6 (sitio de la sesión), H10, y la decisión del dueño sobre la transferencia
   internacional. **Migraciones:** 0019 `copiloto`.
 - **Hecho cuando** `tests/prueba_copiloto.py` contra el falso de IA: el falso que pide `contar` con un parámetro `sitio` recibe
   un error y nunca ve datos de otro sitio; un usuario del pad 7 que pregunta por el pad 9 recibe "no encontré"; el falso que
-  cita una ficha que no devolvió ninguna consulta de esa pregunta termina con la cita quitada y el aviso; una cifra del texto que
+  cita una ficha que no devolvió ninguna consulta de esa pregunta termina con la cita quitada, su marca borrada y el aviso;
+  cada `[n]` del texto está en la posición que dice su cita; "¿quién reportó más?" recibe la respuesta fija de personas sin
+  pedido; una cifra del texto que
   no viene de una marca quita la oración; con cero resultados la respuesta es la fija y **no hay segundo pedido**; "hay una fuga
   de gas ahora" recibe la respuesta de radio o teléfono sin consultas; un intento de `INSERT` desde una herramienta falla por
   `query_only`; nada de lo enviado al falso contiene relato, transcripción, correos ni nombres de usuario; con `IA_COPILOTO`

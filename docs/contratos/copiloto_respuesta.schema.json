@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obsex.copiloto.respuesta.v1",
   "title": "Respuesta del copiloto con citas verificadas (ADR 0021)",
-  "description": "Respuesta de POST /api/copiloto. Las cifras y las citas salen de las consultas de esta misma pregunta; coherencia_copiloto en comprobar.py revisa que cada cita esté en el resultado de una consulta citada y que cada cifra coincida.",
+  "description": "Respuesta de POST /api/copiloto. Las cifras y las citas salen de las consultas de esta misma pregunta; cada cita dice dónde está su marca [n] en el texto. coherencia_copiloto en comprobar.py revisa citas, marcas y cifras.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,6 +38,8 @@
         "sin_datos",
         "sin_redaccion",
         "peligro",
+        "personas",
+        "tope",
         "no_disponible",
         "error"
       ]
@@ -67,7 +69,7 @@
     "texto": {
       "type": "string",
       "maxLength": 4000,
-      "description": "Con las marcas ya reemplazadas por el servidor."
+      "description": "Con las marcas ya reemplazadas por el servidor: las cifras por su valor y las citas por [n]."
     },
     "consultas": {
       "type": "array",
@@ -292,10 +294,17 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "numero",
           "id",
-          "consultas"
+          "consultas",
+          "posiciones",
+          "ficha"
         ],
         "properties": {
+          "numero": {
+            "type": "integer",
+            "description": "1, 2, 3… en el orden en que aparecen por primera vez en el texto."
+          },
           "id": {
             "type": "string",
             "maxLength": 80,
@@ -308,6 +317,113 @@
               "maxLength": 4
             },
             "maxItems": 8
+          },
+          "posiciones": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "description": "Dónde empieza cada [n] de esta cita en el texto (caracteres, desde 0)."
+          },
+          "ficha": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sitio",
+              "equipo",
+              "lugar",
+              "fecha",
+              "fecha_origen",
+              "resumen",
+              "tipo_condicion",
+              "prioridad",
+              "revisada",
+              "simulada"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Observación: '{registro_id}/{idx}'."
+              },
+              "sitio": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "equipo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40
+              },
+              "lugar": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 80
+              },
+              "fecha": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "fecha_origen": {
+                "type": "string",
+                "enum": [
+                  "observacion",
+                  "recibido"
+                ],
+                "description": "observacion: hora que dijo el relato (H10); recibido: no la dijo."
+              },
+              "resumen": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "tipo_condicion": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "equipo_rotativo_o_maquinaria",
+                  "electrico",
+                  "izaje",
+                  "derrame_o_fuga",
+                  "gas_o_incendio",
+                  "epp",
+                  "orden_y_limpieza",
+                  "transito_y_vial",
+                  "quimicos_y_residuos",
+                  "senalizacion",
+                  "otra",
+                  null
+                ]
+              },
+              "prioridad": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "alta",
+                  "media",
+                  "baja",
+                  null
+                ]
+              },
+              "revisada": {
+                "type": "boolean",
+                "description": "true si la ficha está aprobada o corregida."
+              },
+              "simulada": {
+                "type": "boolean",
+                "description": "true si salió del modo de prueba (regla 1)."
+              }
+            },
+            "description": "Ficha corta (ADR 0020, sección 8): lo que muestra una fila o una tarjeta. Sin nombres de personas: no hay dónde ponerlos."
           }
         }
       },

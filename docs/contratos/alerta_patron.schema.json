@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obsex.alerta_patron.v1",
-  "title": "Alerta de patrón de riesgo emergente (ADR 0022)",
-  "description": "La calcula el servidor con SQL, sobre condiciones revisadas (ADR 0020). Los ejes son una lista cerrada sin personas. coherencia_alerta revisa n, umbral, ejes por tipo y revisión.",
+  "title": "Alerta de patrón observado (ADR 0022)",
+  "description": "La calcula el servidor con SQL, sobre condiciones revisadas (ADR 0020). Los ejes son una lista cerrada sin personas. Una persona la marca útil, no útil o descartada (HU-111). coherencia_alerta revisa n, umbral, ejes por tipo, miembros y revisión.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,6 +21,7 @@
     "estado",
     "detectada_en",
     "revisada_por",
+    "revisada_en",
     "motivo"
   ],
   "properties": {
@@ -136,11 +137,166 @@
     "miembros": {
       "type": "array",
       "items": {
-        "type": "string",
-        "maxLength": 80
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "id",
+          "reportes",
+          "ficha",
+          "accion"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "condicion",
+              "accion"
+            ],
+            "description": "accion solo en vencidas_por_sector."
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Condición: 'g-…' (grupo) o '{registro_id}/{idx}'; acción: su id."
+          },
+          "reportes": {
+            "type": "integer",
+            "description": "Cuántos reportes tiene la condición (1 si es un reporte suelto)."
+          },
+          "ficha": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sitio",
+              "equipo",
+              "lugar",
+              "fecha",
+              "fecha_origen",
+              "resumen",
+              "tipo_condicion",
+              "prioridad",
+              "revisada",
+              "simulada"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Observación: '{registro_id}/{idx}'."
+              },
+              "sitio": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "equipo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 40
+              },
+              "lugar": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 80
+              },
+              "fecha": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "fecha_origen": {
+                "type": "string",
+                "enum": [
+                  "observacion",
+                  "recibido"
+                ],
+                "description": "observacion: hora que dijo el relato (H10); recibido: no la dijo."
+              },
+              "resumen": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "tipo_condicion": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "equipo_rotativo_o_maquinaria",
+                  "electrico",
+                  "izaje",
+                  "derrame_o_fuga",
+                  "gas_o_incendio",
+                  "epp",
+                  "orden_y_limpieza",
+                  "transito_y_vial",
+                  "quimicos_y_residuos",
+                  "senalizacion",
+                  "otra",
+                  null
+                ]
+              },
+              "prioridad": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "alta",
+                  "media",
+                  "baja",
+                  null
+                ]
+              },
+              "revisada": {
+                "type": "boolean",
+                "description": "true si la ficha está aprobada o corregida."
+              },
+              "simulada": {
+                "type": "boolean",
+                "description": "true si salió del modo de prueba (regla 1)."
+              }
+            },
+            "description": "Ficha corta (ADR 0020, sección 8): lo que muestra una fila o una tarjeta. Sin nombres de personas: no hay dónde ponerlos."
+          },
+          "accion": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "descripcion",
+              "vence_en",
+              "estado"
+            ],
+            "description": "Solo en vencidas_por_sector; sin responsable (no hay nombres).",
+            "properties": {
+              "descripcion": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "vence_en": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "estado": {
+                "type": "string",
+                "enum": [
+                  "abierta",
+                  "en_curso"
+                ]
+              }
+            }
+          }
+        },
+        "description": "La ficha corta es la de la condición (para un grupo, la de su primer reporte)."
       },
-      "maxItems": 500,
-      "description": "Condiciones (grupo o '{registro_id}/{idx}') o, en vencidas_por_sector, ids de acción."
+      "maxItems": 500
     },
     "excluidos_simulados": {
       "type": "integer"
@@ -154,8 +310,9 @@
       "enum": [
         "nueva",
         "vista",
-        "descartada",
-        "convertida"
+        "util",
+        "no_util",
+        "descartada"
       ]
     },
     "detectada_en": {
@@ -168,6 +325,13 @@
         "null"
       ],
       "maxLength": 64
+    },
+    "revisada_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
     },
     "motivo": {
       "type": [

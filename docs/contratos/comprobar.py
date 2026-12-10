@@ -152,6 +152,41 @@ ORDEN_PRIORIDAD = {None: 0, "baja": 1, "media": 2, "alta": 3}
 NO_PERSONAS = {"ia", "reglas", "sistema"}
 
 
+def _puntaje(r):
+    """ADR 0020, sección 2: QR 3, equipo 2, lugar o ubicación padre 2, mismo tipo 1, texto 0 a 1."""
+    return (3 * r["mismo_qr"] + 2 * r["mismo_equipo"] + 2 * (r["mismo_lugar"] or r["misma_ubicacion_padre"])
+            + r["mismo_tipo"] + r["rango_texto"])
+
+
+def _razones_miembro(g, m, ids):
+    """ADR 0020, sección 8: cada sugerencia dice por qué, parte por parte, y el puntaje es la suma."""
+    errs = []
+    f, r = m["ficha"], m["razones"]
+    if f["id"] != m["id"]:
+        errs.append(f"{m['id']}: la ficha corta es de otro reporte")
+    if f["sitio"] != g["sitio"]:
+        errs.append(f"{m['id']}: la ficha es de otro sitio que el grupo (ADR 0016)")
+    if m["sugerido_por"] == "persona":
+        if r is not None or m["puntaje"] is not None:
+            errs.append(f"{m['id']}: lo agregó una persona y no lleva razones ni puntaje")
+        return errs
+    if r is None:
+        return errs + [f"{m['id']}: sugerido por '{m['sugerido_por']}' sin razones"]
+    if m["puntaje"] is None or abs(m["puntaje"] - _puntaje(r)) > 0.01:
+        errs.append(f"{m['id']}: el puntaje {m['puntaje']} no es la suma de sus razones ({round(_puntaje(r), 2)})")
+    if r["comparado_con"] == m["id"] or r["comparado_con"] not in ids:
+        errs.append(f"{m['id']}: comparado con un reporte que no es otro miembro del grupo")
+    if not 0 <= r["rango_texto"] <= 1:
+        errs.append(f"{m['id']}: rango de texto fuera de 0 a 1")
+    if m["sugerido_por"] == "ia" and r["comparacion"] is None:
+        errs.append(f"{m['id']}: sugerido por la IA sin lo que dijo el modelo")
+    if m["sugerido_por"] == "reglas" and (r["comparacion"] is not None or r["motivo"] is not None):
+        errs.append(f"{m['id']}: sugerido por reglas con una comparación del modelo")
+    if m["sugerido_por"] == "ia" and g["modo"] != "real":
+        errs.append(f"{m['id']}: en modo '{g['modo']}' no compara el modelo")
+    return errs
+
+
 def coherencia_grupo(g):
     """ADR 0020: urgencia = máxima de los miembros sugeridos o vinculados; vincular exige una persona."""
     errs = []
@@ -165,6 +200,7 @@ def coherencia_grupo(g):
     if len(ids) != len(set(ids)):
         errs.append("un reporte figura dos veces en el grupo")
     for m in g["miembros"]:
+        errs += _razones_miembro(g, m, ids)
         if m["estado"] != "sugerido" and (not m["decidido_por"] or m["decidido_por"] in NO_PERSONAS):
             errs.append(f"{m['id']}: '{m['estado']}' sin una persona que lo decida (regla 2)")
         if m["estado"] == "desvinculado" and not m["motivo"]:
@@ -185,9 +221,38 @@ COPILOTO_FIJOS = {
     "sin_datos": "No encontré observaciones que respondan esa pregunta en tu sitio y en el período consultado.",
     "peligro": "Si hay peligro inmediato, avisá por radio o teléfono. Para registrarlo, usá la captura.",
     "no_disponible": "El copiloto no está disponible en esta instalación.",
+    "personas": "El copiloto no informa quién reporta ni quién revisa.",
+    "tope": "Llegaste al tope de hoy.",
 }
+COPILOTO_SIN_CONSULTAR = ("peligro", "no_disponible", "personas")
 COPILOTO_ROTULO = "Respuesta generada por IA a partir de las fichas citadas. Revisá las fichas antes de decidir."
 REQUERIDO_POR_HERRAMIENTA = {"contar": "unidad", "buscar_texto": "texto", "detalle": "id", "listar": "orden"}
+
+
+def _marcas_copiloto(r):
+    """ADR 0021, sección 3: cada cita dice dónde está su [n]; cada [n] del texto es de una cita; numeradas por aparición."""
+    errs, texto, declaradas = [], r["texto"], set()
+    if [c["numero"] for c in r["citas"]] != list(range(1, len(r["citas"]) + 1)):
+        errs.append("las citas no están numeradas 1, 2, 3…")
+    if len({c["id"] for c in r["citas"]}) != len(r["citas"]):
+        errs.append("la misma ficha citada dos veces con números distintos")
+    for c in r["citas"]:
+        marca = f"[{c['numero']}]"
+        if c["ficha"]["id"] != c["id"]:
+            errs.append(f"cita {marca}: la ficha corta es de otro reporte")
+        if not c["posiciones"]:
+            errs.append(f"cita {marca}: no tiene marca en el texto")
+        for p in c["posiciones"]:
+            if texto[p:p + len(marca)] != marca:
+                errs.append(f"cita {marca}: la marca no está en la posición {p}")
+            declaradas.add((p, c["numero"]))
+    for m in re.finditer(r"\[(\d+)\]", texto):
+        if (m.start(), int(m.group(1))) not in declaradas:
+            errs.append(f"la marca {m.group(0)} del texto no tiene cita")
+    primeras = [min(c["posiciones"]) for c in r["citas"] if c["posiciones"]]
+    if primeras != sorted(primeras):
+        errs.append("las citas no están numeradas en el orden en que aparecen")
+    return errs
 
 
 def coherencia_copiloto(r):
@@ -217,6 +282,7 @@ def coherencia_copiloto(r):
                 vistos |= set(q["resultado"]["ids"])
         if c["id"] not in vistos:
             errs.append(f"cita {c['id']}: no salió de ninguna consulta de esta pregunta")
+    errs += _marcas_copiloto(r)
     valores = set()
     for f in r["cifras"]:
         q = consultas.get(f["consulta"])
@@ -228,7 +294,7 @@ def coherencia_copiloto(r):
         if real != f["valor"]:
             errs.append(f"cifra {f['marca']}: dice {f['valor']} y la consulta da {real}")
         valores.add(f["valor"])
-    for num in re.findall(r"\b\d+\b", r["texto"]):
+    for num in re.findall(r"\b\d+\b", re.sub(r"\[\d+\]", "", r["texto"])):
         if int(num) not in valores:
             errs.append(f"el texto dice {num} y no es una cifra de las consultas")
     if "{{" in r["texto"]:
@@ -236,12 +302,12 @@ def coherencia_copiloto(r):
     fijo = COPILOTO_FIJOS.get(r["estado"])
     if fijo and r["texto"] != fijo:
         errs.append(f"estado '{r['estado']}' con un texto distinto del fijo")
-    if r["estado"] in ("sin_datos", "peligro", "no_disponible") and (r["citas"] or r["cifras"]):
+    if r["estado"] in COPILOTO_FIJOS and (r["citas"] or r["cifras"]):
         errs.append(f"estado '{r['estado']}' con citas o cifras")
     if r["estado"] == "sin_datos" and any(q["resultado"]["ids"] or q["resultado"]["n"] or q["resultado"]["grupos"]
                                           for q in r["consultas"]):
         errs.append("'sin_datos' con consultas que sí devolvieron algo")
-    if r["estado"] in ("peligro", "no_disponible") and r["consultas"]:
+    if r["estado"] in COPILOTO_SIN_CONSULTAR and r["consultas"]:
         errs.append(f"estado '{r['estado']}' no consulta")
     if r["estado"] == "respondida" and r["modo"] != "simulado" and r["rotulo"] != COPILOTO_ROTULO:
         errs.append("respuesta redactada sin el rótulo")
@@ -257,11 +323,43 @@ EJES_POR_TIPO = {"equipo_tipo_turno": [{"equipo", "tipo_condicion", "turno"}],
                  "vencidas_por_sector": [{"sector"}]}
 
 
+def _miembros_alerta(a):
+    """ADR 0022, sección 1: cada miembro es del sitio, revisado y real, del tipo que pide la alerta y dentro de la ventana."""
+    errs, ejes, desde, hasta = [], a["ejes"], a["ventana"]["desde"][:10], a["ventana"]["hasta"][:10]
+    for m in a["miembros"]:
+        f, es_accion = m["ficha"], m["tipo"] == "accion"
+        if f["sitio"] != a["sitio"]:
+            errs.append(f"{m['id']}: de otro sitio que la alerta")
+        if not f["revisada"] or f["simulada"]:
+            errs.append(f"{m['id']}: un patrón cuenta solo fichas revisadas y reales")
+        if es_accion != (a["tipo"] == "vencidas_por_sector") or es_accion != (m["accion"] is not None):
+            errs.append(f"{m['id']}: las acciones van solo en 'vencidas_por_sector', con su vencimiento")
+        if m["reportes"] < 1:
+            errs.append(f"{m['id']}: una condición tiene al menos un reporte")
+        if es_accion:
+            if m["accion"] and m["accion"]["vence_en"][:10] >= hasta:
+                errs.append(f"{m['id']}: la acción no está vencida")
+            continue
+        if not desde <= f["fecha"][:10] <= hasta:
+            errs.append(f"{m['id']}: fuera de la ventana")
+        for eje in ("equipo", "tipo_condicion"):
+            if eje in ejes and f[eje] != ejes[eje]:
+                errs.append(f"{m['id']}: no es del {eje} de la alerta")
+        if a["tipo"] == "leves_en_aumento" and f["prioridad"] != "baja":
+            errs.append(f"{m['id']}: 'leves_en_aumento' cuenta solo prioridad baja")
+    if (a["tipo"] == "equipo_tipo_turno" and not a["turno_desde_recibido"]
+            and any(m["ficha"]["fecha_origen"] == "recibido" for m in a["miembros"])):
+        errs.append("un turno sacado de la hora de recepción sin avisarlo")
+    return errs
+
+
 def coherencia_alerta(a):
-    """ADR 0022: n = miembros, n >= umbral, ejes según el tipo, leves con el doble, revisión con persona."""
+    """ADR 0022: n = miembros, n >= umbral, ejes según el tipo, leves con el doble, miembros que encajan, revisión con persona."""
     errs = []
-    if a["n"] != len(a["miembros"]) or len(set(a["miembros"])) != len(a["miembros"]):
-        errs.append(f"n = {a['n']} y hay {len(set(a['miembros']))} miembros distintos")
+    ids = [m["id"] for m in a["miembros"]]
+    if a["n"] != len(ids) or len(set(ids)) != len(ids):
+        errs.append(f"n = {a['n']} y hay {len(set(ids))} miembros distintos")
+    errs += _miembros_alerta(a)
     if a["n"] < a["umbral"]["valor"]:
         errs.append("una alerta bajo el umbral")
     if not any(req <= set(a["ejes"]) for req in EJES_POR_TIPO[a["tipo"]]):
@@ -271,14 +369,17 @@ def coherencia_alerta(a):
             errs.append("'leves_en_aumento' sin el doble que la ventana anterior")
     elif a["n_anterior"] is not None:
         errs.append("n_anterior solo va en 'leves_en_aumento'")
-    if a["estado"] != "nueva" and not a["revisada_por"]:
-        errs.append("revisada sin quién")
+    if a["estado"] == "nueva" and (a["revisada_por"] or a["revisada_en"]):
+        errs.append("una alerta nueva no tiene revisión")
+    if a["estado"] != "nueva" and not (a["revisada_por"] and a["revisada_en"]):
+        errs.append(f"'{a['estado']}' sin quién o sin cuándo (HU-111)")
     if a["estado"] == "descartada" and not a["motivo"]:
         errs.append("descartada sin motivo")
     return errs
 
 
 SIN_ANTECEDENTES = "No hay acciones cerradas y verificadas parecidas en tu sitio. La acción se define sin antecedentes."
+SUGERENCIA_SIN_IA = "Casos parecidos por reglas, sin IA."
 
 
 def coherencia_sugerencia(s):
@@ -309,6 +410,16 @@ def coherencia_sugerencia(s):
         errs.append("modo simulado sin el rótulo (regla 1)")
     if s["items_quitados"] and not s["avisos"]:
         errs.append("se quitaron ítems sin avisar")
+    for c in s["casos"]:
+        if not c["ficha"]["revisada"]:
+            errs.append(f"caso {c['ref']}: su condición no está revisada")
+    if s["modo"] == "sin_ia":
+        if items or s["items_quitados"]:
+            errs.append("sin IA externa no se redacta contención ni causa raíz: solo la lista de casos")
+        if s["modelo"] is not None:
+            errs.append("sin IA externa no hay modelo")
+        if s["casos"] and s["rotulo"] != SUGERENCIA_SIN_IA:
+            errs.append(f"la lista sin IA va con el rótulo '{SUGERENCIA_SIN_IA}'")
     return errs
 
 
@@ -451,12 +562,13 @@ def _foto(c):
     return tablas, columnas
 
 
-def _falla_sql(c, sql, args=()):
+def _falla_sql(c, sql, args=(), por=None):
+    """True si la base rechaza la sentencia; con `por`, solo si el error dice ese texto (para saber qué la frenó)."""
     try:
         c.execute(sql, args)
         return False
-    except sqlite3.DatabaseError:
-        return True
+    except sqlite3.DatabaseError as e:
+        return por is None or por in str(e)
 
 
 CERO = "0" * 64
@@ -559,8 +671,12 @@ def _comprobar_ia_proactiva(c):
     chequeo("un grupo con modo fuera de la lista se rechaza", _falla_sql(c, gr, ("g0", "propuesto", "ia", None)))
     chequeo("un grupo propuesto se guarda", not _falla_sql(c, gr, ("g1", "propuesto", "real", None)))
     chequeo("otro grupo propuesto se guarda", not _falla_sql(c, gr, ("g2", "propuesto", "reglas", None)))
-    mi = ("INSERT INTO grupo_miembros (grupo_id, registro_id, idx, estado, sugerido_por, sugerido_en, decidido_por, "
-          "decidido_en, motivo) VALUES (?, 'r1', 0, ?, 'ia', 's', ?, ?, ?)")
+    mi = ("INSERT INTO grupo_miembros (grupo_id, registro_id, idx, sitio, estado, sugerido_por, puntaje, razones, sugerido_en, "
+          "decidido_por, decidido_en, motivo) VALUES (?, 'r1', 0, 'principal', ?, 'ia', 5, '{\"mismo_qr\": true}', 's', ?, ?, ?)")
+    chequeo("una sugerencia de la IA sin razones se rechaza",
+            _falla_sql(c, mi.replace("'{\"mismo_qr\": true}'", "NULL"), ("g1", "sugerido", None, None, None)))
+    chequeo("un miembro de otro sitio que el grupo se rechaza (trigger al insertar, ADR 0023)",
+            _falla_sql(c, mi.replace("0, 'principal'", "0, 'pad-07'"), ("g1", "sugerido", None, None, None), por="mismo sitio"))
     chequeo("un miembro sugerido se guarda", not _falla_sql(c, mi, ("g1", "sugerido", None, None, None)))
     chequeo("vincular sin persona se rechaza (regla 2)",
             _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado' WHERE grupo_id='g1'"))
@@ -569,6 +685,13 @@ def _comprobar_ia_proactiva(c):
     chequeo("una persona vincula",
             not _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado', decidido_por='usr-hse-01', decidido_en='d' "
                               "WHERE grupo_id='g1'"))
+    chequeo("vincular cuando el sitio del grupo ya no coincide se rechaza (trigger al vincular)",
+            not _falla_sql(c, "INSERT INTO grupos (id, sitio, titulo, estado, modo, creado_en, modificado_en) "
+                              "VALUES ('g3', 'principal', 't', 'propuesto', 'real', 'c', 'm')")
+            and not _falla_sql(c, mi, ("g3", "sugerido", None, None, None))
+            and not _falla_sql(c, "UPDATE grupos SET sitio='pad-07' WHERE id='g3'")
+            and _falla_sql(c, "UPDATE grupo_miembros SET estado='vinculado', decidido_por='usr-hse-01', decidido_en='d' "
+                              "WHERE grupo_id='g3'", por="mismo sitio"))
     chequeo("el mismo reporte no se vincula a dos grupos (índice único parcial)",
             _falla_sql(c, mi, ("g2", "vinculado", "usr-hse-01", "d", None)))
     chequeo("pero sí puede quedar sugerido en otro grupo", not _falla_sql(c, mi, ("g2", "sugerido", None, None, None)))
@@ -585,6 +708,11 @@ def _comprobar_ia_proactiva(c):
     chequeo("una sugerencia sin condición se rechaza", _falla_sql(c, sg, ("s0", None, "[]", 1, "[]")))
     chequeo("'sin antecedentes' con ítems se rechaza", _falla_sql(c, sg, ("s0", "r1", "[]", 1, '[{"texto":"x"}]')))
     chequeo("'sin antecedentes' vacía se guarda", not _falla_sql(c, sg, ("s1", "r1", "[]", 1, "[]")))
+    sgs = sg.replace("'real')", "'sin_ia')")
+    chequeo("sin IA externa, una sugerencia con contención redactada se rechaza",
+            _falla_sql(c, sgs, ("s2", "r1", '[{"ref":"k1"}]', 0, '[{"texto":"x"}]')))
+    chequeo("sin IA externa, la lista de casos sola se guarda",
+            not _falla_sql(c, sgs, ("s3", "r1", '[{"ref":"k1"}]', 0, "[]")))
     al = ("INSERT INTO alertas_patron (id, sitio, tipo, clave, ventana_desde, ventana_hasta, n, n_anterior, umbral, miembros, "
           "detectada_en) VALUES (?, 'principal', ?, ?, 'd', '2026-12-10', ?, ?, 3, '[]', 'x')")
     chequeo("una alerta bajo el umbral se rechaza", _falla_sql(c, al, ("al0", "equipo_tipo_turno", "k", 2, None)))
@@ -594,6 +722,14 @@ def _comprobar_ia_proactiva(c):
             _falla_sql(c, al, ("al2", "equipo_tipo_turno", "k", 3, None)))
     chequeo("descartar sin persona ni motivo se rechaza",
             _falla_sql(c, "UPDATE alertas_patron SET estado='descartada' WHERE id='al1'"))
+    chequeo("marcar 'útil' sin quién ni cuándo se rechaza (HU-111)",
+            _falla_sql(c, "UPDATE alertas_patron SET estado='util' WHERE id='al1'"))
+    chequeo("el estado 'convertida' ya no existe (una alerta no crea acciones)",
+            _falla_sql(c, "UPDATE alertas_patron SET estado='convertida', revisada_por='usr-hse-01', revisada_en='r' "
+                          "WHERE id='al1'"))
+    chequeo("una persona marca 'no útil' con quién y cuándo",
+            not _falla_sql(c, "UPDATE alertas_patron SET estado='no_util', revisada_por='usr-hse-01', revisada_en='r' "
+                              "WHERE id='al1'"))
     chequeo("un resumen 'sin_ia' con texto se rechaza",
             _falla_sql(c, "INSERT INTO resumenes_semanales (id, sitio, semana, numeros, texto, modo, generado_en) "
                           "VALUES ('rs1', 'principal', '2026-W50', '{}', 'hola', 'sin_ia', 'g')"))
@@ -673,10 +809,18 @@ def comprobar_migraciones():
                 not _falla_sql(c, tr, ("t3", "borrador", None, None, "texto", "simulado")))
         chequeo("un estado de equipo fuera de la lista se rechaza",
                 _falla_sql(c, "UPDATE equipos SET estado='roto' WHERE codigo='P-101'"))
-        rec = ("INSERT INTO recurrencias (id, equipo, agrupacion, ventana_desde, ventana_hasta, n, observaciones, umbral, "
-               "umbral_rotulo, detectada_en) VALUES (?, 'P-101', 'equipo', 'd', '2026-12-10', 3, '[]', 3, 'ejemplo', 'x')")
-        chequeo("la misma recurrencia no se registra dos veces (UNIQUE)",
-                not _falla_sql(c, rec, ("rc1",)) and _falla_sql(c, rec, ("rc2",)))
+        rec = ("INSERT INTO recurrencias (id, objeto_tipo, objeto, serie, ventana_desde, ventana_hasta, n, condiciones, umbral, "
+               "umbral_rotulo, detectada_en) VALUES (?, ?, 'P-101', 'r1/0', 'd', '2026-12-10', ?, '[]', 3, 'ejemplo', 'x')")
+        chequeo("la misma recurrencia no se registra dos veces (UNIQUE por sitio, serie y fin de ventana)",
+                not _falla_sql(c, rec, ("rc1", "equipo", 3)) and _falla_sql(c, rec, ("rc2", "equipo", 3)))
+        chequeo("una recurrencia bajo el umbral se rechaza",
+                _falla_sql(c, rec.replace("'2026-12-10'", "'2026-12-11'"), ("rc3", "equipo", 2)))
+        chequeo("un objeto que no es equipo ni lugar se rechaza",
+                _falla_sql(c, rec.replace("'2026-12-10'", "'2026-12-12'"), ("rc4", "tipo_condicion", 3)))
+        chequeo("una observación guarda su serie y quién la armó",
+                not _falla_sql(c, "UPDATE observaciones SET serie='r1/0', serie_por='reglas' WHERE registro_id='r1'"))
+        chequeo("la serie no la arma el 'sistema' sin decir cómo",
+                _falla_sql(c, "UPDATE observaciones SET serie_por='sistema' WHERE registro_id='r1'"))
         chequeo("una subida no puede tener más bytes recibidos que el total",
                 _falla_sql(c, "INSERT INTO subidas (dueno_id, tipo, total, recibidos, sha256, creado, actualizado) "
                               "VALUES ('r1', 'audio', 10, 11, 'x', 'c', 'a')"))

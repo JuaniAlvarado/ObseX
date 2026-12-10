@@ -12,6 +12,10 @@
   ADR 0016 y 0017 (`usuarios`, `usuarios_sitios`, `dispositivos`, `versiones_ficha`, `auditoria`), fija el orden único de las
   migraciones de la Ola 2 y resuelve los choques en la sección "Choques con los ADR 0016 y 0017". **Qué** se audita y **cómo**
   se calcula la cadena sigue siendo de seguridad-datos (ADR 0017); acá están la tabla y sus triggers.
+- **Cambio del cierre de la IA proactiva (10/12/2026, en Propuesta hasta que lo confirme el dueño):** la recurrencia de H14
+  deja de contar "fichas del mismo equipo" y cuenta **condiciones de la misma clave** (sitio, objeto y falla), con la misma
+  definición que el ADR 0020; cambia la migración 0012 (`observaciones.serie`, `recurrencias` por serie). Ver "Recurrencia: una
+  sola definición" en la sección de 0012. El resto de este ADR sigue como fue aceptado.
 
 ## Contexto
 
@@ -66,6 +70,14 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0012 | `activos_y_recurrencia` | H14 | arquitectura (acá) | columnas del maestro en `equipos`; `parametros`, `recurrencias` | 0009 |
 | 0013 | `integracion_salida` | H21 | **backend-ia** | `envios`, `vinculos_externos`, `observaciones.modificado_en` (roadmap, H21) | 0007 |
 | 0014 | `claves_integracion` | H21 | **seguridad-datos** | claves por integración con hash, alcance y revocación (roadmap, H21) | 0004 |
+| 0015 | `busqueda_texto` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `fichas_texto` (FTS5) | 0002 |
+| 0016 | `grupos` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `grupos`, `grupo_miembros` (con su sitio), `acciones.grupo_id` | 0009 |
+| 0017 | `sugerencias_capa` | H29 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `sugerencias_capa`; columnas de CAPA | 0016 |
+| 0018 | `patrones` | H30 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `alertas_patron`, `resumenes_semanales` | 0016 |
+| 0019 | `copiloto` | H31 | arquitectura ([ADR 0021](0021-copiloto-preguntale-a-obsex.md)) | `consultas_copiloto` | 0015 |
+
+Las filas 0015 a 0019 las agregó la IA proactiva; su SQL está en los ADR 0020 a 0022, no acá, y `docs/contratos/comprobar.py`
+las sube y las baja después de estas, en este mismo orden. La regla que sigue vale igual para ellas.
 
 **Regla para no pisarse:** el número de cada migración es el de esta tabla, no el del orden de fusión (esto ajusta ADR 0010
 para la Ola 2). Una migración se fusiona solo cuando todas las de número menor ya están en `equipo-y-propuestas` (la prueba de
@@ -515,10 +527,37 @@ DROP TABLE traspasos;
 
 ### 0012 `activos_y_recurrencia`
 
-El maestro ampliado de H14 y lo necesario para la recurrencia. **La recurrencia se calcula al leer** (fichas aprobadas o
-corregidas del mismo equipo en la ventana, separando las simuladas, regla 1); la tabla `recurrencias` solo guarda cuándo se
-**detectó** una que pasó el umbral, para que el aviso salga una vez y una persona la revise. Ventana y umbral son de ejemplo,
-como los plazos.
+El maestro ampliado de H14 y lo necesario para la recurrencia. **La recurrencia se calcula al leer** (ver la definición de
+abajo); la tabla `recurrencias` solo guarda cuándo se **detectó** una que pasó el umbral, para que el aviso salga una vez y una
+persona la revise. Ventana y umbral son de ejemplo, como los plazos.
+
+#### Recurrencia: una sola definición (cambio del cierre de la IA proactiva)
+
+Antes este ADR contaba "fichas aprobadas del mismo equipo"; el ADR 0020, `docs/producto/metricas.md` (D1) y el conjunto de
+calidad (`tests/datos/ia_proactiva/`, PAR-07 a PAR-09) cuentan por condición. Queda una sola:
+
+> **Una condición recurre** cuando hay al menos **3 condiciones** (umbral de ejemplo) con la **misma clave** dentro de una
+> **ventana cerrada de 30 días** (ejemplo): desde `hasta − 30 días` hasta `hasta`, los dos bordes incluidos.
+
+- **Clave de la condición** = sitio + objeto + falla.
+  - **Objeto:** el equipo del QR (`registros.equipo`) o, si no hay, el `equipo` de la ficha normalizado; si tampoco, el `lugar`
+    normalizado (minúsculas, sin tildes ni espacios de más). Sin equipo ni lugar no hay recurrencia (no se sabe dónde).
+  - **Falla:** qué le pasa al objeto. La decide el **comparador del ADR 0020** (`comparar_fichas`, "¿es la misma condición?"),
+    que es el mismo para agrupar y para la recurrencia: con IA, el modelo; en modo simulado o sin IA externa, reglas (mismo
+    `tipo_condicion` y palabras en común en `fichas_texto`). Mismo equipo con otra falla (PAR-07 a PAR-09) **no** suma; misma
+    falla en otro equipo (PAR-10, PAR-11) o en otro sitio (PAR-12 a PAR-14) tampoco.
+- **Se cuentan condiciones, no reportes:** un grupo confirmado del ADR 0020 (la misma pérdida contada por tres personas en unas
+  horas) cuenta **una vez**; un reporte sin grupo cuenta una vez. Antes de que exista H28, cada reporte es su propia condición.
+- Solo fichas **aprobadas o corregidas** (revisadas); las simuladas no cuentan y se informan en `n_simuladas` (regla 1).
+- **Fecha de cada condición:** la hora de la observación (H10) o, si falta, `recibido`; para un grupo, la de su primer reporte.
+- **Cómo se arma la serie:** cuando una ficha queda revisada, el servidor busca fichas revisadas del mismo sitio y objeto en la
+  ventana; si no hay, la ficha empieza su propia serie sin llamar a nadie. Si hay, el comparador decide contra la más reciente de
+  cada serie candidata; con "sí", la ficha se suma a esa serie (`observaciones.serie`, `serie_por`). En la revisión de una
+  recurrencia la persona ve sus condiciones y puede sacar una que no es la misma falla, con motivo: vuelve a su propia serie
+  (`serie_por = 'persona'`).
+- **Agrupar no es lo mismo que recurrir:** agrupar junta reportes del mismo momento (ventana de horas, lo decide una persona); la
+  recurrencia cuenta momentos distintos de la misma clave (semanas). Los pares del conjunto de calidad etiquetados `misma` miden el
+  **comparador** (misma clave), aunque estén a semanas: no quiere decir que se agrupen.
 
 ```sql
 -- subir activos_y_recurrencia
@@ -530,6 +569,9 @@ ALTER TABLE equipos ADD COLUMN tipo_objeto TEXT CHECK (tipo_objeto IS NULL OR ti
 ALTER TABLE equipos ADD COLUMN padre TEXT;
 ALTER TABLE equipos ADD COLUMN clase_iso14224 TEXT;
 CREATE INDEX registros_equipo_recibido ON registros (equipo, recibido);
+ALTER TABLE observaciones ADD COLUMN serie TEXT;
+ALTER TABLE observaciones ADD COLUMN serie_por TEXT CHECK (serie_por IS NULL OR serie_por IN ('ia', 'reglas', 'persona'));
+CREATE INDEX observaciones_serie ON observaciones (serie);
 CREATE TABLE parametros (
   clave TEXT PRIMARY KEY,
   valor TEXT NOT NULL,
@@ -543,20 +585,22 @@ INSERT INTO parametros (clave, valor, rotulo, actualizado) VALUES
 CREATE TABLE recurrencias (
   id TEXT PRIMARY KEY,
   sitio TEXT NOT NULL DEFAULT 'principal',
-  equipo TEXT NOT NULL,
-  agrupacion TEXT NOT NULL,
+  objeto_tipo TEXT NOT NULL CHECK (objeto_tipo IN ('equipo', 'lugar')),
+  objeto TEXT NOT NULL,
+  serie TEXT NOT NULL,
   ventana_desde TEXT NOT NULL,
   ventana_hasta TEXT NOT NULL,
   n INTEGER NOT NULL CHECK (n > 0),
   n_simuladas INTEGER NOT NULL DEFAULT 0,
-  observaciones TEXT NOT NULL,
+  condiciones TEXT NOT NULL,
   umbral INTEGER NOT NULL,
   umbral_rotulo TEXT NOT NULL,
   detectada_en TEXT NOT NULL,
   revisada_por TEXT,
   revisada_en TEXT,
   accion_id TEXT REFERENCES acciones (id),
-  UNIQUE (sitio, equipo, agrupacion, ventana_hasta)
+  UNIQUE (sitio, serie, ventana_hasta),
+  CHECK (n >= umbral)
 );
 ```
 
@@ -564,6 +608,9 @@ CREATE TABLE recurrencias (
 -- bajar activos_y_recurrencia
 DROP TABLE recurrencias;
 DROP TABLE parametros;
+DROP INDEX observaciones_serie;
+ALTER TABLE observaciones DROP COLUMN serie_por;
+ALTER TABLE observaciones DROP COLUMN serie;
 DROP INDEX registros_equipo_recibido;
 ALTER TABLE equipos DROP COLUMN clase_iso14224;
 ALTER TABLE equipos DROP COLUMN padre;
@@ -573,8 +620,9 @@ ALTER TABLE equipos DROP COLUMN codigo_externo;
 ALTER TABLE equipos DROP COLUMN estado;
 ```
 
-- `agrupacion` es `equipo` (todo lo del equipo) o el `tipo_condicion` de la ficha; `observaciones` es la lista JSON de ids
-  `"{registro_id}:{idx}"` que se contaron. `n` cuenta solo las reales; `n_simuladas` se informa aparte.
+- `serie` es el id de la primera observación de la serie (`"{registro_id}/{idx}"`); `condiciones` es la lista JSON de las
+  condiciones que se contaron (`g:{grupo_id}` o `{registro_id}/{idx}`). `n` cuenta solo las reales y es al menos el umbral;
+  `n_simuladas` se informa aparte.
 - La `UNIQUE` hace que correr la detección dos veces no cree dos filas (idempotente, como H12).
 - Un equipo en `baja` sigue aceptando registros por QR (regla 4, "hecho cuando" de H14).
 
@@ -585,7 +633,7 @@ ALTER TABLE equipos DROP COLUMN estado;
 | 1 | ADR 0016 (punto 4) deja un registro "sin sitio" cuando no hay equipo, dispositivo ni usuario; este ADR pone `sitio NOT NULL DEFAULT 'principal'` para que el programa de hoy siga insertando | `sin_sitio` es un **sitio reservado** (fila en `sitios`), no un nulo. Con un solo sitio todo cae en `principal` como hoy; con el aislamiento activo, el servicio de alta asigna `sin_sitio` explícitamente | ADR 0016 punto 4 y `casos-negativos.md`: "sin sitio" se escribe `sitio = 'sin_sitio'`, visible solo con alcance `todos` |
 | 2 | ADR 0016 da a cada usuario "una lista de sitios (o `todos`)" sin decir cómo se guarda `todos` | Columna `usuarios.todos_los_sitios` (0 o 1), con `CHECK` que solo la permite a `analista_hse` y `administrador`; el resto, en `usuarios_sitios (usuario_id, sitio)` | Usar esos nombres en `app/permisos.py` (H6) |
 | 3 | H7 dice que `versiones_ficha` es "de solo agregado"; ADR 0017 dice que el contenido sigue la retención de los registros (se borra al vencer) | Trigger contra `UPDATE`; `DELETE` permitido, solo para la retención. La auditoría queda con los hashes | Sumar a `evento_auditoria.schema.json` un tipo para el borrado por retención (por ejemplo `registro.purgado`, `datos.motivo`), para que ese `DELETE` quede en la cadena |
-| 4 | La auditoría y la matriz no tienen eventos ni acciones para lo nuevo de la Ola 1: acciones CAPA, evidencias, traspasos, recurrencias, aclaraciones y subidas | Las tablas están; los servicios llaman a `servicios/auditoria.agregar` con los tipos que fije seguridad-datos | Sumar tipos de evento (`accion.creada`, `accion.cierre_propuesto`, `accion.verificada`, `accion.rechazada`, `accion.anulada`, `evidencia.agregada`, `traspaso.confirmado`, `recurrencia.detectada`, `aclaracion.recibida`), valores de `objeto.tipo` (`accion`, `traspaso`, `aclaracion`) y acciones de la matriz (`accion.crear`, `accion.proponer_cierre`, `accion.verificar`, `accion.anular`, `traspaso.crear`, `traspaso.confirmar`, `recurrencia.revisar`, y `aclaracion.crear` con `por_id` para el anónimo, regla 4) |
+| 4 | La auditoría y la matriz no tienen eventos ni acciones para lo nuevo de la Ola 1: acciones CAPA, evidencias, traspasos, recurrencias, aclaraciones y subidas | Las tablas están; los servicios llaman a `servicios/auditoria.agregar` con los tipos que fije seguridad-datos | Sumar tipos de evento (`accion.creada`, `accion.cierre_propuesto`, `accion.verificada`, `accion.rechazada`, `accion.anulada`, `evidencia.agregada`, `traspaso.confirmado`, `recurrencia.detectada`, `recurrencia.serie_corregida` (una persona saca una condición de una serie, con `hash_motivo`), `aclaracion.recibida`), valores de `objeto.tipo` (`accion`, `traspaso`, `aclaracion`) y acciones de la matriz (`accion.crear`, `accion.proponer_cierre`, `accion.verificar`, `accion.anular`, `traspaso.crear`, `traspaso.confirmar`, `recurrencia.revisar`, y `aclaracion.crear` con `por_id` para el anónimo, regla 4) |
 | 5 | ADR 0016 llama `observacion.resolver` al "cierre de CAPA en campo" del Supervisor; este ADR separa proponer el cierre de verificarlo, con personas distintas | `observacion.resolver` sigue marcando `resuelta_en` en una ficha **sin** acciones. Con acciones, el Supervisor de turno propone el cierre (`accion.proponer_cierre`) y otra persona con permiso lo verifica (`accion.verificar`); el `CHECK` impide que sea la misma | En la matriz, `accion.proponer_cierre` para `supervisor_turno` y `analista_hse` (sitio) y `accion.verificar` para `analista_hse` (sitio); el Administrador, `no` en las dos |
 | 6 | ADR 0017 pide triggers que aborten `UPDATE` y `DELETE`; con una restricción `UNIQUE`, `INSERT OR REPLACE` borra sin disparar el trigger de `DELETE` | La tabla no tiene `UNIQUE`: el trigger de `INSERT` controla `id`, `hash`, `secuencia` y `hash_anterior`. `comprobar.py` prueba que un `INSERT OR REPLACE` no borra nada | Sumar el caso a `casos-negativos.md` |
 | 7 | Los ADR 0013 (primera versión) y 0012 guardaban quién creó, cerró o verificó como texto libre (correos en los ejemplos) | Esas columnas guardan `usuarios.id`; los ejemplos de `capa.schema.json` y `traspaso.schema.json` pasan a ids ficticios | Nada |

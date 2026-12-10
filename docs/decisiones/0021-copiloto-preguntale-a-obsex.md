@@ -8,8 +8,11 @@
   ADR 0017 (auditoría), ADR 0020 (`fichas_texto`, reportes y condiciones), `docs/investigacion/normativa.md` §3 (transferencia
   internacional y guía de IA de la AAIP); contratos `docs/contratos/copiloto_pregunta.schema.json` y
   `docs/contratos/copiloto_respuesta.schema.json`
-- **Pide a otras áreas:** seguridad-datos (ADR 0023) suma `copiloto.preguntar` a la matriz, el evento `copiloto.consulta` y la
-  retención de `consultas_copiloto`; producto-docs escribe el rótulo, la respuesta fija y la ayuda de pantalla.
+- **Pide a otras áreas:** seguridad-datos alinea el ADR 0023 con la sección 8; producto-docs escribe el rótulo, las respuestas
+  fijas y la ayuda de pantalla.
+- **Cierre de la Ola 1 (10/12/2026):** suma la posición de cada cita en el texto (marcas `[n]`), la ficha corta de cada cita
+  (ADR 0020, sección 8), las respuestas fijas de "personas" y "tope" del ADR 0023, y fija el nombre del interruptor:
+  `IA_COPILOTO`.
 
 ## Contexto
 
@@ -70,11 +73,24 @@ una cifra que no salió de las consultas".
 
 ### 3. Verificación de citas
 
-Cada cita es `{id, consultas}`. Una cita vale solo si ese `id` salió en el resultado de alguna de **esas** consultas de **esta
-misma pregunta** (`listar`, `buscar_texto` o `detalle`; `contar` no da ids). Una cita que no cumple **se quita** y la respuesta
-lleva el aviso "Se quitó una cita que no salió de las consultas" y `citas_quitadas` con el número. La pantalla muestra cada cita
-como un enlace a la ficha (que el usuario abre con sus propios permisos). Si quitar citas deja al texto sin ninguna y el texto
-afirma algo de fichas concretas, se reemplaza por la respuesta sin redacción.
+Cada cita es `{numero, id, consultas, posiciones, ficha}`. Una cita vale solo si ese `id` salió en el resultado de alguna de
+**esas** consultas de **esta misma pregunta** (`listar`, `buscar_texto` o `detalle`; `contar` no da ids). Una cita que no cumple
+**se quita** y la respuesta lleva el aviso "Se quitó una cita que no salió de las consultas" y `citas_quitadas` con el número.
+Si quitar citas deja al texto sin ninguna y el texto afirma algo de fichas concretas, se reemplaza por la respuesta sin
+redacción.
+
+**A qué parte del texto corresponde cada cita.** El modelo escribe una marca con el alias de la ficha, `[[O3]]`, justo después
+de la oración que apoya esa ficha (los alias `O1`, `O2`… los asigna el servidor a lo que devolvió cada consulta, ADR 0023,
+sección 3). El servidor, al verificar:
+
+1. reemplaza cada marca válida por `[n]`, numerando las citas en el orden en que aparecen por primera vez (1, 2, 3…);
+2. borra la marca de una cita que se quitó (el texto queda sin `[n]` para ella) y suma el aviso;
+3. guarda en la cita `posiciones`: la posición (en caracteres, desde 0) de cada `[n]` en el texto final.
+
+La pantalla pinta el texto con `textContent` y pone cada `[n]` como enlace a la fila de su cita (ADR 0023: los únicos enlaces son
+los de las citas verificadas). Cada cita lleva además su **ficha corta** (equipo, fecha, resumen, prioridad, si está revisada y el
+sitio), que es lo que muestra la fila; la ficha la arma el servidor con lo que la persona ya puede ver y **no** va al modelo. Con
+alcance `todos`, la ficha corta dice el sitio de cada cita (ADR 0023, sección 2).
 
 ### 4. Respuesta fija cuando no hay datos
 
@@ -86,8 +102,11 @@ con las consultas que se hicieron (para que la persona vea qué se buscó) y `es
 
 Otras respuestas fijas: si la pregunta parece un aviso de peligro ("hay una fuga ahora", el "piso de urgencia" de H9), el
 copiloto **no consulta** y responde "Si hay peligro inmediato, avisá por radio o teléfono. Para registrarlo, usá la captura."
-(`estado = "peligro"`, regla 5). En modo sin IA externa responde "El copiloto no está disponible en esta instalación" sin
-llamar a nadie (`estado = "no_disponible"`).
+(`estado = "peligro"`, regla 5). En modo sin IA externa o con `IA_COPILOTO=no` responde "El copiloto no está disponible en esta
+instalación." sin llamar a nadie (`estado = "no_disponible"`). Las dos del ADR 0023, también sin llamar al modelo: una pregunta
+sobre personas ("¿quién reportó…?") recibe "El copiloto no informa quién reporta ni quién revisa." (`estado = "personas"`), y al
+llegar al tope de observaciones leídas por día, "Llegaste al tope de hoy." (`estado = "tope"`). Ninguna respuesta fija lleva
+citas ni cifras.
 
 ### 5. Rótulo y registro
 
@@ -111,7 +130,12 @@ ejemplo de **90 días** (a decidir por el dueño, sección "Decisiones") y en la
 Es lo mínimo para contestar. El resumen de una ficha puede contener un nombre si el operador lo dijo: el prompt de H10 ("sin
 culpas") ya pide no nombrar personas, y producto-docs lo aclara en la ayuda de la captura. Igual que el resto de la IA, depende de
 que el dueño resuelva la transferencia internacional (normativa §3: Estados Unidos no es país adecuado; el DPA de Anthropic no
-menciona Argentina). Por eso el copiloto tiene su propio interruptor, `IA_COPILOTO` (apagado por defecto).
+menciona Argentina). Por eso el copiloto tiene su propio interruptor.
+
+**Nombre del interruptor: `IA_COPILOTO`**, con valores `si` y `no`, **`no` por defecto**. Lo enciende el Administrador desde la
+configuración de la aplicación de PC, que deja el evento `config.cambiada` (como dice el ADR 0023). Sigue la familia de los otros
+tres de la IA proactiva, que funcionan igual: `IA_AGRUPAR` (ADR 0020), `IA_SUGERENCIA_CAPA` e `IA_RESUMEN` (ADR 0022). El ADR
+0023 lo llama `COPILOTO`: seguridad-datos lo pasa a `IA_COPILOTO` (sección 8).
 
 ### 7. Modos
 
@@ -120,7 +144,17 @@ menciona Argentina). Por eso el copiloto tiene su propio interruptor, `IA_COPILO
 | real | Lo de arriba |
 | simulado | Sin red: elige herramientas por palabras clave fijas ("cuántas" → `contar`, un código de equipo → `filtros.equipo`) y redacta con una plantilla; rotulado "simulado" |
 | solo texto (decisión 9) | Igual que real: el copiloto no manda audio ni foto |
-| sin IA externa (H24) o `IA_COPILOTO` apagado | No disponible; la bandeja y sus filtros siguen |
+| sin IA externa (H24) o `IA_COPILOTO=no` | No disponible; la bandeja y sus filtros siguen |
+
+### 8. Qué tiene que alinear seguridad-datos en el ADR 0023
+
+1. Cambiar `COPILOTO=no` por **`IA_COPILOTO=no`** (sección 4 del 0023): mismo comportamiento (apagado por defecto, lo enciende el
+   Administrador, `config.cambiada`).
+
+Nada más: el 0023 ya usa `copiloto.preguntar`, `copiloto.consulta`, `copiloto.limite` y `consultas_copiloto` con 90 días. Para
+que no haga falta tocar el evento, el servicio llena su `resultado` (`ok`, `rechazada`, `limite`, `error`) desde el `estado` de
+este contrato: `respondida`, `sin_datos` y `sin_redaccion` → `ok`; `peligro`, `personas` y `no_disponible` → `rechazada`;
+`tope` → `limite`; `error` → `error`. Las `citas` del evento son los ids reales que quedaron, sin posiciones ni ficha corta.
 
 ## Revisión contra las reglas y las decisiones confirmadas
 
@@ -133,7 +167,7 @@ menciona Argentina). Por eso el copiloto tiene su propio interruptor, `IA_COPILO
 | 9. API de Claude | `tool_choice` `auto` en la vuelta de herramientas; `responder` con el camino sin forzar y la respuesta sin redacción como respaldo |
 | 1. Nada simulado como real | Los simulados se excluyen y se cuentan; modo simulado rotulado |
 | Decisión 9 y modo "sin IA externa" | Solo texto: funciona; sin IA externa: no disponible |
-| Decisiones del 10/12 (Administrador no ve evidencia; ningún eje por persona en indicadores, H16) | No hay filtro ni eje por persona; la matriz decide quién pregunta (recomendación: `analista_hse` y `supervisor_turno` de su sitio; `administrador` y `operario` no) |
+| Decisiones del 10/12 (Administrador no ve evidencia; ningún eje por persona en indicadores, H16) | No hay filtro ni eje por persona; las preguntas sobre personas tienen respuesta fija; quién pregunta lo fija la matriz del ADR 0023 (`copiloto.preguntar`: Analista HSE y Supervisor de turno de su sitio; nadie más) |
 
 ## Consecuencias
 
@@ -164,7 +198,8 @@ CREATE TABLE consultas_copiloto (
   usuario_id TEXT NOT NULL,
   momento TEXT NOT NULL,
   pregunta TEXT NOT NULL CHECK (length(pregunta) <= 500),
-  estado TEXT NOT NULL CHECK (estado IN ('respondida', 'sin_datos', 'sin_redaccion', 'peligro', 'no_disponible', 'error')),
+  estado TEXT NOT NULL CHECK (estado IN ('respondida', 'sin_datos', 'sin_redaccion', 'peligro', 'personas', 'tope',
+                                         'no_disponible', 'error')),
   modo TEXT NOT NULL CHECK (modo IN ('real', 'simulado', 'sin_ia')),
   modelo TEXT,
   consultas TEXT NOT NULL DEFAULT '[]',
@@ -190,6 +225,7 @@ DROP TABLE consultas_copiloto;
 
 - **Ya:** `python docs/contratos/comprobar.py` valida `copiloto_pregunta.schema.json` y `copiloto_respuesta.schema.json` con
   ejemplos, y su coherencia: una respuesta con una cita que no salió de ninguna consulta, una cifra que no coincide con su consulta,
-  o una respuesta "sin datos" con otro texto o con citas **fallan**; un parámetro `sitio` en una herramienta falla por el esquema.
+  una marca `[n]` que no está donde dice la cita (o que no tiene cita), o una respuesta "sin datos" con otro texto o con citas
+  **fallan**; un parámetro `sitio` en una herramienta o un nombre de persona en la ficha corta fallan por el esquema.
   Sube y baja la migración 0019.
 - **Ola 2 (H31):** ver "Hecho cuando" en el roadmap.
