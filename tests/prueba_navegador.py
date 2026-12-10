@@ -215,8 +215,12 @@ with sync_playwright() as pw:
     chequeo("y ningún ítem queda marcado como abierto", rev.locator(".item.sel").count() == 0)
     # un item con foto
     rev.click('#tabs button[data-f="pendientes"]')
-    esperar(lambda: rev.locator(".item").count() >= 1, 8)
-    con_foto = [i for i in range(rev.locator(".item").count()) if "foto" in rev.locator(".item").nth(i).inner_text()]
+    # se espera un ítem con foto, no "al menos uno": la lista de "Aprobadas" que estaba a la vista ya cumple eso
+    # y, si se lee antes de que llegue la de "Pendientes", la foto no aparece (falla intermitente)
+    def items_con_foto():
+        return [i for i in range(rev.locator(".item").count()) if "foto" in rev.locator(".item").nth(i).inner_text()]
+    esperar(lambda: items_con_foto() or None, 8)
+    con_foto = items_con_foto()
     if con_foto:
         rev.locator(".item").nth(con_foto[0]).click()
         rev.wait_for_selector("#detalle img.foto", timeout=8000)
