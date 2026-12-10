@@ -1,8 +1,8 @@
 # Expansión de campo: planos, precacheo, túnel y costo
 
 **Estado:** propuesta de plataforma-entrega, sin aprobar (10/12/2026). No cambia código.
-**Base:** `equipo-y-propuestas` en `049be3b`. Las historias citadas (HU-131, HU-150) son las de producto-docs en su rama
-`producto-docs/campo-ola1`, todavía sin fusionar.
+**Base:** medido sobre `049be3b`; alineado con el ADR 0025, el ADR 0026 y las decisiones del dueño en `643ac4b`
+(`docs/propuestas/campo/alineacion-ola1.md`).
 
 ## 1. Dónde viven los planos
 
@@ -18,10 +18,13 @@
 | Versiones | Un plano nuevo no pisa al anterior: se marca cuál está vigente. | Los puntos ubicados sobre el plano viejo siguen teniendo sentido. |
 | Escritura | A un temporal y después renombrar, como la portada. | Un corte de luz no deja un archivo a medias. |
 
-**Cómo se sirven.** Rutas `/api/pc/planos` y `/api/pc/planos/{id}`, con `_solo_local` y `exigir_pin` para subir y para leer,
-y la cabecera `X-Content-Type-Options: nosniff`. Al estar bajo `/api/`, el service worker no las guarda. El plano de una planta
-es información sensible: no sale por el túnel. Si más adelante el mapa se tiene que ver desde otra computadora, es otra
-decisión, junto con el ADR 0005.
+**Quién los ve (ADR 0026).** El acceso es por rol y sitio, no por el PIN: `plano.cargar` es del Analista HSE de su sitio;
+`plano.ver`, del Supervisor y del Analista de su sitio. El Administrador, el Operario y quien no tiene sesión no entran.
+
+**Cómo se sirven.** Desde `rutas/planos.py` (ADR 0025), con esos dos permisos y, además, `_solo_local`: el plano va solo en la
+PC (decisión del dueño) y no sale por el túnel. Entran con los controles del ADR 0018 (tipo por bytes, tamaño, sin EXIF) y se
+devuelven con `X-Content-Type-Options: nosniff`. Al estar bajo `/api/`, el service worker no los guarda. Si más adelante el
+mapa se tiene que ver desde otra computadora, es otra decisión, junto con el ADR 0005.
 
 **Copia de seguridad.** Hoy no hay copia programada: solo la que se hace antes de una migración (ADR 0010), y es de la base.
 Los planos no se recuperan de la base. La copia tiene que ser **base + `audios/` + `fotos/` + `planos/`** juntas; la base con la
@@ -64,8 +67,8 @@ Con eso: `ronda.js` (y su HTML o CSS, si tiene) **va a la lista**; `mapa.*` **no
   No conviene subirlo por adelantado.
 - Con `ronda.js` en la lista, la descarga del celular queda en unos 191.000 a 201.000 bytes.
 
-**Un límite que no es de la lista:** la ronda sin señal necesita además **sus datos** (qué equipos y en qué orden) guardados en
-el celular, como hoy `obsex.equipos`. Precachear el código no alcanza.
+**Un límite que no es de la lista:** la ronda sin señal necesita además la lista de equipos guardada en el celular, como hoy
+`obsex.equipos`. La ronda es libre, sin recorrido planificado. Precachear el código no alcanza.
 
 ## 3. Qué expone el túnel con el estado crítico
 
@@ -80,35 +83,35 @@ el celular, como hoy `obsex.equipos`. Precachear el código no alcanza.
 La dirección rápida es larga y al azar, pero **no es un secreto**: está impresa en el QR pegado en cada equipo. Con una sola
 alcanza para pedir la lista y recorrer todos los informes.
 
-**Qué agrega el estado crítico.** Si viaja en esas dos rutas, un tercero ve de un solo pedido **qué equipos de la planta están
-restringidos o con el bloqueo a verificar, y dónde están**. Es lo más delicado que tendría la aplicación a la vista.
+**Qué agrega el estado crítico.** El dueño decidió que sea público (decisión 2, ADR 0025 y 0026): viaja en `GET /api/equipos`,
+con `copia_en`, y en el QR, con tipo, texto y fecha. Entonces un tercero con la dirección ve de un solo pedido **qué equipos
+de la planta están restringidos o con el bloqueo a verificar, dónde están y qué dice el texto**. Lo que sigue lo da por hecho
+y busca limitar el daño.
 
-**Recomendación:**
-
-| Dato | Público (QR, sin sesión) | Con sesión o en la PC |
+| Dato | Público (lista y QR, sin sesión) | Con sesión |
 |---|---|---|
-| Estado vigente de **ese** equipo (etiqueta roja, restricción, verificar bloqueo) y desde cuándo | Sí (HU-131) | Sí |
-| Motivo, quién lo puso, historia | **No** | Sí, según rol (ADR 0016) |
-| Estado en `GET /api/equipos` (la lista) | **No** | Sí |
+| Tipo, texto y fecha de puesta de cada estado vigente | Sí | Sí |
+| Quién lo puso o lo levantó, y el historial | **No** | Sí, según rol |
+| Ids internos y sitio | **No** | |
 
-Además:
+**Mitigaciones propuestas** (ninguna saca el estado de lo público):
 
-1. **Ningún texto de "habilitado" o "libre"** y la leyenda "no reemplaza el bloqueo y etiquetado" (HU-131). El estado lo pone
-   una persona, nunca la IA (regla 2).
-2. **La fecha de la consulta, a la vista.** El celular guarda el informe para verlo sin señal: un estado viejo se tiene que ver
-   como "última consulta" con día y hora, tanto si estaba puesto como si ya se levantó.
-3. **Cerrar CORS** antes de publicar estados: `ORIGENES_PERMITIDOS` con el dominio real y, si no hay interfaz externa, sin `*`
-   por defecto (cambio de backend-ia y seguridad-datos).
-4. **Límite de pedidos por origen** en las dos rutas públicas (hoy no hay).
-5. **Códigos que no se adivinen** si más adelante el informe deja de listar todos: el QR lleva una ficha al azar por equipo, no
-   `P-101`. No hace falta para la primera versión si la lista sigue pública; sí si se la cierra.
-6. **Sin túnel rápido para esta función.** La dirección cambia en cada arranque y los QR impresos dejan de abrir
-   (`docs/GUIA.md`, sección 4): un equipo restringido quedaría con un QR muerto. El estado crítico necesita dirección fija
-   (túnel con nombre o servidor, ADR 0005).
+1. **El texto se escribe sabiendo que es público.** Además de "No escribas nombres" (ADR 0026), la pantalla de carga puede
+   decir "Lo lee cualquiera que tenga el QR: no detalles la falla ni cómo está el equipo por dentro". Son 200 caracteres.
+2. **Cerrar CORS** antes de publicar estados: `ORIGENES_PERMITIDOS` con el dominio real y, si no hay interfaz externa, sin `*`
+   por defecto. No frena a quien pide con un programa; sí a otra página web que quiera mostrar los datos.
+3. **Límite de pedidos por origen** en las dos rutas públicas (hoy no hay), holgado para una cuadrilla que sale de la misma
+   dirección.
+4. **Sin túnel rápido para esta función.** La dirección cambia en cada arranque y los QR impresos dejan de abrir
+   (`docs/GUIA.md`, sección 4): un equipo restringido quedaría con un QR muerto. Hace falta dirección fija (túnel con nombre o
+   servidor, ADR 0005). Con dirección fija, quien haya visto un QR puede consultar cuando quiera: el límite de pedidos y el
+   registro de accesos importan más.
+5. **La copia, siempre fechada** ("Estado al {copia_en}", ADR 0025): el celular guarda la lista y un estado viejo no se puede
+   leer como actual, esté puesto o levantado. Nunca "liberado", "habilitado" ni "seguro", y siempre la leyenda "Solo
+   informativo: no reemplaza el bloqueo y etiquetado."
 
-**Pregunta para el dueño:** ¿la lista `GET /api/equipos` puede dejar de ser pública? El celular la usa para elegir equipo sin
-escanear, así que cerrarla pide la credencial de dispositivo del ADR 0016. Mientras tanto, alcanza con que la lista no lleve
-estados.
+Aparte del estado crítico: el informe público sigue mostrando propuestas de la IA sin revisar. Conviene decidirlo junto con el
+punto 3.
 
 ## 4. Costo de IA de una ronda
 
@@ -174,9 +177,7 @@ ni el copiloto.
 
 ## Qué necesita de otros
 
-- **Dueño:** confirmar la política de la regla 12; qué datos del estado crítico son públicos; si la lista de equipos puede
-  cerrarse; cuántos turnos tiene el sitio piloto.
-- **backend-ia:** rutas y migración de planos; registrar `usage` y segundos de audio (ADR 0024); estado crítico en el informe
-  y no en la lista.
+- **Dueño:** confirmar la política de la regla 12 y cuántos turnos tiene el sitio piloto.
+- **backend-ia:** rutas y migración de planos (ADR 0025); registrar `usage` y segundos de audio (ADR 0024).
 - **seguridad-datos:** CORS por defecto y límite de pedidos en las rutas públicas.
 - **frontend-campo:** `ronda.js` en la lista `BASE`; datos de la ronda guardados en el celular.
