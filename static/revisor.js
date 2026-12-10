@@ -83,11 +83,13 @@ let filtro = 'pendientes';
 let seleccion = null;      // { registro_id, idx }
 let detalleActual = null;  // datos del detalle abierto
 let sucio = false;         // hay cambios sin guardar en el detalle
+let retener = false;       // el registro salió de la lista por una acción propia: se sigue mostrando hasta cambiar de filtro
 
 const filtroExport = () => (filtro === 'todas' ? 'todas' : 'aprobadas');
 
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
   filtro = b.dataset.f;
+  retener = false;
   document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('act', x === b));
   $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
   cargarLista();
@@ -113,6 +115,8 @@ let ultimaLista = '';
 async function cargarLista() {
   let d;
   try { d = await api('/api/bandeja?filtro=' + filtro); } catch (e) { return; }
+  // el registro abierto ya no está en la lista (otro filtro, o lo revisó otra persona): el detalle no queda colgado
+  if (seleccion && !retener && !sucio && !d.items.some((it) => it.registro_id === seleccion.registro_id && it.idx === seleccion.idx)) vaciarDetalle(d.items.length);
   const firma = JSON.stringify(d) + (seleccion ? seleccion.registro_id + seleccion.idx : '');
   if (firma !== ultimaLista) {
     ultimaLista = firma;
@@ -141,12 +145,18 @@ async function consultarEstado() {
 async function abrir(rid, idx) {
   if (sucio && !confirmarDescarte()) return;
   seleccion = { registro_id: rid, idx };
+  retener = false;
   ultimaLista = '';
   try { detalleActual = await api('/api/observaciones/' + rid + '/' + idx); } catch (e) { toast('No se pudo abrir: ' + e.message); return; }
   sucio = false;
   pintarDetalle();
   cargarLista();
   if (window.innerWidth <= 820) $('detalle').scrollIntoView({ behavior: 'smooth' });
+}
+function vaciarDetalle(hayItems) {
+  seleccion = null; detalleActual = null; ultimaLista = '';
+  $('detalle').replaceChildren(el('p', { class: 'vacio-det' },
+    hayItems ? 'La observación que tenías abierta no está en este filtro. Elegí otra de la lista.' : 'No hay observaciones en este filtro.'));
 }
 function confirmarDescarte() { return window.confirm('Hay cambios sin guardar. ¿Descartarlos?'); }
 
@@ -254,6 +264,7 @@ async function enviarRevision(accion, datos) {
     await api('/api/observaciones/' + d.registro_id + '/' + d.idx, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   } catch (e) { toast('No se pudo guardar: ' + e.message); return; }
   sucio = false;
+  retener = true;   // al aprobar o descartar sale de "Pendientes": se deja a la vista el resultado
   toast({ aprobar: 'Aprobada', descartar: 'Descartada', resolver: 'Marcada como resuelta', reabrir: 'Reabierta' }[accion]);
   detalleActual = await api('/api/observaciones/' + d.registro_id + '/' + d.idx);
   pintarDetalle();

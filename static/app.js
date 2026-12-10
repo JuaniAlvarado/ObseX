@@ -83,8 +83,24 @@ async function consultarServidor() {
     const m = $('modo');
     m.hidden = !av.length;
     m.textContent = av.length ? 'Modo de prueba: ' + av.join('; ') + '.' : '';
+    fijarTranscripcion(e.modo_transcripcion !== 'real');
   } catch (e) { redOk = false; }
   pintarRed();
+}
+
+/* Sin transcripción (modo de prueba sin clave de voz) la voz no se pasa a texto: se ofrece escribir primero y la
+   repregunta se contesta escribiendo. Se recuerda el último modo conocido para que, sin señal, la pantalla abra igual;
+   si nunca se supo, se queda en voz como siempre. Grabar sigue disponible: el audio se guarda y lo escucha el revisor. */
+let sinTranscripcion = false;
+try { sinTranscripcion = localStorage.getItem('obsex.transcripcion') === 'simulado'; } catch (e) { /* sin almacenamiento */ }
+const entradaInicial = () => (sinTranscripcion ? 'texto' : 'voz');
+function fijarTranscripcion(sin) {
+  if (sin === sinTranscripcion) return;
+  sinTranscripcion = sin;
+  try { localStorage.setItem('obsex.transcripcion', sin ? 'simulado' : 'real'); } catch (e) { /* sin almacenamiento */ }
+  // solo se cambia la vista si la persona todavía no empezó nada
+  if (!nuevo.audio && !nuevo.grabando && !nuevo.vozElegida && !$('texto').value.trim()) nuevo.entrada = entradaInicial();
+  pintarCaptura(); pintar();
 }
 
 /* ---------------------------------------------------------------- grabación */
@@ -139,7 +155,7 @@ async function reducirFoto(file) {
 }
 
 /* ---------------------------------------------------------------- captura nueva */
-const nuevo = { entrada: 'voz', audio: null, foto: null, urlAudio: null, urlFoto: null, grabando: false };
+const nuevo = { entrada: entradaInicial(), vozElegida: false, audio: null, foto: null, urlAudio: null, urlFoto: null, grabando: false };
 
 function pintarCaptura() {
   const hayAudio = !!nuevo.audio;
@@ -151,6 +167,9 @@ function pintarCaptura() {
   $('miniatura').hidden = !nuevo.foto;
   $('btn-quitar-foto').hidden = !nuevo.foto;
   $('btn-foto').textContent = nuevo.foto ? 'Cambiar foto' : 'Agregar foto';
+  $('bajada').textContent = sinTranscripcion ? 'Escribí qué viste. Queda guardado aunque no haya señal.' : 'Contalo con la voz. Queda guardado aunque no haya señal.';
+  $('btn-voz').textContent = sinTranscripcion ? 'Grabar con voz igual (no se pasa a texto)' : 'Volver a grabar con voz';
+  $('ayuda').textContent = sinTranscripcion ? 'En modo de prueba la voz no se pasa a texto: queda el audio para que lo escuche el revisor.' : 'Contá qué viste, dónde y si hay gente cerca.';
 }
 
 async function alternarGrabacion() {
@@ -226,7 +245,7 @@ async function guardarYEnviar() {
   catch (e) { toast('No se pudo guardar en este navegador.'); $('aviso-mic').textContent = 'No se pudo guardar en el celular: ' + (e && e.message ? e.message : e); $('aviso-mic').hidden = false; return; }
   toast('Guardado en el celular');
   descartarAudio(); quitarFoto(); $('texto').value = '';
-  nuevo.entrada = 'voz';
+  nuevo.entrada = entradaInicial(); nuevo.vozElegida = false;
   pintarCaptura(); pintar();
   sincronizar();
 }
@@ -379,14 +398,16 @@ function tarjeta(it, respuestas) {
   if (s.puede_responder && s.preguntas && s.preguntas.length && !respuesta) {
     const grabandoEsta = resp.grabando && resp.para === it.uuid;
     const escribiendoEsta = resp.escribir && resp.para === it.uuid;
-    const area = el('textarea', { rows: '2', placeholder: 'Tu respuesta', oninput: (e) => { resp.texto = e.target.value; } });
-    area.value = resp.texto;
+    const soloTexto = sinTranscripcion && !grabandoEsta;   // sin transcripción, una respuesta con voz no llegaría como texto
+    const area = el('textarea', { rows: '2', placeholder: 'Tu respuesta', 'aria-label': 'Tu respuesta', oninput: (e) => { resp.para = it.uuid; resp.texto = e.target.value; } });
+    area.value = resp.para === it.uuid ? resp.texto : '';
+    const enviarTexto = () => { if (resp.para === it.uuid && resp.texto.trim()) encolarRespuesta(it, null, resp.texto.trim()); };
     hijos.push(el('div', { class: 'pregunta' },
       el('p', {}, 'Falta un dato: ' + s.preguntas[0]),
-      el('div', { class: 'fila' },
+      soloTexto ? null : el('div', { class: 'fila' },
         el('button', { class: 'secundario', type: 'button', onclick: () => responderConVoz(it) }, grabandoEsta ? 'Terminar respuesta' : 'Responder con voz'),
         grabandoEsta ? null : el('button', { class: 'enlace', type: 'button', onclick: () => { resp.para = it.uuid; resp.escribir = !escribiendoEsta; pintar(); } }, 'Escribir')),
-      escribiendoEsta ? [area, el('button', { class: 'secundario', type: 'button', style: 'margin-top:8px', onclick: () => { if (resp.texto.trim()) encolarRespuesta(it, null, resp.texto.trim()); } }, 'Enviar respuesta')] : null));
+      soloTexto || escribiendoEsta ? [area, el('button', { class: 'secundario', type: 'button', style: 'margin-top:8px', onclick: enviarTexto }, 'Enviar respuesta')] : null));
   }
   const botones = [];
   if (it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => { it.estado = 'pendiente'; guardar(it).then(() => sincronizar(true)); } }, 'Reintentar'));
@@ -547,7 +568,7 @@ function latido() {
 function iniciar() {
   $('btn-grabar').addEventListener('click', alternarGrabacion);
   $('btn-escribir').addEventListener('click', () => { nuevo.entrada = 'texto'; pintarCaptura(); $('texto').focus(); });
-  $('btn-voz').addEventListener('click', () => { nuevo.entrada = 'voz'; pintarCaptura(); });
+  $('btn-voz').addEventListener('click', () => { nuevo.entrada = 'voz'; nuevo.vozElegida = true; pintarCaptura(); });
   $('texto').addEventListener('input', pintarCaptura);
   $('btn-regrabar').addEventListener('click', descartarAudio);
   $('btn-foto').addEventListener('click', () => $('foto').click());
