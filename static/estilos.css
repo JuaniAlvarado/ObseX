@@ -17,6 +17,13 @@
   --peligro-fondo: #33270a;
   --peligro-texto: #ffd666;
   --error: #ff8a80;
+  --riesgo-texto: #ff8a80;   /* rojo como texto, solo para riesgo a personas: 7,59:1 sobre --tarjeta, 8,42:1 sobre --papel */
+  --foco: var(--tinta);      /* anillo de foco: 15,85:1 sobre --tarjeta, 17,59:1 sobre --papel */
+  --foco-halo: var(--papel); /* filo oscuro entre el control y el anillo: 7,37:1 contra --acento */
+  --foco-claro: #111;        /* anillo sobre fondo blanco (etiquetas QR): 18,88:1 */
+  --foco-halo-claro: #fff;
+  /* alto de la barra de peligro del celular (sin el área segura): dos renglones hasta 640 px, uno desde ahí */
+  --peligro-alto: calc(2 * 1.45 * .86rem + 19px);
   --radio: 16px;
   --fuente: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -194,7 +201,7 @@ body.revisor { padding: 0; }
 
 /* ---- impresión: solo el detalle de la observación ---- */
 @media print {
-  :root { --tinta: #000; --papel: #fff; --tarjeta: #fff; --tarjeta-2: #fff; --linea: #999; --suave: #333; --peligro-fondo: #fff; --peligro-texto: #000; color-scheme: light; }
+  :root { --tinta: #000; --papel: #fff; --tarjeta: #fff; --tarjeta-2: #fff; --linea: #999; --suave: #333; --peligro-fondo: #fff; --peligro-texto: #000; --riesgo-texto: #b42318; color-scheme: light; }
   body { background: #fff; color: #000; }
   .peligro, .rev-cab, .rev-lista, .rev-acciones, .no-imprimir, audio, .toast { display: none !important; }
   .rev-cuerpo { display: block; }
@@ -455,6 +462,8 @@ body.captura .tarjeta, body.captura .eq-datos, body.captura .eq-tabs, body.captu
   background: var(--vidrio-brillo), var(--vidrio); border: 1px solid var(--vidrio-borde);
   -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque);
 }
+/* el paso activo del instructivo es sólido: el vidrio de arriba le ganaba a .paso.act y quedaba en 1,34:1 (ahora 7,29:1) */
+body.captura .paso.act { background: var(--acento); color: var(--acento-sobre); border-color: var(--acento); }
 body.captura .tarjeta { border-radius: 26px; padding: 22px 20px 20px; box-shadow: 0 26px 64px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .16); }
 body.captura #captura { margin-top: 0; }
 .hola-fila { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
@@ -470,7 +479,7 @@ body.captura .enlace { color: rgba(255, 255, 255, .8); }
 body.captura textarea, body.captura input[type=text], body.captura select {
   background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); border-radius: 14px; padding: 12px 14px;
 }
-body.captura textarea:focus, body.captura input[type=text]:focus, body.captura select:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+body.captura textarea:focus, body.captura input[type=text]:focus, body.captura select:focus { outline: 3px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 2px var(--foco-halo); }
 body.captura textarea::placeholder, body.captura input::placeholder { color: rgba(255, 255, 255, .56); }
 select option { background: #141b24; color: #f3f5f7; }
 body.captura .secundario { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .24); border-radius: 14px; }
@@ -520,7 +529,7 @@ body.captura .toast { background: #fff; color: #0b0f14; box-shadow: 0 12px 30px 
 .acc-campo:focus, .acc-clave:focus-within { border-bottom-color: var(--acento); background: rgba(16, 20, 26, .74); }
 .acc input::placeholder { color: rgba(255, 255, 255, .64); }
 .acc-flecha { width: 48px; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.3rem; cursor: pointer; }
-.acc-flecha:hover, .acc-flecha:focus-visible { background: var(--acento); color: var(--acento-sobre); outline: 0; }
+.acc-flecha:hover, .acc-flecha:focus-visible { background: var(--acento); color: var(--acento-sobre); }
 .acc-msj { min-height: 1.35em; margin: 0; color: #ffd0c9; font-weight: 600; font-size: .92rem; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
 .acc-nota { margin: 0; font-size: .84rem; opacity: .84; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); overflow-wrap: anywhere; }
 .acc-botones { display: flex; gap: 10px; width: 100%; }
@@ -529,7 +538,7 @@ body.captura .toast { background: #fff; color: #0b0f14; box-shadow: 0 12px 30px 
 .acc-pie { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 0 30px max(26px, env(safe-area-inset-bottom, 0px)); }
 .acc-otros { display: flex; flex-direction: column; gap: 4px; }
 .acc-usuario { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 10px; border: 0; background: transparent; color: #fff; cursor: pointer; text-align: left; }
-.acc-usuario:hover, .acc-usuario:focus-visible { background: rgba(255, 255, 255, .16); outline: 0; }
+.acc-usuario:hover, .acc-usuario:focus-visible { background: rgba(255, 255, 255, .16); }
 .acc-mini { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .24); font-weight: 700; flex: none; }
 .acc-usuario small { display: block; opacity: .78; font-size: .76rem; }
 .acc-marca { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; margin-left: auto; text-shadow: 0 1px 10px rgba(0, 0, 0, .5); }
@@ -568,4 +577,30 @@ body.pc.esperando > *:not(.acc) { visibility: hidden; }
 /* las páginas de la bandeja y de equipos, adentro de la aplicación, dejan ver el panel de vidrio */
 html.en-app, html.en-app body { background: transparent; }
 html.en-app .rev-cab { background: rgba(20, 27, 36, .66); }
-html.en-app .rev-lista, html.en-app .rev-acciones { background: transparent; }
+/* la barra Aprobar / Descartar / Imprimir no: es sólida (--papel) para que el formulario no pase por detrás */
+html.en-app .rev-lista { background: transparent; }
+html.en-app .rev-acciones { background: var(--papel); }
+
+/* ================= fase 0: peligro sobre el ingreso, foco visible y texto de riesgo ================= */
+/* La barra de peligro inmediato nunca queda tapada: se pinta por encima de la pantalla de ingreso (z-index 100)
+   y el ingreso empieza su contenido debajo de ella. Sin :has() la barra igual queda arriba. */
+.peligro { position: relative; z-index: 101; }
+@media (min-width: 641px) { :root { --peligro-alto: calc(1.45 * .86rem + 19px); } }
+body:has(> .peligro) > .acc .acc-hora { padding-top: calc(var(--peligro-alto) + env(safe-area-inset-top, 0px) + 24px); }
+
+/* Foco visible en todo lo que se maneja con teclado: anillo claro de 3 px separado del control por un filo oscuro,
+   así contrasta sobre fondos oscuros, sobre el naranja de la marca y sobre la foto. */
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 2px var(--foco-halo); }
+.item:focus-visible, .item.sel:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+/* dentro de contenedores que recortan (pestañas, tira de pasos, campo de contraseña) el anillo va hacia adentro */
+.tabs button:focus-visible, .eq-tabs button:focus-visible, .paso:focus-visible {
+  outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--foco-halo);
+}
+.acc-clave:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 2px var(--foco-halo); }
+.acc-clave input:focus-visible, .acc-flecha:focus-visible { outline: 0; box-shadow: none; }
+.etiqueta-qr :focus-visible { outline-color: var(--foco-claro); box-shadow: 0 0 0 2px var(--foco-halo-claro); }
+
+/* Texto de riesgo a personas ("Peligro inmediato." en el detalle del revisor). El rojo de --alta como texto
+   da 3,59:1 sobre --tarjeta; este, 7,59:1. En la impresión pasa a #b42318 (6,57:1 sobre blanco). */
+.texto-riesgo { color: var(--riesgo-texto); font-weight: 700; }
+.bloque.riesgo { border: 2px solid var(--alta); }
