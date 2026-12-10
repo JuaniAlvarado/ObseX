@@ -13,8 +13,13 @@ lo que no depende del modelo (formato, idempotencia, estados, bandeja, revisión
 import argparse
 import json
 import os
+import shutil
+import socket
 import sqlite3
+import subprocess
 import sys
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -157,6 +162,122 @@ def archivos_subidos(c, datos):
     fila = _fila_db(datos, rid_a)
     chequeo("en la base el audio quedó como {id}.webm con tipo audio/webm",
             bool(fila) and fila["audio"] == f"{rid_a}.webm" and fila["audio_tipo"] == "audio/webm", dict(fila) if fila else None)
+
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def _puerto_libre():
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        return so.getsockname()[1]
+
+
+def _db(datos, sql, args=()):
+    con = sqlite3.connect(str(Path(datos) / "obsex.db"), timeout=15)
+    try:
+        con.execute(sql, args)
+        con.commit()
+    finally:
+        con.close()
+
+
+def _arrancar(datos, puerto):
+    env = dict(os.environ, MODO="simulado", OBSEX_DATOS=datos, PIN_REVISOR="", USUARIOS="")
+    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(puerto),
+                             "--log-level", "warning"], cwd=str(RAIZ), env=env)
+    c = Cliente(f"http://127.0.0.1:{puerto}")
+    for _ in range(60):
+        try:
+            if c.json("GET", "/api/estado")[0] == 200:
+                return proc, c
+        except OSError:
+            pass
+        time.sleep(0.5)
+    return proc, c
+
+
+def _apagar(proc):
+    proc.terminate()
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def retomar_al_reiniciar():
+    """H0: con una instancia propia (modo de prueba, carpeta de datos nueva) se simula un corte en pleno proceso."""
+    datos = tempfile.mkdtemp(prefix="obsex_retomar_")
+    puerto = _puerto_libre()
+    proc, c = _arrancar(datos, puerto)
+    try:
+        rid_a, _, _ = c.alta("Hay una pérdida de aceite en la bomba del pad 8 y el operador está al lado.")
+        rid_b, _, _ = c.alta("Cable pelado en el tablero del obrador, hay gente trabajando cerca.")
+        rid_c, _, _ = c.alta("Hay una pérdida en una manguera.")
+        rid_d, _, _ = c.alta("Todo bien, sin novedad.")
+        listos = [c.esperar(r) for r in (rid_a, rid_b, rid_c, rid_d)]
+        chequeo("instancia propia: los registros quedan listos", all(x and x["estado"] == "listo" for x in listos), listos)
+
+        _db(datos, "UPDATE registros SET estado='procesando' WHERE id=?", (rid_a,))
+        s, j = c.json("PUT", f"/api/observaciones/{rid_a}/0", json.dumps({"accion": "aprobar"}).encode(), "application/json")
+        chequeo("aprobar mientras el registro se procesa da 409", s == 409, (s, j))
+        s, det = c.json("GET", f"/api/observaciones/{rid_a}/0")
+        chequeo("y la ficha sigue pendiente", det.get("estado") == "pendiente", det.get("estado"))
+        s, j = c.json("PUT", f"/api/observaciones/{rid_a}/0", json.dumps({"accion": "descartar"}).encode(), "application/json")
+        chequeo("descartar en ese momento también da 409", s == 409, (s, j))
+
+        _db(datos, "DELETE FROM observaciones WHERE registro_id=?", (rid_a,))
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        suelto = [x for x in b.get("sin_ordenar", []) if x["registro_id"] == rid_a]
+        chequeo("un registro sin observaciones que no terminó aparece en la bandeja como 'sin ordenar'",
+                len(suelto) == 1 and suelto[0]["estado"] == "procesando" and "pad 8" in suelto[0]["relato"], b.get("sin_ordenar"))
+        chequeo("un relato sin novedad (listo y sin observaciones) no figura ahí",
+                [x["registro_id"] for x in b.get("sin_ordenar", [])] == [rid_a], b.get("sin_ordenar"))
+    finally:
+        _apagar(proc)
+
+    # corte: A quedó en 'procesando' sin fichas, B en 'recibido', C con la respuesta a la repregunta a medio incorporar
+    _db(datos, "DELETE FROM observaciones WHERE registro_id=?", (rid_b,))
+    _db(datos, "UPDATE registros SET estado='recibido', modo=NULL WHERE id=?", (rid_b,))
+    _db(datos, "UPDATE registros SET estado='procesando', respondido=1, respuesta_texto=? WHERE id=?",
+        ("Es la manguera hidráulica de la grúa, en el pad 3.", rid_c))
+    proc, c = _arrancar(datos, puerto)
+    try:
+        ra, rb, rc = (c.esperar(r, seg=40) for r in (rid_a, rid_b, rid_c))
+        chequeo("al reiniciar, el registro que quedó en 'procesando' se vuelve a procesar",
+                bool(ra) and ra["estado"] == "listo" and ra["observaciones"], ra)
+        chequeo("y el que quedó en 'recibido' también", bool(rb) and rb["estado"] == "listo" and rb["observaciones"], rb)
+        s, det = c.json("GET", f"/api/observaciones/{rid_c}/0")
+        chequeo("el que tenía la respuesta a la repregunta la incorpora (va al reproceso con la respuesta)",
+                bool(rc) and rc["estado"] == "listo" and rc["respondido"] is True and "grúa" in (det.get("respuesta") or ""),
+                (rc, det.get("respuesta")))
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        chequeo("después no queda nada 'sin ordenar'", b.get("sin_ordenar") == [] and b.get("procesando") == 0,
+                (b.get("sin_ordenar"), b.get("procesando")))
+    finally:
+        _apagar(proc)
+        shutil.rmtree(datos, ignore_errors=True)
+
+
+def respuestas_simultaneas(c):
+    rid, _, _ = c.alta("Hay una pérdida en una manguera.")
+    r = c.esperar(rid)
+    if not (r and r["preguntas"]):
+        print("   (el modelo no hizo repregunta para ese relato: se omite)")
+        return
+    resultados = []
+
+    def responder(texto):
+        cuerpo, ct = multipart({"resp_id": str(uuid.uuid4()), "texto": texto})
+        resultados.append(c.json("POST", f"/api/registros/{rid}/respuesta", cuerpo, ct)[0])
+    hilos = [threading.Thread(target=responder, args=(t,)) for t in ("En el pad 3, la grúa.", "En el pad 9, el camión.")]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    chequeo("dos respuestas simultáneas: una se acepta y la otra queda como duplicada", sorted(resultados) == [200, 201], resultados)
+    r = c.esperar(rid)
+    chequeo("y el registro termina 'listo' con una sola respuesta incorporada", bool(r) and r["estado"] == "listo" and r["respondido"], r)
 
 
 def main():
@@ -319,6 +440,18 @@ def main():
     chequeo("informe de un equipo que no existe da 404", s == 404, s)
     s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
     chequeo("el CSV trae el código y el nombre del equipo", s == 200 and ";P-101;Bomba centrífuga de transferencia P-101;" in dt.decode("utf-8-sig"))
+
+    print("Foto de más de 8 MB")
+    ridf, s, j = c.alta("Hay una pérdida de aceite en la bomba del pad 2.", foto=b"\xff\xd8\xff\xe0" + b"0" * (9 * 1024 * 1024))
+    chequeo("una foto de 9 MB no rechaza el registro: entra sin la foto y lo dice", s == 201 and j.get("foto_descartada") is True, (s, j))
+    rf = c.esperar(ridf)
+    chequeo("y el registro se procesa igual", bool(rf) and rf["estado"] in ("listo", "a_mano"), rf)
+
+    print("Dos respuestas a la repregunta al mismo tiempo")
+    respuestas_simultaneas(c)
+
+    print("Retomar al reiniciar y no pisar lo que se procesa (instancia propia)")
+    retomar_al_reiniciar()
 
     print("Sin novedad")
     ridn, _, _ = c.alta("Todo bien, sin novedad.")

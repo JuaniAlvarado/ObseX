@@ -5,6 +5,7 @@ Reglas:
 - El modo simulado existe para probar sin claves y se marca en cada registro; no se hace pasar por real.
 """
 import base64
+import http.client
 import json
 import re
 import time
@@ -18,6 +19,36 @@ from .validar import validar
 
 class ErrorIA(Exception):
     pass
+
+
+def _pedir_json(req, servicio, espera):
+    """Hace el pedido y devuelve el objeto JSON de la respuesta. Toda falla sale como ErrorIA con el motivo,
+    para que el registro pase a "a mano" y nunca quede colgado: HTTP con error, sin conexión, tiempo agotado,
+    conexión cortada, respuesta que no es JSON o JSON que no es un objeto."""
+    try:
+        with urllib.request.urlopen(req, timeout=espera) as r:
+            crudo = r.read()
+    except urllib.error.HTTPError as e:
+        try:
+            cuerpo = e.read().decode("utf-8", "replace")[:300]
+        except (OSError, http.client.HTTPException):
+            cuerpo = ""
+        raise ErrorIA(f"{servicio}: HTTP {e.code} {cuerpo}") from e
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, TimeoutError):
+            raise ErrorIA(f"{servicio}: no respondió en {espera:g} s (tiempo agotado)") from e
+        raise ErrorIA(f"{servicio}: no se pudo conectar ({e.reason})") from e
+    except TimeoutError as e:
+        raise ErrorIA(f"{servicio}: no respondió en {espera:g} s (tiempo agotado)") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise ErrorIA(f"{servicio}: se cortó la conexión ({type(e).__name__}: {e})") from e
+    try:
+        dato = json.loads(crudo.decode("utf-8"))
+    except ValueError as e:   # incluye UnicodeDecodeError
+        raise ErrorIA(f"{servicio}: la respuesta no es JSON (empieza con {crudo[:60]!r})") from e
+    if not isinstance(dato, dict):
+        raise ErrorIA(f"{servicio}: respuesta inesperada (se esperaba un objeto JSON y llegó {type(dato).__name__})")
+    return dato
 
 
 def _prompt_y_esquema():
@@ -57,13 +88,7 @@ def _stt_una_vez(datos, nombre, tipo, modelo):
         url, data=cuerpo, method="POST",
         headers={"xi-api-key": config.clave("ELEVENLABS_API_KEY"), "Content-Type": ctype},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ErrorIA(f"Transcripción: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
-    except urllib.error.URLError as e:
-        raise ErrorIA(f"Transcripción: no se pudo conectar ({e.reason})") from e
+    return _pedir_json(req, "Transcripción", config.espera_s("ELEVENLABS_TIMEOUT_S"))
 
 
 def transcribir(datos, nombre, tipo):
@@ -76,7 +101,8 @@ def transcribir(datos, nombre, tipo):
             resp = _stt_una_vez(datos, nombre, tipo, "scribe_v2")
         else:
             raise
-    return (resp.get("text") or "").strip()
+    texto = resp.get("text")
+    return texto.strip() if isinstance(texto, str) else ""
 
 
 # ---------------------------------------------------------------- estructuración (Claude)
@@ -95,13 +121,7 @@ def _pedir_claude(url, cuerpo):
         headers={"x-api-key": config.clave("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01",
                  "Content-Type": "application/json"},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ErrorIA(f"Modelo: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
-    except urllib.error.URLError as e:
-        raise ErrorIA(f"Modelo: no se pudo conectar ({e.reason})") from e
+    return _pedir_json(req, "Modelo", config.espera_s("ANTHROPIC_TIMEOUT_S"))
 
 
 def _json_del_texto(texto):
@@ -157,7 +177,10 @@ def _llamar_claude(sistema, relato, esquema, imagen=None):
             sin_forzar()
             resp = _pedir_claude(url, cuerpo)
     textos = []
-    for bloque in resp.get("content", []):
+    bloques = resp.get("content")
+    for bloque in bloques if isinstance(bloques, list) else []:
+        if not isinstance(bloque, dict):
+            continue
         if bloque.get("type") == "tool_use" and isinstance(bloque.get("input"), dict):
             return bloque["input"]
         if bloque.get("type") == "text":

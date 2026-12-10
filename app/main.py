@@ -12,7 +12,10 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
+import traceback
+from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -35,8 +38,19 @@ RANGO = {"alta": 0, "media": 1, "baja": 2}
 EXT_AUDIO = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3",
              "audio/wav": "wav", "audio/x-m4a": "m4a", "audio/aac": "aac", "video/webm": "webm", "video/mp4": "m4a"}
 
-app = FastAPI(title="ObseX", version=VERSION)
 db.iniciar()
+
+
+@asynccontextmanager
+async def _ciclo(_app):
+    """Al arrancar retoma lo que quedó a medio procesar (corte de luz, cierre de la ventana)."""
+    pendientes = pendientes_al_arrancar()
+    if pendientes:
+        threading.Thread(target=retomar, args=(pendientes,), name="obsex-retomar", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="ObseX", version=VERSION, lifespan=_ciclo)
 
 # Permite que una interfaz servida desde otra dirección (por ejemplo, la hecha en v0 y publicada en Vercel)
 # llame a esta API. Para la demostración se acepta cualquier origen; para un piloto, poner la lista en
@@ -156,6 +170,15 @@ def _insertar_obs(c, rid, idx, obs, origen):
               (rid, idx, db.jd(obs), db.jd(obs), "pendiente", origen))
 
 
+def _reemplazar_obs(c, rid, observaciones, origen):
+    """Cambia las observaciones que nadie revisó por las nuevas. Lo que ya aprobó, corrigió o descartó una persona
+    no se borra (regla 2); las nuevas van a continuación."""
+    c.execute("DELETE FROM observaciones WHERE registro_id=? AND estado='pendiente'", (rid,))
+    base = c.execute("SELECT COALESCE(MAX(idx) + 1, 0) FROM observaciones WHERE registro_id=?", (rid,)).fetchone()[0]
+    for i, o in enumerate(observaciones):
+        _insertar_obs(c, rid, base + i, o, origen)
+
+
 # ------------------------------------------------------------------ procesamiento
 
 def _relato_de(row):
@@ -217,9 +240,7 @@ def procesar(rid):
         _dejar_a_mano(rid, relato, error, t0, modo, intentos, equipo)
         return
     with db.conexion() as c:
-        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
-        for i, o in enumerate(salida["observaciones"]):
-            _insertar_obs(c, rid, i, o, "ia")
+        _reemplazar_obs(c, rid, salida["observaciones"], "ia")
         c.execute("UPDATE registros SET estado='listo', modo=?, error=?, intentos_ia=?, ms_total=?, "
                   "transcripcion_limpia=? WHERE id=?",
                   (modo, error_stt, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
@@ -228,8 +249,7 @@ def procesar(rid):
 def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
     obs = ia.observacion_manual(relato, error, equipo)
     with db.conexion() as c:
-        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
-        _insertar_obs(c, rid, 0, obs, "manual")
+        _reemplazar_obs(c, rid, [obs], "manual")
         c.execute("UPDATE registros SET estado='a_mano', modo=?, error=?, intentos_ia=?, ms_total=? WHERE id=?",
                   (modo, error, intentos, int((time.time() - t0) * 1000), rid))
 
@@ -237,14 +257,7 @@ def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
 def reintentar_proceso(rid, error_previo, intentos_previos):
     """Segundo plano del botón Reintentar: vuelve a procesar el relato y el audio guardados.
     Conserva lo anterior: suma los intentos y, si esta vez sale, deja escrito por qué había fallado."""
-    t0 = time.time()
-    try:
-        procesar(rid)
-    except Exception as e:  # que el registro no quede colgado en 'procesando'
-        with db.conexion() as c:
-            row = _fila(c, rid)
-            equipo = _equipo(c, row["equipo"])
-        _dejar_a_mano(rid, _relato_de(row), f"Falló el reintento: {e}", t0, row["modo"] or "simulado", equipo=equipo)
+    procesar_seguro(rid)
     with db.conexion() as c:
         row = _fila(c, rid)
         error = row["error"]
@@ -289,12 +302,67 @@ def reprocesar_con_respuesta(rid):
             c.execute("UPDATE registros SET estado='listo', error=? WHERE id=?",
                       ("No se pudo incorporar la respuesta (el revisor la ve aparte): " + (error or ""), rid))
             return
-        c.execute("DELETE FROM observaciones WHERE registro_id=?", (rid,))
-        for i, o in enumerate(salida["observaciones"]):
-            _insertar_obs(c, rid, i, o, "ia")
+        _reemplazar_obs(c, rid, salida["observaciones"], "ia")
         c.execute("UPDATE registros SET estado='listo', modo=?, error=NULL, intentos_ia=intentos_ia+?, "
                   "ms_total=COALESCE(ms_total,0)+?, transcripcion_limpia=? WHERE id=?",
                   (modo, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+
+
+def _avisar_falla(rid, e):
+    print(f"ObseX: falla al procesar el registro {rid}:", file=sys.stderr)
+    traceback.print_exception(type(e), e, e.__traceback__, file=sys.stderr)
+
+
+def procesar_seguro(rid):
+    """Guardián de `procesar`: pase lo que pase, el registro no queda en 'procesando'. Si algo falla fuera de lo previsto,
+    queda "a mano" con el motivo y el revisor puede usar Reintentar."""
+    t0 = time.time()
+    try:
+        procesar(rid)
+    except Exception as e:
+        _avisar_falla(rid, e)
+        motivo = f"Falla interna al procesar ({type(e).__name__}: {e}). Se puede reintentar."
+        try:
+            with db.conexion() as c:
+                row = _fila(c, rid)
+                equipo = _equipo(c, row["equipo"])
+            _dejar_a_mano(rid, _relato_de(row), motivo, t0, row["modo"] or config.modo_estructura(), equipo=equipo)
+        except Exception as e2:   # último recurso: al menos que no quede colgado
+            _avisar_falla(rid, e2)
+            with db.conexion() as c:
+                c.execute("UPDATE registros SET estado='a_mano', error=? WHERE id=? AND estado IN ('recibido','procesando')",
+                          (motivo, rid))
+
+
+def reprocesar_seguro(rid):
+    """Guardián de `reprocesar_con_respuesta`. No borra observaciones: si falla, el registro vuelve a 'listo' con
+    las que tenía y el aviso; la respuesta de la persona queda guardada y el revisor la ve aparte."""
+    try:
+        reprocesar_con_respuesta(rid)
+    except Exception as e:
+        _avisar_falla(rid, e)
+        with db.conexion() as c:
+            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=? AND estado IN ('recibido','procesando')",
+                      (f"No se pudo incorporar la respuesta (falla interna: {type(e).__name__}: {e}). "
+                       "El revisor la ve aparte.", rid))
+
+
+def pendientes_al_arrancar():
+    """Registros que quedaron en 'recibido' o 'procesando' cuando se apagó el servidor: (id, respondido)."""
+    with db.conexion() as c:
+        filas = c.execute("SELECT id, respondido FROM registros WHERE estado IN ('recibido','procesando') "
+                          "ORDER BY recibido").fetchall()
+    return [(f["id"], bool(f["respondido"])) for f in filas]
+
+
+def retomar(pendientes):
+    """Los vuelve a procesar de a uno por vez, para no saturar los servicios con muchos pendientes.
+    Con respuesta a la repregunta (respondido=1) va al reproceso con la respuesta; si no, al proceso completo."""
+    for rid, respondido in pendientes:
+        if respondido:
+            reprocesar_seguro(rid)
+        else:
+            procesar_seguro(rid)
 
 
 # ------------------------------------------------------------------ API pública (celular)
@@ -336,7 +404,7 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
     texto = (texto or "").strip()[:4000]
     if not audio_datos and not texto:
         raise HTTPException(400, "Falta el audio o el texto")
-    if len(audio_datos) > MAX_AUDIO or len(foto_datos) > MAX_FOTO:
+    if len(audio_datos) > MAX_AUDIO:
         raise HTTPException(413, "Archivo demasiado grande")
     with db.conexion() as c:
         existente = _fila(c, id)
@@ -349,9 +417,9 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
         a_nombre = f"{id}.{EXT_AUDIO[a_tipo]}"
         _guardar_archivo("audios", a_nombre, audio_datos)
     if foto_datos:
-        # El tipo sale de los bytes, no del Content-Type del cliente. Si no es JPG, PNG ni WebP, el registro
-        # entra igual sin la foto (regla 4: un 4xx haría que el celular lo descarte entero).
-        f_tipo = _tipo_foto(foto_datos[:16])
+        # El tipo sale de los bytes, no del Content-Type del cliente. Si no es JPG, PNG ni WebP, o pasa de 8 MB, el
+        # registro entra igual sin la foto (regla 4: un 4xx haría que el celular lo descarte entero).
+        f_tipo = _tipo_foto(foto_datos[:16]) if len(foto_datos) <= MAX_FOTO else None
         if f_tipo:
             f_nombre = f"{id}.{EXT_FOTO[f_tipo]}"
             _guardar_archivo("fotos", f_nombre, foto_datos)
@@ -365,7 +433,7 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
                        a_nombre, a_tipo, f_nombre, f_tipo, "recibido", _codigo_equipo(equipo)))
     except sqlite3.IntegrityError:
         return {"id": id, "estado": "recibido", "duplicado": True}
-    bg.add_task(procesar, id)
+    bg.add_task(procesar_seguro, id)
     resp = {"id": id, "estado": "recibido", "duplicado": False}
     if foto_descartada:
         resp["foto_descartada"] = True
@@ -427,15 +495,21 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
         vista = _vista_registro(c, row)
         if not vista["puede_responder"]:
             raise HTTPException(409, "Este registro ya no admite respuesta")
+    # Se reserva con un solo UPDATE condicionado: de dos respuestas simultáneas, una sola lanza el reproceso.
+    with db.conexion() as c:
+        cur = c.execute("UPDATE registros SET respondido=1, estado='procesando' WHERE id=? AND respondido=0 AND estado='listo'",
+                        (rid,))
+        if cur.rowcount == 0:
+            return {"id": rid, "duplicado": True}
     nombre = tipo = None
     if audio_datos:
         tipo = _tipo_audio(audio.content_type)
         nombre = f"{rid}-respuesta.{EXT_AUDIO[tipo]}"
         _guardar_archivo("audios", nombre, audio_datos)
     with db.conexion() as c:
-        c.execute("UPDATE registros SET respondido=1, estado='procesando', respuesta_texto=?, respuesta_audio=?, "
-                  "respuesta_tipo=? WHERE id=?", (texto or None, nombre, tipo, rid))
-    bg.add_task(reprocesar_con_respuesta, rid)
+        c.execute("UPDATE registros SET respuesta_texto=?, respuesta_audio=?, respuesta_tipo=? WHERE id=?",
+                  (texto or None, nombre, tipo, rid))
+    bg.add_task(reprocesar_seguro, rid)
     return JSONResponse({"id": rid, "duplicado": False}, status_code=201)
 
 
@@ -591,6 +665,19 @@ def bandeja(request: Request, filtro: str = "pendientes"):
             "o.resuelta_en AS o_resuelta, e.nombre AS e_nombre FROM observaciones o "
             "JOIN registros r ON r.id=o.registro_id LEFT JOIN equipos e ON e.codigo=r.equipo").fetchall()
         procesando = c.execute("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')").fetchone()[0]
+        # Registros que todavía no tienen ninguna observación y no terminaron: no salen en el JOIN de arriba,
+        # así que van aparte para que nada quede invisible (un "olor a gas" sin ordenar se tiene que ver).
+        sueltos = c.execute(
+            "SELECT r.id, r.estado, r.recibido, r.reportante, r.equipo, r.modo, r.error, r.texto_tipeado, r.transcripcion, "
+            "r.foto, r.audio, e.nombre AS e_nombre FROM registros r LEFT JOIN equipos e ON e.codigo=r.equipo "
+            "WHERE r.estado != 'listo' AND NOT EXISTS (SELECT 1 FROM observaciones o WHERE o.registro_id=r.id) "
+            "ORDER BY r.recibido").fetchall()
+    sin_ordenar = [] if filtro == "aprobadas" else [{
+        "registro_id": f["id"], "estado": f["estado"], "recibido": f["recibido"], "reportante": f["reportante"],
+        "equipo": f["equipo"], "equipo_nombre": f["e_nombre"], "modo": f["modo"], "error": f["error"],
+        "relato": ia.cortar_por_palabra(" ".join(x for x in (f["texto_tipeado"], f["transcripcion"]) if x), 140),
+        "tiene_foto": bool(f["foto"]), "tiene_audio": bool(f["audio"]),
+    } for f in sueltos]
     items = []
     for f in filas:
         it = _item_bandeja(f)
@@ -600,7 +687,7 @@ def bandeja(request: Request, filtro: str = "pendientes"):
             continue
         items.append(it)
     items.sort(key=lambda x: (not x["urgente"], RANGO.get(x["prioridad"], 1), x["recibido"]))
-    return {"items": items, "procesando": procesando}
+    return {"items": items, "procesando": procesando, "sin_ordenar": sin_ordenar}
 
 
 @app.get("/api/observaciones/{rid}/{idx}")
@@ -658,8 +745,12 @@ async def revisar(request: Request, rid: str, idx: int):
             estado = "aprobada" if final == json.loads(o["datos_ia"]) else "corregida"
         else:
             estado = "descartada"
-        c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=?",
-                  (db.jd(final), estado, db.ahora(), (cuerpo.get("revisor") or "")[:60], rid, idx))
+        # El control va en el mismo UPDATE: si el registro se está procesando, esta ficha puede estar por cambiar.
+        cur = c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=? "
+                        "AND NOT EXISTS (SELECT 1 FROM registros WHERE id=? AND estado IN ('recibido','procesando'))",
+                        (db.jd(final), estado, db.ahora(), (cuerpo.get("revisor") or "")[:60], rid, idx, rid))
+        if cur.rowcount == 0:
+            raise HTTPException(409, "El registro se está volviendo a ordenar. Esperá a que termine y abrilo de nuevo.")
     return {"ok": True, "estado": estado}
 
 

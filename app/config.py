@@ -6,7 +6,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 RECARGABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ELEVENLABS_API_KEY", "ELEVENLABS_STT_MODEL",
-               "ELEVENLABS_STT_LANG", "MODO")
+               "ELEVENLABS_STT_LANG", "MODO", "ANTHROPIC_TIMEOUT_S", "ELEVENLABS_TIMEOUT_S")
 
 
 def cargar_env(pisar=False):
@@ -64,6 +64,16 @@ def modelo_stt():
 
 def idioma_stt():
     return clave("ELEVENLABS_STT_LANG") or "spa"
+
+
+def espera_s(nombre, defecto=90):
+    """Segundos de espera de una llamada externa (ANTHROPIC_TIMEOUT_S, ELEVENLABS_TIMEOUT_S).
+    Sin valor o con un valor que no es un número entre 1 y 600, vale el de siempre (90 s)."""
+    try:
+        v = float(clave(nombre))
+    except ValueError:
+        return defecto
+    return v if 1 <= v <= 600 else defecto
 
 
 def url_publica():
