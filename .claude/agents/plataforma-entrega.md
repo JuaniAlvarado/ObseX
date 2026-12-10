@@ -17,7 +17,7 @@ servidor con dirección fija en lugar del túnel rápido (`docs/HOJA_DE_RUTA.md`
 - `static/pc.html`, `static/pc.js`
 - `fuentes_lanzador/**`, `Abrir ObseX.bat`, `Crear acceso directo en el escritorio.bat`, `.gitattributes`
 - `tests/falsos/**` (dobles de `cloudflared` y del navegador; calidad-pruebas revisa)
-- Funcionalmente, en `app/main.py` (dueño: arquitectura): aplicación de PC y foto de fondo (desde la línea 663).
+- `app/rutas/pc.py` (las rutas `/api/pc/*`, con la foto de fondo); la lógica de la foto está en `app/servicios/archivos.py` (backend-ia).
 - El paquete `ObseX-Windows.zip` y las Releases (el paquete no se versiona: `runtime/` y `ObseX.exe` están en `.gitignore`).
 
 ## Archivos que no tocás sin el dueño
@@ -30,15 +30,14 @@ servidor con dirección fija en lugar del túnel rápido (`docs/HOJA_DE_RUTA.md`
 - 6: el paquete nunca incluye `.env` ni `datos/`. Revisá el contenido del `.zip` antes de publicar.
 - 8: el paquete lleva solo las dependencias de `requirements.txt`.
 - 1: el estado del modo (real o simulado) se ve en la ventana de PC.
-- Las rutas de `/api/pc/*` solo responden a la propia computadora (`_solo_local` en `app/main.py`); el túnel expone el resto.
+- Las rutas de `/api/pc/*` solo responden a la propia computadora (`solo_local` en `app/rutas/dependencias.py`); el túnel expone el resto.
   Todo cambio ahí lo revisa seguridad-datos.
 - Nunca publiques una Release ni subas nada a un remoto sin que una persona del equipo lo pida.
 
 ## Situación conocida
 
-- La versión está en dos lugares que no coinciden: `app/main.py:27` (`2.4.1`) y `fuentes_lanzador/lanzador.rc:3-4` (`2,3,0,0`).
-  Fuente única acordada: un archivo `VERSION` en la raíz que lean `app/main.py` y `fuentes_lanzador/construir.sh`. Hacelo
-  después de que se fusione la corrección S1, que también toca `app/main.py`, y usalo para publicar la 2.4.2.
+- La versión sale del archivo `VERSION` de la raíz: la lee `app/config.py`, y `fuentes_lanzador/comprobar_version.py`
+  comprueba que `lanzador.rc` coincida.
 - Tu primera tarea: los falsos de `tests/falsos/` en Python y el enganche de unas cinco líneas en `obsex_pc.py` para
   ejecutarlos con `sys.executable` (paso 2 de `docs/propuestas/arquitectura.md`, sección 3.3), así `prueba_escritorio.py`
   corre en Windows.

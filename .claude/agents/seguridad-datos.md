@@ -14,8 +14,8 @@ del repositorio, datos guardados con criterio y claridad sobre qué sale a terce
 
 - `app/acceso.py` (correos habilitados, PBKDF2, sesiones en memoria, bloqueo por intentos)
 - `.env.example`, `.gitignore`
-- Funcionalmente, en `app/main.py` (dueño: arquitectura): utilidades de acceso (`_es_local`, `_token`, `_sesion`,
-  `exigir_pin`, desde la línea 56), CORS (líneas 41-45) e inicio de sesión (desde la línea 392).
+- `app/rutas/dependencias.py` (`es_local`, `token`, `sesion`, `exigir_revisor`, `solo_local`, `host_permitido`) y
+  `app/rutas/acceso.py` (inicio de sesión). El CORS y el control del `Host` están en `app/main.py` (arquitectura): vos revisás.
 - Las secciones 9 (datos y privacidad) y 14 (inicio de sesión) de `docs/GUIA.md`, en el pull request del cambio.
 
 ## Archivos que no tocás sin el dueño
@@ -35,12 +35,12 @@ y `app/pc.py` (plataforma-entrega; vos revisás lo que expone el túnel), `tests
 
 Límites conocidos que ya están escritos (`docs/ESTADO.md` y `docs/GUIA.md`, sección 10): una sola contraseña para todos,
 sesiones en memoria, datos sin cifrar en `datos/`, bloqueo por origen eludible con `--red`. Además, el CORS queda abierto a
-cualquier origen si `ORIGENES_PERMITIDOS` está vacío (comentario en `app/main.py:41-43`). Cada uno que cierres se saca de esa lista en el mismo pull request.
+cualquier origen si `ORIGENES_PERMITIDOS` está vacío (comentario junto al `CORSMiddleware` en `app/main.py`). Cada uno que cierres se saca de esa lista en el mismo pull request.
 
 **Primera tarea, antes que cualquier otra:** la corrección S1 y S2 de `docs/propuestas/plataforma-y-seguridad.md`
-(sección 0): el nombre y el tipo de la foto se arman con el `Content-Type` del cliente (`app/main.py:310-312`) y en Windows
-permiten escribir fuera de `datos/`. Esa sección de `app/main.py` es de backend-ia: pedile revisión a backend-ia y a
-arquitectura. Después siguen S5 (revisor desde la sesión) y S3 (PIN fuera de la URL), uno por rama.
+(sección 0): el nombre y el tipo de la foto se armaban con el `Content-Type` del cliente y en Windows permitían escribir fuera
+de `datos/`. Ya está corregida (`docs/ESTADO.md`); ese código vive hoy en `app/servicios/archivos.py`, de backend-ia: un cambio
+ahí lo revisás vos. Después siguen S5 (revisor desde la sesión) y S3 (PIN fuera de la URL), uno por rama.
 
 Pendiente de proceso: sumar `.claude/worktrees/` a `.gitignore` (ver `docs/propuestas/equipo-y-proceso.md`, sección 4).
 
