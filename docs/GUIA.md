@@ -70,8 +70,8 @@ La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.en
 | `ANTHROPIC_TIMEOUT_S` | No | Segundos que se espera la respuesta de Claude antes de cortar (cada intento). Por defecto 90; vale un número entre 1 y 600, y cualquier otro valor deja los 90. |
 | `ELEVENLABS_TIMEOUT_S` | No | Lo mismo para la transcripción. Por defecto 90. |
 | `USUARIOS` | No | Correos habilitados para iniciar sesión, con el formato `correo\|Nombre\|rol` separados por coma. Roles: `operador` o `revisor`. Vacío: valen los dos de ejemplo (`martin@obsex.demo`, operador, y `hse@obsex.demo`, revisor). Ver sección 14. |
-| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Desde la propia computadora no se pide. Si queda vacío, la aplicación de escritorio (`obsex_pc.py`) genera uno al arrancar (sección 12); con `iniciar.py` el panel queda abierto, y con `iniciar.py --red`, abierto para cualquiera en la red local. |
-| `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
+| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Desde la propia computadora no se pide. Si queda vacío, la aplicación de escritorio (`obsex_pc.py`) genera uno al arrancar (sección 12); con `iniciar.py` el panel queda abierto, y con `iniciar.py --red`, abierto para cualquiera en la red local. Desde otro equipo, el PIN viaja en la cabecera `X-Pin`, nunca en la dirección (sección 9). |
+| `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR, y su nombre es uno de los que acepta el servidor (sección 9). |
 | `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
 | `ORIGENES_PERMITIDOS` | No | Direcciones autorizadas a llamar a la API desde otra página (CORS), separadas por coma. Vacío permite cualquiera; para un despliegue real conviene limitarlo. |
 
@@ -143,9 +143,10 @@ Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 - Bandeja ordenada por urgencia y prioridad (urgentes, alta, media, baja), con el equipo de cada registro.
 - Todos los campos son editables. Los marcados **inferido por la IA** no fueron dichos explícitamente sino deducidos; los faltantes se muestran en rojo.
 - Aprobar sin cambios deja el registro como "aprobada"; con cambios, como "corregida". Un registro aprobado se puede **marcar como resuelto** y reabrir.
+- **Quién firma la revisión:** con el inicio de sesión activado, el correo de la sesión; lo que diga el pedido no cuenta. Sin inicio de sesión, el nombre que se escribe en la bandeja queda guardado como "Nombre (nombre declarado)", porque nadie lo comprobó.
 - Un registro que quedó **"a mano" por una falla del servicio** muestra el botón **Reintentar** en el "Aviso del sistema": vuelve a procesar el relato y el audio guardados. Mientras trabaja dice "Reintentando…" y no se puede volver a apretar; si sale, abre la ficha nueva; si vuelve a fallar, muestra el motivo y deja intentarlo de nuevo. El botón no aparece si una persona ya revisó esa ficha.
 - Si la observación abierta deja de estar en el filtro elegido, el detalle se vacía y lo avisa. No se vacía si hay cambios sin guardar ni justo después de aprobar o descartar.
-- Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF").
+- Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF"). En el CSV, una celda que empieza con `=`, `+`, `-`, `@`, tabulación o retorno lleva un apóstrofo adelante, para que la planilla no la tome como una fórmula.
 
 ### Equipos (`/equipos.html`)
 
@@ -187,9 +188,9 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye ocho conjuntos de pruebas automáticas (335 chequeos el 10/12/2026). Siete se ejecutan en GitHub Actions con cada cambio (`.github/workflows/pruebas.yml`); la del modo de prueba de `app/ia.py` todavía no está en ese flujo. Todas corren en modo de prueba, sin llamar a los servicios reales.
+El proyecto incluye ocho conjuntos de pruebas automáticas (375 chequeos el 10/12/2026). Las ocho se ejecutan en GitHub Actions con cada cambio, en Linux y en Windows (`.github/workflows/pruebas.yml`, con `python -m tests`); si algo falla, la salida de cada prueba queda guardada como artefacto de la ejecución. Todas corren en modo de prueba, sin llamar a los servicios reales.
 
-La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Nunca corre `tests/prueba_claves.py`.
+La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Saltea los puertos ocupados y comprueba, con una huella en la carpeta de datos, que el servidor que contesta sea la instancia que levantó; si no, la prueba falla diciendo que ese puerto lo atiende otro servidor (`--puerto-inicial` cambia desde dónde busca). Si el orquestador falla con una prueba, esa queda como ERROR y siguen las demás. Lo que se repite entre pruebas (chequeo con contador, esperas por sondeo, resumen final) está en `tests/comun.py`. Nunca corre `tests/prueba_claves.py`.
 
 ```bash
 python -m tests                      # las ocho
@@ -201,18 +202,18 @@ Cada una también se puede correr sola:
 
 ```bash
 python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API (74 chequeos)
+python tests/prueba_api.py http://localhost:8000           # API (88 chequeos)
 python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (49 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
 python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
-python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (89 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (93 chequeos)
 ```
 
 La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
 
 ```bash
 python obsex_pc.py --sin-tunel                             # en otra terminal, con una carpeta de datos vacía
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (37 chequeos)
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión y PIN (59 chequeos)
 ```
 
 La ventana de la aplicación de escritorio y el cliente para interfaces externas tienen cada uno su prueba, con su propia instancia (los comandos completos están en la cabecera de cada archivo):
@@ -224,11 +225,19 @@ python tests/prueba_cliente_v0.py http://127.0.0.1:8050 http://127.0.0.1:8000   
 
 Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwright install chromium`.
 
+**Chequeos estáticos.** Antes de la suite hay chequeos que tardan segundos, sin servidores ni navegador: que el Python compile, que el JavaScript se pueda leer (`node --check`), que los JSON de `prompts/` y `docs/contratos/` sean válidos, que la versión sea una sola (`VERSION` y `lanzador.rc`), la regla 12 (lista y versión del service worker), la regla 11 (colores fuera de `:root`, con las excepciones que ya estaban anotadas), secretos versionados, dependencias de ejecución (regla 8) y el peso de `static/`. En la PC se corren todos con:
+
+```bash
+python herramientas/ci/todos.py
+```
+
+En GitHub Actions los corre `.github/workflows/estatico.yml`, en Linux y Windows con Python 3.10 y 3.14. Solo usan la biblioteca estándar y el Node que trae el equipo de GitHub: no instalan nada.
+
 | Conjunto | Qué cubre |
 |---|---|
-| API | Alta sin duplicados, urgencias, audio sin clave, Reintentar (aceptado, idempotente, 404, vuelve a fallar sin clave), foto de 9 MB que entra sin la foto, dos respuestas simultáneas a la repregunta (una sola se acepta), y con una instancia propia: aprobar o descartar en 'procesando' da 409, registros 'sin ordenar' en la bandeja y retomar al reiniciar lo que quedó en 'recibido' o 'procesando' (también con la respuesta a la repregunta), bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
+| API | Alta sin duplicados, urgencias, audio sin clave, Reintentar (aceptado, idempotente, 404, vuelve a fallar sin clave), foto de 9 MB que entra sin la foto, dos respuestas simultáneas a la repregunta (una sola se acepta), y con una instancia propia: aprobar o descartar en 'procesando' da 409, registros 'sin ordenar' en la bandeja y retomar al reiniciar lo que quedó en 'recibido' o 'procesando' (también con la respuesta a la repregunta), bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. Versión en `/api/estado` igual a la de `VERSION` y del lanzador; un Host ajeno da 400 y se aceptan localhost, una IP y el túnel rápido; sin sesión, el revisor queda como "nombre declarado"; las celdas del CSV que parecen fórmulas llevan apóstrofo. |
 | Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos, pase a "a mano" y botón Reintentar: el servicio falla, vuelve y la ficha se recupera con un solo pedido; dos clics no duplican; una ficha ya revisada no se pisa. Respuestas raras (200 con HTML, JSON que es una lista, bloques que no son objetos, demora mayor que `ANTHROPIC_TIMEOUT_S` y lo mismo en la transcripción): el registro queda "a mano" con el motivo y Reintentar responde 202. Lectura de `ANTHROPIC_TIMEOUT_S` y `ELEVENLABS_TIMEOUT_S`. |
-| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, Reintentar, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
+| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, Reintentar, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión; la revisión queda firmada con el correo de la sesión aunque el pedido diga otro nombre. Sin inicio de sesión, el PIN: en la dirección (`?pin=`) no sirve, en la cabecera `X-Pin` sí; cinco equivocados dan 401 y el sexto queda bloqueado (429), solo para ese origen; el pase de la cookie no contiene el PIN y uno inventado no sirve; en la bandeja, la foto, el audio y el CSV abren con el pase, sin el PIN en la dirección. |
 | Modo de prueba de `app/ia.py` | Resumen cortado por palabra sin pasar de 90 caracteres ni inventar texto (relatos cortos, largos, con una palabra muy larga y vacíos) y rótulo "simulado". |
 | Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |
 | Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`: en bash para Linux y en Python, `cloudflared.py` y `navegador.py`, para Windows; `obsex_pc.py` corre con el mismo Python las rutas que terminan en `.py`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
@@ -250,7 +259,8 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 - **Terceros:** el audio se envía a ElevenLabs para su transcripción; el texto y la foto, a la API de Anthropic (Claude). Las condiciones de retención y uso de datos de cada proveedor deben revisarse y acordarse con la organización antes de un piloto.
 - **Almacenamiento:** `datos/` (base SQLite, audios y fotos), sin cifrar.
 - **Archivos recibidos:** el nombre y el tipo de la foto y del audio no salen de lo que manda el celular (ver sección 6), y el servidor comprueba que cada archivo quede dentro de `datos/fotos` o `datos/audios`. Al servirlos, la foto lleva el tipo que indican sus bytes, el audio uno de la lista fija, y ambos la cabecera `X-Content-Type-Options: nosniff`, para que el navegador no los interprete como otra cosa (por ejemplo, una página).
-- **Acceso:** con el inicio de sesión activado (sección 14), la bandeja, los audios, las fotos, la exportación y el alta de equipos piden una sesión de revisor; sin activarlo, el panel se protege con `PIN_REVISOR`. La captura no requiere inicio de sesión, y el informe de un equipo es visible para quien tenga su QR o su dirección (muestra resumen, prioridad, estado y fecha; no muestra nombres, audio ni fotos).
+- **Acceso:** con el inicio de sesión activado (sección 14), la bandeja, los audios, las fotos, la exportación y el alta de equipos piden una sesión de revisor; sin activarlo, el panel se protege con `PIN_REVISOR`. El PIN se acepta solo en la cabecera `X-Pin`: en la dirección (`?pin=`) no sirve, para que no quede en el historial ni en los registros de un proxy. Cinco PIN equivocados seguidos bloquean ese origen 30 segundos (el sexto ya no se compara). Para abrir audio, foto y CSV, la bandeja cambia el PIN por un pase de 2 horas (`POST /api/acceso/pin`) que queda en una cookie `HttpOnly` y no contiene el PIN; los pases viven en memoria y se pierden al cerrar ObseX. La captura no requiere inicio de sesión, y el informe de un equipo es visible para quien tenga su QR o su dirección (muestra resumen, prioridad, estado y fecha; no muestra nombres, audio ni fotos).
+- **Nombre del servidor (Host):** el servidor responde 400 a un pedido cuyo Host no sea esta computadora, una IP (como la de la red local con `--red`), `*.trycloudflare.com` (el túnel rápido) o el de `URL_PUBLICA`. Corta los ataques de "DNS rebinding" contra la computadora. Si se publica con otro nombre, hay que ponerlo en `URL_PUBLICA`. Con un túnel real todavía no se verificó.
 
 Para un piloto en una organización se recomienda agregar autenticación por usuario o por dispositivo y cifrado de los datos almacenados.
 
@@ -276,6 +286,8 @@ Para un piloto en una organización se recomienda agregar autenticación por usu
 | Registros "a mano" por una caída momentánea del servicio (por ejemplo, HTTP 500) | Botón **Reintentar** en el detalle del revisor, cuando el servicio vuelva. |
 | Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
 | Se ve una versión anterior de la página | Recargar una vez con conexión. |
+| La página responde "Host no permitido" | Se entró con un nombre que el servidor no acepta (sección 9). Entrar por `localhost`, la IP o la dirección del túnel, o poner ese nombre en `URL_PUBLICA`. |
+| "Demasiados intentos" al poner el PIN | Hubo cinco PIN equivocados desde ese equipo. Esperar 30 segundos y probar de nuevo. |
 
 ## 12. Aplicación de escritorio para Windows
 
@@ -291,7 +303,7 @@ Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
 
 **Claves.** Se cargan desde la pestaña Celular: "Abrir el archivo de claves", completar cada valor, guardar y "Ya las guardé: recargar". No hace falta reiniciar.
 
-**Seguridad con el túnel abierto.** Con el túnel activo la aplicación es accesible desde internet. Por eso el panel del revisor abre sin PIN solo en la propia computadora; desde cualquier otro equipo pide un PIN. Si `PIN_REVISOR` no está configurado, se genera uno al arrancar y se muestra en la pestaña Celular. Registrar, ver equipos y ver el informe de un equipo no requieren PIN. La información de estado de la aplicación (incluido el PIN) solo se entrega a pedidos de la misma computadora.
+**Seguridad con el túnel abierto.** Con el túnel activo la aplicación es accesible desde internet. Por eso el panel del revisor abre sin PIN solo en la propia computadora; desde cualquier otro equipo pide un PIN (cinco equivocados bloquean ese origen 30 segundos). Si `PIN_REVISOR` no está configurado, se genera uno al arrancar y se muestra en la pestaña Celular. Registrar, ver equipos y ver el informe de un equipo no requieren PIN. La información de estado de la aplicación (incluido el PIN) solo se entrega a pedidos de la misma computadora.
 
 **Dirección para el celular.** Con un túnel rápido de `cloudflared`, la dirección cambia en cada apertura. Imprimir los QR de los equipos después de la última apertura.
 
@@ -352,7 +364,7 @@ ObseX puede pedir **correo habilitado y contraseña**, con una pantalla de ingre
 - **Activación:** la primera vez que se abre la aplicación de escritorio ofrece definir la contraseña (o más tarde, con "Activar inicio de sesión"). Solo se puede definir desde la propia computadora. Con "Ahora no", todo funciona como antes, con el PIN del revisor.
 - **Quiénes entran:** los correos de `USUARIOS` en el archivo `.env`, con el formato `correo|Nombre|rol` separados por coma. El rol es `operador` o `revisor`. Si la variable está vacía, valen los dos correos de ejemplo: `martin@obsex.demo` (operador) y `hse@obsex.demo` (revisor).
 - **Almacenamiento:** la contraseña nunca se guarda en texto. Se guarda un resumen PBKDF2-SHA256 con sal y 200.000 iteraciones en `datos/acceso.json`. Para empezar de nuevo, borrar ese archivo con ObseX cerrado.
-- **Qué protege:** con el ingreso activado, la bandeja, los audios y fotos, la exportación y el alta de equipos requieren una sesión de revisor, incluso desde la propia computadora. La sesión dura 12 horas y termina al cerrar ObseX. Tras 5 intentos fallidos, ese origen queda bloqueado 30 segundos. El mensaje de error no indica si falló el correo o la contraseña.
+- **Qué protege:** con el ingreso activado, la bandeja, los audios y fotos, la exportación y el alta de equipos requieren una sesión de revisor, incluso desde la propia computadora. La sesión dura 12 horas y termina al cerrar ObseX. Al aprobar, corregir o descartar, la revisión queda firmada con el correo de la sesión. Tras 5 intentos fallidos, ese origen queda bloqueado 30 segundos. El mensaje de error no indica si falló el correo o la contraseña.
 - **Qué no protege en esta versión:** el envío de un registro no exige sesión, para que la cola sin conexión nunca quede trabada. Si hay sesión, el registro queda firmado con el nombre de esa persona y no con el que envía el celular.
 - **Uso rápido:** el correo queda recordado; basta con escribir la contraseña y Enter. "Cerrar sesión" vuelve a la pantalla de ingreso.
 
