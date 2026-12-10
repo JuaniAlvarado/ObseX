@@ -46,7 +46,8 @@
     },
     "responsable": {
       "type": "string",
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "nivel": {
       "type": "string",
@@ -95,7 +96,8 @@
     },
     "creada_por": {
       "type": "string",
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "creada_en": {
       "type": "string",
@@ -106,7 +108,8 @@
         "string",
         "null"
       ],
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "cierre_propuesto_en": {
       "type": [
@@ -127,7 +130,8 @@
         "string",
         "null"
       ],
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "verificada_en": {
       "type": [
@@ -196,7 +200,8 @@
           },
           "subida_por": {
             "type": "string",
-            "maxLength": 120
+            "maxLength": 120,
+            "description": "usuarios.id."
           },
           "subida_en": {
             "type": "string",

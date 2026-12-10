@@ -6,7 +6,7 @@
   "desde": "2026-12-10T06:00:00-03:00",
   "hasta": "2026-12-10T18:00:00-03:00",
   "estado": "confirmado",
-  "creado_por": "supervisor@obsex.demo",
+  "creado_por": "usr-sup-01",
   "creado_en": "2026-12-10T17:40:00-03:00",
   "items": [
     {
@@ -22,7 +22,7 @@
   ],
   "borrador_ia": null,
   "texto_final": "Queda abierta la acción de la P-101; repuesto pedido.",
-  "confirmado_por": "supervisor@obsex.demo",
+  "confirmado_por": "usr-sup-01",
   "confirmado_en": "2026-12-10T17:55:00-03:00",
   "recibido_por": null,
   "recibido_en": null

@@ -1,6 +1,6 @@
 # 0017. Auditoría de solo agregado, encadenada por hash
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el dueño del producto (retención, con el abogado); seguridad-datos implementa en H7 con backend-ia
 - **Origen:** `docs/propuestas/plataforma-y-seguridad.md` (S12, punto 2.5), `docs/propuestas/enterprise/roadmap.md` (H7),

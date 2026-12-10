@@ -174,6 +174,9 @@ prueba en campo.
   requests) y [ADR 0010](../../decisiones/0010-migraciones-numeradas-sqlite.md) (la tabla `migraciones` suma `solo_agrega`).
 - **En paralelo:** H5 y la parte de H8 que no toca `app/` (túnel y copias). H7 no: depende de H4 y es del mismo carril
   (corregido; antes decía "H5, H7 y H8"). H20a se fusiona **antes** de empezar H4.
+- **Orden acordado (10/12/2026):** primero H20a (plataforma-entrega); después la partición de `app/main.py` (backend-ia, plan
+  del ADR 0009). Las migraciones del ADR 0010 arrancan ya, en paralelo, con los números del orden único del
+  [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md).
 
 ### H5. Cola v2 del celular (F3.1, F3.3)
 - **Diseño (Ola 1, Propuesta):** [ADR 0012](../../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) (metadatos y adjuntos separados, máquina de estados, respuestas HTTP); contratos [cola](../../contratos/cola.schema.json) y [transiciones](../../contratos/cola_transiciones.json); tablas `subidas` y `aclaraciones` en [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md).
@@ -661,36 +664,45 @@ Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las reco
    tabla "Cambios de la investigación de Vaca Muerta"). Las herramientas que la investigación marca como excepción quedan en el
    ADR 0011, sin aceptar.
 
-Siguen abiertas: 5 y 6 del plan (tema y marca), 7 (registrar sin entrar), 13 (fichas "a mano"), 16 (demostración con fecha),
-si el Supervisor de turno puede aprobar, los nombres de los estados de la cola, el correo SMTP como canal de aviso, y la persona
-para 0.3 con la cuenta y el dominio del túnel con nombre.
+10. **ADR 0009, 0010, 0012, 0013, 0014, 0015, 0016, 0017, 0018 y 0019 aceptadas** (confirmado el 10/12/2026 con "Sí, apruebo
+    todo"). 0006 y 0011 siguen en Propuesta.
+11. **Tema y marca (decisiones 5 y 6 del plan):** tema A, sol por defecto en el celular y noche a elección, guardada en el
+    teléfono; la PC abre en sol con noche opcional. Marca petróleo: `#0e5c68`, en noche `#63b9c6`.
+12. **Roles:** el Supervisor de turno no aprueba fichas en el piloto (variante A del ADR 0016; la B queda lista por
+    configuración, `SUPERVISOR_APRUEBA`). El Administrador no ve la evidencia (opción a).
+13. **Captura:** los nombres de la cola son los de la opción principal de `docs/producto/estados-de-la-cola.md` ("Guardado en el
+    celular", "Llegó", "Requiere atención", "Falta un dato", "Revisado por HSE"), a validar con operarios en la prueba de campo.
+    **Decisión 7:** se puede registrar sin entrar.
+14. **Avisos:** el correo SMTP queda apagado en el piloto, y no hay ningún aviso antes de la revisión (pregunta 9: no; la regla 5
+    queda como está).
+15. **Valores de ejemplo, rotulados como ejemplo:** plazos de CAPA de 24 h, 72 h, 336 h y 720 h; recurrencia con 3 casos en 30
+    días; 24 h de espera por los adjuntos; lo que sale de la foto cuenta como "deducido".
+16. **Auditoría:** retención de 5 años o más, a confirmar con un abogado; sello HMAC opcional (`AUDITORIA_CLAVE`); al tapar una
+    foto ya recibida se borra la original.
+
+Siguen abiertas: 13 (fichas "a mano"), 16 (demostración con fecha), los límites diarios de la credencial de dispositivo, y la
+persona para 0.3 con la cuenta y el dominio del túnel con nombre.
 
 ## Qué necesito que confirme el dueño
 
 Lo que ya confirmó está en la sección anterior y no se repite. Falta:
 
 **De antes**
-1. **Decisiones abiertas del plan:** 5 y 6 (tema y marca), 7 (registrar sin entrar), 13 (fichas "a mano") y 16 (si hay una
-   demostración con fecha).
-2. **Roles:** si el Supervisor de turno puede aprobar fichas.
-3. **Límites diarios** de la credencial de dispositivo (el valor por defecto ya está: `opcional`).
-4. **Nombres de los estados** de la cola en el celular.
-5. **Correo SMTP** como canal de aviso, y qué servidor (lo usan H12 y la alternativa a Teams de H21).
-6. **Persona para 0.3** (T15) y **cuenta y dominio** para el túnel con nombre (T9).
+1. **Decisiones abiertas del plan:** 13 (fichas "a mano") y 16 (si hay una demostración con fecha).
+2. **Límites diarios** de la credencial de dispositivo (el valor por defecto ya está: `opcional`).
+3. **Persona para 0.3** (T15) y **cuenta y dominio** para el túnel con nombre (T9).
 
 **Nuevas, por la investigación**
-7. **El piloto pasa del sprint 10 al 11** para que entren los P0, y H12, el borrador de H13 y H14 se hacen durante el piloto.
-8. **ADR 0011, herramienta por herramienta:** instalador, SBOM en la CI, WinSW, contenedor, SFTP, IA local y TWA. La recomendación
+4. **El piloto pasa del sprint 10 al 11** para que entren los P0, y H12, el borrador de H13 y H14 se hacen durante el piloto.
+5. **ADR 0011, herramienta por herramienta:** instalador, SBOM en la CI, WinSW, contenedor, SFTP, IA local y TWA. La recomendación
    es aceptar ahora Inno Setup para el instalador, hacer el SBOM con un script propio y dejar las de ejecución para cuando un
    cliente las pida, cada una con su alternativa ya planificada.
-9. **Aviso de urgencia antes de la revisión** (a Teams o por correo, rotulado "propuesta del modelo, sin revisar"): sí o no.
-   Toca la regla 5; hasta que se decida queda apagado en H21.
-10. **Hora de la observación:** que la pueda declarar el operador al capturar (H15) además de salir del relato (H10), y que nunca se
+6. **Hora de la observación:** que la pueda declarar el operador al capturar (H15) además de salir del relato (H10), y que nunca se
     complete con la hora de captura.
-11. **"Posible incidente reportable":** que el modelo lo proponga y una persona lo confirme, sin que ObseX notifique nada, y quién
+7. **"Posible incidente reportable":** que el modelo lo proponga y una persona lo confirme, sin que ObseX notifique nada, y quién
     revisa la lista de canales oficiales (T5).
-12. **Background Sync solo donde el navegador lo tenga** (Chrome y Edge, por lo que se sabe); en iPhone queda el comportamiento de
+8. **Background Sync solo donde el navegador lo tenga** (Chrome y Edge, por lo que se sabe); en iPhone queda el comportamiento de
     hoy y el aviso "N relatos sin enviar".
-13. **Tareas del equipo humano T1 a T15:** quién toma cada una (la columna "Quién" es una propuesta) y la fecha real de inicio
+9. **Tareas del equipo humano T1 a T15:** quién toma cada una (la columna "Quién" es una propuesta) y la fecha real de inicio
     del piloto, para convertir las fechas relativas.
-14. **Sociedad:** Neuquén (Compre Neuquino) o IGJ (T1), y si se ofrece IA local o solo el modo "sin IA externa" (H24, H26).
+10. **Sociedad:** Neuquén (Compre Neuquino) o IGJ (T1), y si se ofrece IA local o solo el modo "sin IA externa" (H24, H26).
