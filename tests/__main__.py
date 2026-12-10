@@ -383,6 +383,7 @@ PRUEBAS = {
     "llamadas_externas": ("prueba_llamadas_externas.py", preparar_llamadas_externas),
     "modelo_sin_forzar": ("prueba_modelo_sin_forzar.py", preparar_modelo_sin_forzar),
     "ia_simulada": ("prueba_ia_simulada.py", preparar_ia_simulada),
+    "config": ("prueba_config.py", preparar_ia_simulada),   # también sin servidor: H20a, dónde quedan .env, datos y registro
     "api": ("prueba_api.py", preparar_api),
     "navegador": ("prueba_navegador.py", preparar_navegador),
     "cliente_v0": ("prueba_cliente_v0.py", preparar_cliente_v0),

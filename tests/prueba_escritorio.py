@@ -15,9 +15,11 @@ o a mano:
 
 Cubre: oferta de definir la contraseña y "Ahora no", barra de estado, bandeja dentro de la ventana, hoja de QR con la
 dirección del túnel, pestaña Celular (QR, claves, PIN), foto de fondo (elegir, rechazar lo que no es imagen, quitar) y apagado.
+Con OBSEX_CONFIG definida, el archivo de claves que muestra tiene que estar en esa carpeta.
 QUÉ NO PRUEBA: Windows, el lanzador ObseX.exe, Chrome en modo aplicación ni un cloudflared real.
 """
-import io, json, sys, tempfile, urllib.request, uuid
+import io, json, os, sys, tempfile, urllib.request, uuid
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 from comun import chequeo, esperar, multipart, terminar
 base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8040").rstrip("/")
@@ -52,6 +54,9 @@ with sync_playwright() as pw:
     leidos = zxingcpp.read_barcodes(Image.open(io.BytesIO(pag.locator("#qr-cel svg").screenshot())))
     chequeo("el QR para el celular, leído con un lector, es esa dirección", bool(leidos) and leidos[0].text == "https://prueba-obsex-demo-tunel.trycloudflare.com", [x.text for x in leidos])
     chequeo("dice qué claves faltan y dónde van", "ANTHROPIC_API_KEY" in pag.inner_text("#claves-caja") and "ELEVENLABS_API_KEY" in pag.inner_text("#claves-caja") and ".env" in pag.inner_text("#claves-caja"))
+    env_esperado = Path(os.environ.get("OBSEX_CONFIG") or Path(__file__).resolve().parent.parent) / ".env"
+    chequeo("el archivo de claves está en OBSEX_CONFIG (o en la carpeta del programa) y existe",
+            pag.inner_text(".pc-ruta").strip() == str(env_esperado) and env_esperado.is_file(), pag.inner_text(".pc-ruta"))
     chequeo("muestra el PIN para otros equipos", pag.is_visible("#pin-caja2") and len(pag.inner_text(".pc-pin").strip()) == 6)
     pag.screenshot(path=out + "/pc_celular.png")
     # foto de fondo

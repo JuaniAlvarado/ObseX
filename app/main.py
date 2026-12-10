@@ -972,7 +972,7 @@ def pc_estado(request: Request):
         "version": VERSION, "gestionado": e["gestionado"], "puerto": e.get("puerto"), "tunel": e["tunel"],
         "url_publica": config.url_publica() or None,
         "pin": config.clave("PIN_REVISOR") or None, "pin_generado": bool(e.get("pin_generado")),
-        "carpeta": str(config.RAIZ), "archivo_claves": str(config.RAIZ / ".env"),
+        "carpeta": str(config.RAIZ), "archivo_claves": str(config.ruta_env()),
         "modo_estructura": config.modo_estructura(), "modo_transcripcion": config.modo_transcripcion(),
         "modelo": config.modelo_anthropic(), "stt_modelo": config.modelo_stt(),
     }
@@ -982,9 +982,7 @@ def pc_estado(request: Request):
 def pc_abrir_claves(request: Request):
     """Abre el archivo .env en el editor de texto de esta computadora, para pegar las claves."""
     _solo_local(request)
-    ruta = config.RAIZ / ".env"
-    if not ruta.exists() and (config.RAIZ / ".env.example").exists():
-        shutil.copyfile(config.RAIZ / ".env.example", ruta)
+    ruta = config.asegurar_env()
     try:
         if sys.platform == "win32":
             subprocess.Popen(["notepad.exe", str(ruta)])
