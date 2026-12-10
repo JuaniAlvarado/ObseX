@@ -51,6 +51,8 @@ def foto_raiz():
     res = {}
     for d, carpetas, archivos in os.walk(RAIZ):
         carpetas[:] = [c for c in carpetas if c not in (".git", "__pycache__", ".venv", "node_modules")]
+        if Path(d) == RAIZ / ".claude":
+            carpetas[:] = [c for c in carpetas if c != "worktrees"]   # copias de trabajo de otros agentes: cambian solas
         for a in archivos:
             p = Path(d) / a
             try:
