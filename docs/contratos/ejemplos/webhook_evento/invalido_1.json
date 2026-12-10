@@ -1,0 +1,29 @@
+{
+  "type": "observacion.aprobada",
+  "timestamp": "2026-12-10T12:05:00Z",
+  "data": {
+    "version": "webhook_evento.v1",
+    "id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+    "objeto": "observacion",
+    "observacion_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+    "estado": "pendiente",
+    "resuelta": false,
+    "modo": "real",
+    "urgente_ahora": true,
+    "nivel": null,
+    "equipo": "P-101",
+    "codigo_externo": "10004567",
+    "sitio": "principal",
+    "confidencial": false,
+    "horas": {
+      "observacion": "2026-12-10T10:00:00Z",
+      "recibido": "2026-12-10T10:12:44Z",
+      "revisado": "2026-12-10T12:05:00Z",
+      "resuelta": null,
+      "vence": null
+    },
+    "enlace": "https://obsex.ejemplo.test/revisor#3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+    "incluye_texto": false,
+    "texto": null
+  }
+}

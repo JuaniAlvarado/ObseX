@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/entrega.v1",
+  "title": "Registro de una entrega a un destino (ADR 0027): solo metadatos",
+  "description": "Una entrega por evento (o aviso) y destino, con sus intentos (calendario de Standard Webhooks). Solo metadatos y el sha256 del cuerpo exacto que salió (decisión 5): sin el cuerpo, la URL, las cabeceras ni la respuesta. Lo ven el Administrador y el analista_hse de su sitio (integracion.log_ver). Coherencia en comprobar.py (coherencia_entrega).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "evento_id",
+    "aviso_id",
+    "destino_id",
+    "tipo_destino",
+    "estado",
+    "intentos",
+    "proximo_intento",
+    "creada",
+    "entregada_en"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "entrega.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "evento_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "El webhook-id."
+    },
+    "aviso_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "destino_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "tipo_destino": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "teams",
+        "correo"
+      ]
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "entregada",
+        "fallida",
+        "bloqueada_simulado",
+        "bloqueada_red"
+      ]
+    },
+    "intentos": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "n",
+          "en",
+          "status",
+          "duracion_ms",
+          "error",
+          "hash_cuerpo"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer"
+          },
+          "en": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null: sin respuesta (sin red o tiempo agotado)."
+          },
+          "duracion_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Corto; nunca el cuerpo de la respuesta."
+          },
+          "hash_cuerpo": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "sha256 del cuerpo exacto que salió."
+          }
+        }
+      }
+    },
+    "proximo_intento": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "creada": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "entregada_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    }
+  }
+}

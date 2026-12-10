@@ -1,0 +1,13 @@
+{
+  "version": "entrega.v1",
+  "id": "ent-0004",
+  "evento_id": null,
+  "aviso_id": "av-0031",
+  "destino_id": "dst-jefe-01",
+  "tipo_destino": "teams",
+  "estado": "bloqueada_simulado",
+  "intentos": [],
+  "proximo_intento": null,
+  "creada": "2026-12-10T12:05:00Z",
+  "entregada_en": null
+}

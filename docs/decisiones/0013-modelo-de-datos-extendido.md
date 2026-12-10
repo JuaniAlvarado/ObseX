@@ -70,10 +70,10 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0007 | `auditoria` | H7 | arquitectura (acá), revisa seguridad-datos | `auditoria` y sus tres triggers | 0002 |
 | 0008 | `trabajos_ia` | H9 | **backend-ia** | `trabajos_ia`, `registros.stt_keyterms` (roadmap, H9) | 0001 |
 | 0009 | `capa` | H11 | arquitectura (acá) | `plazos_riesgo`, `acciones`, `evidencias`; trigger de cierre | 0002, 0004 |
-| 0010 | `escalamientos` | H12 | **backend-ia** | `escalamientos` (roadmap, H12) | 0009 |
+| 0010 | `avisos` | H12 | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `turnos`, `reglas_aviso`, `avisos`: el escalamiento que solo avisa (antes `escalamientos`) | 0002, 0004, 0009 |
 | 0011 | `traspasos` | H13 | arquitectura (acá) | `traspasos`, `traspaso_items` | 0009 |
 | 0012 | `activos_y_recurrencia` | H14 | arquitectura (acá) | columnas del maestro en `equipos`; `parametros`, `recurrencias` | 0009 |
-| 0013 | `integracion_salida` | H21 | **backend-ia** | `envios`, `vinculos_externos`, `observaciones.modificado_en` (roadmap, H21) | 0007 |
+| 0013 | `integracion_salida` | H21 | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `destinos`, `eventos` (el outbox, antes `envios`), `entregas`, `entrega_intentos`, `vinculos_externos`, `observaciones.modificado_en` | 0002, 0004, 0007, 0010 |
 | 0014 | `claves_integracion` | H21 | **seguridad-datos** | claves por integración con hash, alcance y revocación (roadmap, H21) | 0004 |
 | 0015 | `estado_equipo` | H32 | arquitectura ([ADR 0025](0025-capacidades-de-campo.md)) | `estados_equipo`: historial de solo agregado | 0002, 0004; convive con `equipos.estado` (0012) sin usarlo |
 | 0016 | `positiva` | H33 | arquitectura ([ADR 0025](0025-capacidades-de-campo.md)) | `observaciones.positiva`, `positiva_por`; triggers contra CAPA | 0009, 0012 (H14); el campo de la ficha v2 (H10) |
@@ -86,15 +86,19 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0023 | `patrones` | H30 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `alertas_patron`, `resumenes_semanales` | 0021 |
 | 0024 | `copiloto` | H31 | arquitectura ([ADR 0021](0021-copiloto-preguntale-a-obsex.md)) | `consultas_copiloto` | 0020 |
 | 0025 | `uso_ia` | H9 y H20b | **backend-ia** ([ADR 0024](0024-costo-y-latencia-de-la-ia.md), Propuesta) | `pedidos_ia`, `topes_ia`, `alertas_ia` | 0002, 0004, 0007, 0008 (H9) |
+| 0026 | `importacion_equipos` | H14 (maestro ampliado) | arquitectura ([ADR 0027](0027-integraciones-y-avisos.md)) | `importaciones`, `importacion_filas`: vista previa, conflictos y aplicar una vez | 0002, 0004, 0007, 0012 |
 
 Las filas 0015 a 0019 son las capacidades de campo ([ADR 0025](0025-capacidades-de-campo.md)) y las 0020 a 0024, la IA
-proactiva (ADR 0020 a 0022); la 0025, el uso de la IA (ADR 0024, Propuesta), con SQL de backend-ia. El SQL de cada una
-está en su ADR, no acá, y `docs/contratos/comprobar.py` sube y baja las que tienen SQL
-escrito (0015 a 0017 y 0020 a 0024) después de estas, en este mismo orden; la 0025 tiene un borrador en el ADR 0024, que entra
-a `comprobar.py` cuando backend-ia lo pase al formato del ADR 0010. Las de campo van antes porque ninguna depende de
-la IA proactiva, que sigue en Propuesta: si no se acepta, las de campo se fusionan igual. El SQL de ninguna de las dos tandas
-usa 0005, 0008, 0010, 0013 ni 0014 (las escriben otros dueños; `comprobar.py` sube todo sin ellas): si alguna de esas se atrasa,
-vale el intercambio de la regla que sigue, mirando también la dependencia de hitos (H9, H14) que dice cada ADR. Los ADR 0020 a 0022 y 0024 citan ya estos números (alineación del 10/12/2026). La regla que sigue vale igual para todas.
+proactiva (ADR 0020 a 0022); la 0025, el uso de la IA (ADR 0024, Propuesta), con SQL de backend-ia. La 0010 y la 0013 (H12 y
+H21, reservadas para backend-ia sin SQL escrito) y la 0026 (importación de equipos, H14) tienen su SQL en el
+[ADR 0027](0027-integraciones-y-avisos.md) (10/12/2026). El SQL de cada una está en su ADR, no acá, y
+`docs/contratos/comprobar.py` sube y baja todas las que tienen SQL escrito (las de este ADR, 0010, 0013, 0015 a 0017, 0020 a
+0024 y 0026) en el orden de la tabla; la 0025 tiene un borrador en el ADR 0024, que entra a `comprobar.py` cuando backend-ia
+lo pase al formato del ADR 0010. Las de campo van antes porque ninguna depende de la IA proactiva, que sigue en Propuesta: si
+no se acepta, las de campo se fusionan igual. El SQL de ninguna de las dos tandas usa 0005, 0008, 0014, 0018, 0019 ni 0025
+(las escriben otros dueños o llegan después; `comprobar.py` sube todo sin ellas): si alguna de esas se atrasa, vale el
+intercambio de la regla que sigue, mirando también la dependencia de hitos (H9, H14) que dice cada ADR. Los ADR 0020 a 0022 y
+0024 citan ya estos números (alineación del 10/12/2026). La regla que sigue vale igual para todas.
 
 **Regla para no pisarse:** el número de cada migración es el de esta tabla, no el del orden de fusión (esto ajusta ADR 0010
 para la Ola 2). Una migración se fusiona solo cuando todas las de número menor ya están en `equipo-y-propuestas` (la prueba de
