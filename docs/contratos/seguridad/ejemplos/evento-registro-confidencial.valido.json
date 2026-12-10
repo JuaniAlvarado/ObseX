@@ -1,0 +1,26 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000205",
+  "momento": "2026-12-12T16:00:00Z",
+  "tipo": "registro.recibido",
+  "actor": {
+    "tipo": "custodiado",
+    "id": "c9f2e81b0d4a7c63e5f1a2b8d7c4e091",
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "registro",
+    "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "confidencial": true,
+    "con_audio": true,
+    "con_foto": false
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sello": null
+}

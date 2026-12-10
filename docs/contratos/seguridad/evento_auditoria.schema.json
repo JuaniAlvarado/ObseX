@@ -85,7 +85,15 @@
         "resumen.generado",
         "capa.sugerida",
         "capa.sugerencia_usada",
-        "recurrencia.serie_corregida"
+        "recurrencia.serie_corregida",
+        "equipo_estado.puesto",
+        "equipo_estado.levantado",
+        "ronda.registrada",
+        "ronda.vista",
+        "identidad.revelacion_pedida",
+        "identidad.revelada",
+        "identidad.revelacion_rechazada",
+        "plano.cargado"
       ]
     },
     "actor": {
@@ -106,7 +114,8 @@
             "anonimo",
             "sistema",
             "ia",
-            "pin"
+            "pin",
+            "custodiado"
           ]
         },
         "id": {
@@ -115,7 +124,7 @@
             "null"
           ],
           "maxLength": 64,
-          "description": "Id del usuario o dispositivo; nunca el correo."
+          "description": "Id del usuario o dispositivo; nunca el correo. Con actor 'custodiado' (reporte confidencial, ADR 0026): el seudónimo del registro, nunca el usuario ni el dispositivo."
         },
         "rol": {
           "type": [
@@ -165,7 +174,9 @@
             "consulta",
             "patron",
             "resumen",
-            "sugerencia_capa"
+            "sugerencia_capa",
+            "ronda",
+            "plano"
           ]
         },
         "id": {
@@ -659,6 +670,57 @@
           ],
           "maxLength": 80,
           "description": "Id de la acción CAPA creada a partir de una sugerencia (capa.sugerencia_usada)."
+        },
+        "confidencial": {
+          "type": "boolean",
+          "description": "Registro confidencial (ADR 0026): el actor es 'custodiado'."
+        },
+        "tipo_estado": {
+          "type": "string",
+          "enum": [
+            "etiqueta_roja",
+            "restriccion",
+            "verificar_bloqueo"
+          ]
+        },
+        "estado_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "hash_texto": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 del texto del estado de equipo; el texto está en su tabla y en el QR, sin nombre."
+        },
+        "puntos": {
+          "type": "integer",
+          "description": "Puntos de la ronda."
+        },
+        "sin_novedad": {
+          "type": "integer",
+          "description": "Puntos 'sin novedad' (no pasan por la IA)."
+        },
+        "motivo_revelacion": {
+          "type": "string",
+          "enum": [
+            "incidente_grave",
+            "requerimiento_legal",
+            "riesgo_para_la_persona"
+          ]
+        },
+        "solicitante": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "Id de quien pidió la revelación; tiene que ser distinto del actor que la aprueba."
         }
       }
     },

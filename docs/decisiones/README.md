@@ -46,6 +46,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0023](0023-seguridad-de-la-ia-sobre-el-historial.md) | Seguridad de la IA sobre el historial: sitio y rol de la sesión, inyección directa e indirecta, datos hacia Claude, topes y agrupación | Propuesta |
 | [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
 | [0025](0025-capacidades-de-campo.md) | Capacidades de campo: estado crítico de equipo, observaciones positivas, ronda sin señal, reporte confidencial y plano | Propuesta (las decisiones de producto, aprobadas por el dueño el 10/12/2026) |
+| [0026](0026-identidad-confidencial-y-estado-critico.md) | Identidad confidencial custodiada y revelada entre dos, estado crítico de equipo en el QR sin nombres, rondas, positivas y plano: controles de seguridad | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -62,6 +63,8 @@ JSON Schema y ejemplos están en `docs/contratos/` y se comprueban con `python d
 0025 registra las siete decisiones del dueño sobre las capacidades de campo (estado crítico, positivas, ronda, confidencial y
 plano) y propone cómo hacerlas: migraciones 0015 a 0019 en la tabla de 0013 (las de la IA proactiva pasan a 0020-0024), la
 cola v2 del celular con la ronda y dónde caen las rutas en la partición de H4.
+0026 fija los controles de seguridad y privacidad de la expansión de campo (reporte confidencial, estado crítico
+en el QR, ronda, positivas y plano); el modelo de datos y los contratos funcionales son del 0025 (arquitectura).
 
 ## Plantilla
 

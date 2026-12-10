@@ -1,0 +1,26 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000207",
+  "momento": "2026-12-12T16:00:00Z",
+  "tipo": "equipo_estado.puesto",
+  "actor": {
+    "tipo": "anonimo",
+    "id": null,
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "equipo",
+    "id": "BOM-014"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "tipo_estado": "etiqueta_roja",
+    "estado_id": "est-0012",
+    "hash_texto": "6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f6b2f"
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sello": null
+}
