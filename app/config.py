@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+ESTATICOS = RAIZ / "static"          # las páginas: vienen con el programa, no son datos
 
 
 def carpeta_config():

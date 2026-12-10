@@ -26,6 +26,8 @@ from . import acceso, config, ia
 from .bd import equipos as bd_equipos, esquema as bd_esquema, observaciones as bd_observaciones, registros as bd_registros
 from .bd.conexion import ahora, conexion
 from . import pc as pc_app
+from .servicios import archivos
+from .servicios.errores import Rechazo
 from .validar import validar
 
 
@@ -39,15 +41,12 @@ def _leer_version():
 
 
 VERSION = _leer_version()
-ESTATICOS = config.RAIZ / "static"
 ID_OK = re.compile(r"^[0-9a-fA-F-]{8,64}$")
 EQ_OK = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,23}$")
 TIPOS_EQUIPO = ("bomba_centrifuga", "compresor", "tanque", "tablero", "otro")
 MAX_AUDIO = 25 * 1024 * 1024
 MAX_FOTO = 8 * 1024 * 1024
 RANGO = {"alta": 0, "media": 1, "baja": 2}
-EXT_AUDIO = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3",
-             "audio/wav": "wav", "audio/x-m4a": "m4a", "audio/aac": "aac", "video/webm": "webm", "video/mp4": "m4a"}
 
 bd_esquema.iniciar()
 
@@ -112,6 +111,12 @@ async def sin_cache(request: Request, call_next):
     if not request.url.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-cache"
     return resp
+
+
+@app.exception_handler(Rechazo)
+async def rechazo(_request: Request, e: Rechazo):
+    """Un servicio rechazó el pedido: la misma respuesta que daba HTTPException."""
+    return JSONResponse({"detail": e.detalle}, status_code=e.codigo)
 
 
 # ------------------------------------------------------------------ utilidades
@@ -181,33 +186,7 @@ def exigir_pin(request: Request):
     _comprobar_pin(request, pin)
 
 
-def _tipo_base(tipo):
-    return (tipo or "").split(";")[0].strip().lower()
-
-
-# Fotos que se aceptan, por sus primeros bytes. El nombre y el tipo guardados salen de esta tabla, nunca del cliente.
-EXT_FOTO = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 NOSNIFF = {"X-Content-Type-Options": "nosniff"}
-
-
-def _ruta_datos(carpeta, nombre):
-    """Ruta de un archivo guardado; falla si el nombre se sale de la carpeta (segunda barrera)."""
-    base = (config.datos_dir() / carpeta).resolve()
-    ruta = (base / nombre).resolve()
-    if ruta.parent != base:
-        raise HTTPException(400, "Nombre de archivo inválido")
-    return ruta
-
-
-def _guardar_archivo(carpeta, nombre, datos):
-    _ruta_datos(carpeta, nombre).write_bytes(datos)
-    return nombre
-
-
-def _tipo_audio(tipo_cliente):
-    """Tipo del audio dentro de la lista fija; lo que no se conoce queda como audio/webm (igual que la extensión)."""
-    tipo = _tipo_base(tipo_cliente)
-    return tipo if tipo in EXT_AUDIO else "audio/webm"
 
 
 def _codigo_equipo(texto):
@@ -225,15 +204,6 @@ def _relato_de(row):
     if row["transcripcion"]:
         partes.append(row["transcripcion"].strip())
     return "\n".join(p for p in partes if p)
-
-
-def _cargar_foto(row):
-    if not row["foto"]:
-        return None
-    ruta = config.datos_dir() / "fotos" / row["foto"]
-    if not ruta.exists():
-        return None
-    return (row["foto_tipo"] or "image/jpeg", ruta.read_bytes())
 
 
 def _transcribir_archivo(carpeta, nombre, tipo):
@@ -284,7 +254,7 @@ def procesar(rid, previo=None):
     if not relato:
         _dejar_a_mano(rid, "", error_stt or "No hay texto para procesar.", t0, "simulado", equipo=equipo, previo=previo)
         return
-    salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
+    salida, intentos, error, modo = ia.estructurar(relato, archivos.cargar_foto(row), equipo)
     if salida is None:
         _dejar_a_mano(rid, relato, error, t0, modo, intentos, equipo, previo=previo)
         return
@@ -337,7 +307,7 @@ def reprocesar_con_respuesta(rid):
         return
     relato = (_relato_de(row) + "\n\nPregunta que se le hizo a la persona: " + " ".join(preguntas)
               + "\nRespuesta de la persona: " + respuesta)
-    salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
+    salida, intentos, error, modo = ia.estructurar(relato, archivos.cargar_foto(row), equipo)
     with conexion() as c:
         if salida is None:
             bd_registros.volver_a_listo(c, rid, "No se pudo incorporar la respuesta (el revisor la ve aparte): " + (error or ""))
@@ -448,16 +418,16 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
     a_nombre = a_tipo = f_nombre = f_tipo = None
     foto_descartada = False
     if audio_datos:
-        a_tipo = _tipo_audio(audio.content_type)
-        a_nombre = f"{id}.{EXT_AUDIO[a_tipo]}"
-        _guardar_archivo("audios", a_nombre, audio_datos)
+        a_tipo = archivos.tipo_audio(audio.content_type)
+        a_nombre = f"{id}.{archivos.EXT_AUDIO[a_tipo]}"
+        archivos.guardar("audios", a_nombre, audio_datos)
     if foto_datos:
         # El tipo sale de los bytes, no del Content-Type del cliente. Si no es JPG, PNG ni WebP, o pasa de 8 MB, el
         # registro entra igual sin la foto (regla 4: un 4xx haría que el celular lo descarte entero).
-        f_tipo = _tipo_foto(foto_datos[:16]) if len(foto_datos) <= MAX_FOTO else None
+        f_tipo = archivos.tipo_foto(foto_datos[:16]) if len(foto_datos) <= MAX_FOTO else None
         if f_tipo:
-            f_nombre = f"{id}.{EXT_FOTO[f_tipo]}"
-            _guardar_archivo("fotos", f_nombre, foto_datos)
+            f_nombre = f"{id}.{archivos.EXT_FOTO[f_tipo]}"
+            archivos.guardar("fotos", f_nombre, foto_datos)
         else:
             foto_descartada = True
     with conexion() as c:
@@ -533,9 +503,9 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
             return {"id": rid, "duplicado": True}
     nombre = tipo = None
     if audio_datos:
-        tipo = _tipo_audio(audio.content_type)
-        nombre = f"{rid}-respuesta.{EXT_AUDIO[tipo]}"
-        _guardar_archivo("audios", nombre, audio_datos)
+        tipo = archivos.tipo_audio(audio.content_type)
+        nombre = f"{rid}-respuesta.{archivos.EXT_AUDIO[tipo]}"
+        archivos.guardar("audios", nombre, audio_datos)
     with conexion() as c:
         bd_registros.guardar_respuesta(c, rid, texto or None, nombre, tipo)
     bg.add_task(reprocesar_seguro, rid)
@@ -824,11 +794,11 @@ def ver_audio(request: Request, rid: str):
         row = bd_registros.uno(c, rid)
     if not row or not row["audio"]:
         raise HTTPException(404, "Sin audio")
-    ruta = _ruta_datos("audios", row["audio"])
+    ruta = archivos.ruta_datos("audios", row["audio"])
     if not ruta.is_file():
         raise HTTPException(404, "Sin audio")
     # Los registros guardados hasta 2.4.1 tienen el tipo que mandaba el cliente: se sirve solo uno de la lista fija.
-    return FileResponse(ruta, media_type=_tipo_audio(row["audio_tipo"]), headers=NOSNIFF)
+    return FileResponse(ruta, media_type=archivos.tipo_audio(row["audio_tipo"]), headers=NOSNIFF)
 
 
 @app.get("/api/registros/{rid}/foto")
@@ -838,12 +808,12 @@ def ver_foto(request: Request, rid: str):
         row = bd_registros.uno(c, rid)
     if not row or not row["foto"]:
         raise HTTPException(404, "Sin foto")
-    ruta = _ruta_datos("fotos", row["foto"])
+    ruta = archivos.ruta_datos("fotos", row["foto"])
     if not ruta.is_file():
         raise HTTPException(404, "Sin foto")
     # El tipo se vuelve a decidir por los bytes: los guardados hasta 2.4.1 pueden tener cualquier cosa guardada.
     with open(ruta, "rb") as f:
-        tipo = _tipo_foto(f.read(16))
+        tipo = archivos.tipo_foto(f.read(16))
     if not tipo:
         raise HTTPException(404, "Sin foto")
     return FileResponse(ruta, media_type=tipo, headers=NOSNIFF)
@@ -950,33 +920,9 @@ def pc_recargar_claves(request: Request):
 
 # ------------------------------------------------------------------ foto de fondo
 
-MAX_PORTADA = 6 * 1024 * 1024
-
-
-def _tipo_foto(cab: bytes):
-    if cab.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if cab.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if cab[:4] == b"RIFF" and cab[8:12] == b"WEBP":
-        return "image/webp"
-    return None
-
-
-def _portada():
-    """La foto de fondo: la elegida desde la aplicación (carpeta datos) o, si no, static/portada.jpg."""
-    for ruta in (config.datos_dir() / "portada.img", ESTATICOS / "portada.jpg"):
-        if ruta.is_file():
-            with open(ruta, "rb") as f:
-                tipo = _tipo_foto(f.read(16))
-            if tipo:
-                return ruta, tipo
-    return None, None
-
-
 @app.get("/portada.jpg")
 def portada():
-    ruta, tipo = _portada()
+    ruta, tipo = archivos.portada()
     if not ruta:
         raise HTTPException(404, "Sin foto de fondo: se usa el dibujo")
     return FileResponse(ruta, media_type=tipo, headers={"Cache-Control": "no-cache"})
@@ -988,15 +934,7 @@ async def pc_portada(request: Request):
     _solo_local(request)
     exigir_pin(request)
     datos = await request.body()
-    if not datos or len(datos) > MAX_PORTADA:
-        raise HTTPException(413, "La imagen tiene que pesar menos de 6 MB")
-    if not _tipo_foto(datos[:16]):
-        raise HTTPException(415, "Tiene que ser una imagen JPG, PNG o WebP")
-    destino = config.datos_dir() / "portada.img"
-    tmp = destino.with_name("portada.tmp")
-    tmp.write_bytes(datos)
-    tmp.replace(destino)
-    return {"ok": True, "bytes": len(datos)}
+    return {"ok": True, "bytes": archivos.guardar_portada(datos)}
 
 
 @app.delete("/api/pc/portada")
@@ -1004,7 +942,7 @@ def pc_portada_quitar(request: Request):
     """Vuelve al dibujo propio."""
     _solo_local(request)
     exigir_pin(request)
-    (config.datos_dir() / "portada.img").unlink(missing_ok=True)
+    archivos.quitar_portada()
     return {"ok": True}
 
 
@@ -1018,7 +956,7 @@ def revisor_redir():
 @app.get("/e/{codigo}")
 def pagina_equipo(codigo: str):
     """Destino de los QR: la misma pantalla del celular, que lee el código de la dirección."""
-    return FileResponse(ESTATICOS / "index.html", media_type="text/html")
+    return FileResponse(config.ESTATICOS / "index.html", media_type="text/html")
 
 
-app.mount("/", StaticFiles(directory=str(ESTATICOS), html=True), name="static")
+app.mount("/", StaticFiles(directory=str(config.ESTATICOS), html=True), name="static")

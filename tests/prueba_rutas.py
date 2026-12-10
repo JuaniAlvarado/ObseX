@@ -170,6 +170,19 @@ def main():
     hoy = middlewares(app)
     chequeo("los middlewares son los mismos y en el mismo orden", hoy == MIDDLEWARES, hoy)
 
+    from app.servicios.errores import Rechazo
+    chequeo("los Rechazo de los servicios tienen su manejador (sin él darían 500)", Rechazo in app.exception_handlers)
+
+    # Capas del ADR 0009: main.py → rutas/ → servicios/ → bd/. Lo que ya quedó partido no vuelve atrás.
+    def texto(*partes):
+        return "\n".join(p.read_text(encoding="utf-8") for parte in partes for p in sorted((RAIZ / "app").glob(parte)))
+    capas = texto("servicios/*.py", "bd/*.py", "bd/migraciones/*.py")
+    chequeo("app/servicios y app/bd no importan fastapi ni starlette (no saben de HTTP)",
+            not re.search(r"^\s*(from|import)\s+(fastapi|starlette)\b", capas, re.M))
+    principal = texto("main.py")
+    chequeo("app/main.py no tiene SQL (c.execute) ni importa sqlite3: las consultas están en app/bd",
+            "c.execute" not in principal and not re.search(r"^\s*import sqlite3\b", principal, re.M))
+
     version = (RAIZ / "VERSION").read_text(encoding="utf-8").strip() or "desconocida"
     chequeo("título y versión de la aplicación", app.title == "ObseX" and app.version == version, (app.title, app.version))
 
