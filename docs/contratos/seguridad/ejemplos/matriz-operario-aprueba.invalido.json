@@ -41,7 +41,12 @@
       "pc.claves": "solo_local",
       "pc.portada": "solo_local",
       "api.documentacion": "no",
-      "estaticos.ver": "todos"
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "alerta.ver": "no",
+      "capa.sugerencia.ver": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -74,7 +79,12 @@
       "pc.claves": "no",
       "pc.portada": "no",
       "api.documentacion": "no",
-      "estaticos.ver": "todos"
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "alerta.ver": "no",
+      "capa.sugerencia.ver": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -107,7 +117,12 @@
       "pc.claves": "no",
       "pc.portada": "no",
       "api.documentacion": "no",
-      "estaticos.ver": "todos"
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "sitio",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "alerta.ver": "sitio",
+      "capa.sugerencia.ver": "sitio"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -140,7 +155,12 @@
       "pc.claves": "solo_local",
       "pc.portada": "solo_local",
       "api.documentacion": "no",
-      "estaticos.ver": "todos"
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "sitio",
+      "grupo.vincular": "sitio",
+      "grupo.desvincular": "sitio",
+      "alerta.ver": "sitio",
+      "capa.sugerencia.ver": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -173,7 +193,12 @@
       "pc.claves": "solo_local",
       "pc.portada": "solo_local",
       "api.documentacion": "todos",
-      "estaticos.ver": "todos"
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "alerta.ver": "no",
+      "capa.sugerencia.ver": "no"
     }
   },
   "condiciones": [
@@ -269,8 +294,8 @@
         "acceso.pin"
       ],
       "contexto": "cualquiera",
-      "estado": "prevista",
-      "nota": "Rama seguridad-datos/h3 (H3), sin fusionar al escribir esto."
+      "estado": "existe",
+      "nota": "H3, fusionado: el PIN en la cabecera X-Pin a cambio de un pase en cookie."
     },
     {
       "metodo": "GET",

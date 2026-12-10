@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "obsex.seguridad.matriz_permisos.v1",
   "title": "Matriz de permisos de ObseX (ADR 0016)",
-  "description": "Qué alcance tiene cada rol en cada acción y qué acción declara cada ruta. Solo usa las palabras que entiende app/validar.py (type, enum, required, properties, additionalProperties=false, items, maxItems, maxLength). Las reglas fijas se escriben como enum: registro.crear es 'todos' para cualquier rol (regla 4) y el Administrador no aprueba ni descarta. No existe ninguna acción para editar o borrar la auditoría.",
+  "description": "Qué alcance tiene cada rol en cada acción y qué acción declara cada ruta. Solo usa las palabras que entiende app/validar.py (type, enum, required, properties, additionalProperties=false, items, maxItems, maxLength). Las reglas fijas se escriben como enum: registro.crear es 'todos' para cualquier rol (regla 4) y el Administrador no aprueba ni descarta. No existe ninguna acción para editar o borrar la auditoría. Las acciones de la IA proactiva (ADR 0023) solo pueden darse al Supervisor de turno y al Analista HSE, con alcance 'sitio' o 'todos'; comprobar.py exige además que nunca superen lo que ese rol ya puede leer.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -112,7 +112,12 @@
             "pc.claves",
             "pc.portada",
             "api.documentacion",
-            "estaticos.ver"
+            "estaticos.ver",
+            "copiloto.preguntar",
+            "grupo.vincular",
+            "grupo.desvincular",
+            "alerta.ver",
+            "capa.sugerencia.ver"
           ],
           "properties": {
             "estado.ver": {
@@ -338,6 +343,36 @@
                 "propio",
                 "sitio",
                 "todos"
+              ]
+            },
+            "copiloto.preguntar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.vincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.desvincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alerta.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "capa.sugerencia.ver": {
+              "type": "string",
+              "enum": [
+                "no"
               ]
             }
           }
@@ -376,7 +411,12 @@
             "pc.claves",
             "pc.portada",
             "api.documentacion",
-            "estaticos.ver"
+            "estaticos.ver",
+            "copiloto.preguntar",
+            "grupo.vincular",
+            "grupo.desvincular",
+            "alerta.ver",
+            "capa.sugerencia.ver"
           ],
           "properties": {
             "estado.ver": {
@@ -647,6 +687,36 @@
                 "propio",
                 "sitio",
                 "todos"
+              ]
+            },
+            "copiloto.preguntar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.vincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.desvincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alerta.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "capa.sugerencia.ver": {
+              "type": "string",
+              "enum": [
+                "no"
               ]
             }
           }
@@ -685,7 +755,12 @@
             "pc.claves",
             "pc.portada",
             "api.documentacion",
-            "estaticos.ver"
+            "estaticos.ver",
+            "copiloto.preguntar",
+            "grupo.vincular",
+            "grupo.desvincular",
+            "alerta.ver",
+            "capa.sugerencia.ver"
           ],
           "properties": {
             "estado.ver": {
@@ -968,6 +1043,46 @@
                 "no",
                 "por_id",
                 "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "copiloto.preguntar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "grupo.vincular": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "grupo.desvincular": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "alerta.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "capa.sugerencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
                 "sitio",
                 "todos"
               ]
@@ -1008,7 +1123,12 @@
             "pc.claves",
             "pc.portada",
             "api.documentacion",
-            "estaticos.ver"
+            "estaticos.ver",
+            "copiloto.preguntar",
+            "grupo.vincular",
+            "grupo.desvincular",
+            "alerta.ver",
+            "capa.sugerencia.ver"
           ],
           "properties": {
             "estado.ver": {
@@ -1297,6 +1417,46 @@
                 "no",
                 "por_id",
                 "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "copiloto.preguntar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "grupo.vincular": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "grupo.desvincular": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "alerta.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio",
+                "todos"
+              ]
+            },
+            "capa.sugerencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
                 "sitio",
                 "todos"
               ]
@@ -1337,7 +1497,12 @@
             "pc.claves",
             "pc.portada",
             "api.documentacion",
-            "estaticos.ver"
+            "estaticos.ver",
+            "copiloto.preguntar",
+            "grupo.vincular",
+            "grupo.desvincular",
+            "alerta.ver",
+            "capa.sugerencia.ver"
           ],
           "properties": {
             "estado.ver": {
@@ -1616,6 +1781,36 @@
                 "propio",
                 "sitio",
                 "todos"
+              ]
+            },
+            "copiloto.preguntar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.vincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "grupo.desvincular": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "alerta.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "capa.sugerencia.ver": {
+              "type": "string",
+              "enum": [
+                "no"
               ]
             }
           }
@@ -1677,7 +1872,12 @@
               "pc.claves",
               "pc.portada",
               "api.documentacion",
-              "estaticos.ver"
+              "estaticos.ver",
+              "copiloto.preguntar",
+              "grupo.vincular",
+              "grupo.desvincular",
+              "alerta.ver",
+              "capa.sugerencia.ver"
             ]
           },
           "regla": {
@@ -1751,7 +1951,12 @@
                 "pc.claves",
                 "pc.portada",
                 "api.documentacion",
-                "estaticos.ver"
+                "estaticos.ver",
+                "copiloto.preguntar",
+                "grupo.vincular",
+                "grupo.desvincular",
+                "alerta.ver",
+                "capa.sugerencia.ver"
               ]
             }
           },
