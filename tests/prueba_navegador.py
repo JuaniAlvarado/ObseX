@@ -323,6 +323,35 @@ with sync_playwright() as pw:
     chequeo("al marcar resuelta, el informe del equipo lo refleja", esperar(lambda: inf102()["totales"]["resueltas"] == 1, 8) is not None, inf102()["totales"])
     captura(rev, "13_revisor_equipo.png")
 
+    print("Revisor: Reintentar un registro que quedó 'a mano'")
+    if estado()["modo_transcripcion"] == "simulado":
+        import uuid
+        rid_r = str(uuid.uuid4())
+        r = rev.request.post(base + "/api/registros", multipart={
+            "id": rid_r, "creado": "2026-12-09T15:00:00Z", "reportante": "Prueba reintento",
+            "audio": {"name": "audio.webm", "mimeType": "audio/webm", "buffer": bytes([0x1A, 0x45, 0xDF, 0xA3]) + b"0" * 3000}})
+        chequeo("un audio sin clave de voz entra", r.ok, r.status)
+        rev.goto(base + "/revisor.html")
+        item = rev.locator(".item", has_text="Prueba reintento")
+        esperar(lambda: item.count() >= 1, 20)
+        item.first.click()
+        rev.wait_for_selector("#f-resumen", timeout=8000)
+        chequeo("en un registro 'a mano' por falla aparece el botón Reintentar", rev.is_visible("#btn-reintentar"), rev.inner_text("#detalle")[:300])
+        captura(rev, "14_revisor_reintentar.png")
+        rev.click("#btn-reintentar")
+        chequeo("mientras reintenta, el botón lo dice y no se puede volver a apretar",
+                esperar(lambda: rev.locator("#btn-reintentar[disabled]").count() == 1 or rev.is_visible("#reintento-msj"), 5) is not None)
+        chequeo("si vuelve a fallar, muestra el motivo y deja reintentar de nuevo",
+                esperar(lambda: rev.is_visible("#reintento-msj") and "No se pudo ordenar otra vez" in rev.inner_text("#reintento-msj")
+                        and rev.locator("#btn-reintentar:not([disabled])").count() == 1, 20) is not None,
+                rev.inner_text("#detalle")[:400])
+        captura(rev, "15_revisor_reintento_fallido.png")
+        rev.locator(".item").filter(has_not_text="a mano").first.click()
+        esperar(lambda: rev.locator("#f-resumen").count() == 1 and "Prueba reintento" not in rev.inner_text("#detalle"), 8)
+        chequeo("en una ficha que ordenó la IA no aparece", rev.locator("#btn-reintentar").count() == 0)
+    else:
+        print("   (con clave de voz no hay forma segura de forzar la falla: se omite)")
+
     print("Errores de consola")
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()

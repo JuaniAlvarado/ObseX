@@ -207,6 +207,29 @@ def main():
     else:
         chequeo("con audio inválido no se rompe (listo o a_mano)", bool(ra) and ra["estado"] in ("listo", "a_mano"), ra)
 
+    print("Reintentar")
+    s, j = c.json("POST", "/api/registros/" + "0" * 32 + "/reintentar")
+    chequeo("reintentar un registro que no existe da 404", s == 404, (s, j))
+    s, j = c.json("POST", "/api/registros/no..valido/reintentar")
+    chequeo("con un id inválido da 400", s in (400, 404), (s, j))
+    if r:
+        s, j = c.json("POST", f"/api/registros/{rid}/reintentar")
+        chequeo("un registro que ya quedó listo no se vuelve a procesar", s == 200 and j.get("duplicado") is True and j.get("estado") == "listo", (s, j))
+        chequeo("y el detalle no ofrece reintentar", c.json("GET", f"/api/observaciones/{rid}/0")[1].get("puede_reintentar") is False)
+    if ra and ra["estado"] == "a_mano":
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        it = [i for i in b.get("items", []) if i["registro_id"] == rida]
+        chequeo("la bandeja marca que el registro 'a mano' se puede reintentar", bool(it) and it[0]["puede_reintentar"] is True and it[0]["registro_estado"] == "a_mano", it)
+        s, j = c.json("POST", f"/api/registros/{rida}/reintentar")
+        chequeo("el reintento se acepta (202)", s == 202 and j.get("duplicado") is False, (s, j))
+        ra2 = c.esperar(rida)
+        if e.get("modo_transcripcion") == "simulado":
+            chequeo("sin clave de voz vuelve a quedar 'a_mano', lo dice y se puede volver a intentar",
+                    bool(ra2) and ra2["estado"] == "a_mano" and "transcrip" in (ra2["error"] or "").lower()
+                    and c.json("GET", f"/api/observaciones/{rida}/0")[1].get("puede_reintentar") is True, ra2)
+        else:
+            chequeo("el reintento termina (listo o a_mano)", bool(ra2) and ra2["estado"] in ("listo", "a_mano"), ra2)
+
     print("Archivos subidos: tipo y nombre no salen del cliente")
     archivos_subidos(c, a.datos)
 

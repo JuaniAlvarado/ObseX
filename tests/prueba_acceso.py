@@ -108,6 +108,8 @@ with sync_playwright() as pw:
     for ruta in ("/api/bandeja", "/api/export.csv", "/api/observaciones/nada/0"):
         st, _ = pedir(ruta, cab=REMOTO)
         chequeo(f"sin sesión, {ruta} responde 401", st == 401, st)
+    st, _ = pedir("/api/registros/" + "0" * 32 + "/reintentar", {}, REMOTO)
+    chequeo("sin sesión, el botón Reintentar responde 401", st == 401, st)
     st, _ = pedir("/api/bandeja")
     chequeo("tampoco abre directo desde la propia computadora", st == 401, st)
     st, j = pedir("/api/acceso/entrar", {"email": "hse@obsex.demo", "clave": clave + "no"}, {"cf-connecting-ip": "198.51.100.20"})
@@ -163,6 +165,8 @@ with sync_playwright() as pw:
     chequeo("y queda firmado con el nombre de la sesión, no con el que mande el celular", esperar(firmado, 20) is not None)
     r = pc2.request.get(base + "/api/bandeja")
     chequeo("el operador no puede leer la bandeja", r.status == 401, r.status)
+    r = pc2.request.post(base + "/api/registros/" + rid + "/reintentar")
+    chequeo("ni usar Reintentar (es del revisor)", r.status == 401, r.status)
     pc2.goto(base + "/revisor.html")
     chequeo("el panel del revisor le pide otra credencial", esperar(lambda: "para el revisor" in pc2.inner_text(".acc-msj")) is not None)
     pc2.fill(".acc-campo", "martin@obsex.demo")

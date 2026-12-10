@@ -219,8 +219,11 @@ function pintarDetalle() {
   const aprobada = d.estado === 'aprobada' || d.estado === 'corregida';
   const btnResolver = aprobada ? el('button', { class: 'secundario', type: 'button', onclick: () => enviarRevision(d.resuelta_en ? 'reabrir' : 'resolver') }, d.resuelta_en ? 'Reabrir' : 'Marcar resuelta') : null;
   actualizarBotones();
+  const enProceso = d.origen === 'manual' && (d.registro_estado === 'procesando' || d.registro_estado === 'recibido');
+  const btnReintentar = d.puede_reintentar ? el('button', { id: 'btn-reintentar', class: 'secundario', type: 'button' }, 'Reintentar') : null;
+  if (btnReintentar) btnReintentar.addEventListener('click', () => reintentar(d, btnReintentar));
 
-  const url = (ruta) => conPin('/api/registros/' + d.registro_id + ruta);
+  const url =(ruta) => conPin('/api/registros/' + d.registro_id + ruta);
   const bloques = [
     el('div', { class: 'imprimir-titulo' }, el('h1', {}, 'ObseX · Registro de condición observada'),
       el('p', {}, 'Registro ' + d.registro_id + ' · observación ' + (d.idx + 1) + ' · recibido ' + fechaHora(d.recibido))),
@@ -229,7 +232,13 @@ function pintarDetalle() {
       el('p', { style: 'margin:0' }, el('strong', {}, d.equipo.codigo),
         d.equipo.registrado ? ' · ' + d.equipo.nombre + (d.equipo.ubicacion ? ' · ' + d.equipo.ubicacion : '') : ' · no figura en la lista de equipos', ' ',
         el('a', { class: 'no-imprimir', href: '/e/' + encodeURIComponent(d.equipo.codigo), target: '_blank', rel: 'noopener' }, 'Ver ficha del equipo'))) : null,
-    d.error ? el('div', { class: 'bloque' }, el('h3', {}, 'Aviso del sistema'), el('p', { class: 'error', style: 'margin:0' }, d.error)) : null,
+    d.error || d.puede_reintentar || enProceso ? el('div', { class: 'bloque', id: 'aviso-sistema' }, el('h3', {}, 'Aviso del sistema'),
+      d.error ? el('p', { class: 'error', style: 'margin:0' }, d.error) : null,
+      enProceso ? el('p', { style: 'margin:8px 0 0', role: 'status' }, 'Se está volviendo a ordenar este registro…') : null,
+      d.puede_reintentar ? el('div', { class: 'no-imprimir', style: 'margin-top:10px' },
+        el('p', { style: 'margin:0 0 8px' }, 'La ficha quedó para completar a mano porque falló el servicio. Podés volver a intentarlo con el relato y el audio guardados.'),
+        btnReintentar,
+        el('p', { id: 'reintento-msj', class: 'error', role: 'alert', style: 'margin:8px 0 0', hidden: !avisoReintento }, avisoReintento || '')) : null) : null,
     fin.urgente_ahora ? el('div', { class: 'bloque', style: 'border:2px solid var(--alta)' }, el('strong', { style: 'color:var(--alta)' }, 'Peligro inmediato. '), 'Confirmar por radio o teléfono que ya se avisó. Esta aplicación no avisa sola.') : null,
     (d.tiene_audio || d.tiene_foto) ? el('div', { class: 'bloque no-imprimir' }, el('h3', {}, 'Lo que se grabó'),
       d.tiene_audio ? el('audio', { controls: true, preload: 'none', src: url('/audio') }) : null,
@@ -254,6 +263,46 @@ function pintarDetalle() {
     el('div', { class: 'rev-acciones' }, btnAprobar, btnResolver, btnDescartar, btnImprimir),
   ];
   $('detalle').replaceChildren(...bloques.flat().filter(Boolean));
+  avisoReintento = '';
+}
+
+/* ---------------------------------------------------------------- reintentar (registro que quedó "a mano" por una falla) */
+let avisoReintento = '';   // error del último reintento, para mostrarlo al volver a pintar el detalle
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function reintentar(d, btn) {
+  if (sucio && !window.confirm('Hay cambios sin guardar. Al reintentar, la ficha se vuelve a armar y se pierden. ¿Seguir?')) return;
+  const msj = $('reintento-msj');
+  const fallo = (texto) => {
+    btn.disabled = false; btn.textContent = 'Reintentar'; btn.removeAttribute('aria-busy');
+    if (msj) { msj.textContent = texto; msj.hidden = false; }
+  };
+  btn.disabled = true; btn.textContent = 'Reintentando…'; btn.setAttribute('aria-busy', 'true');
+  if (msj) msj.hidden = true;
+  try {
+    await api('/api/registros/' + d.registro_id + '/reintentar', { method: 'POST' });
+  } catch (e) { fallo('No se pudo pedir el reintento: ' + e.message); return; }
+  let r = null;
+  const hasta = Date.now() + 90000;
+  while (Date.now() < hasta) {
+    try { r = await api('/api/registros/' + d.registro_id); } catch (e) { r = null; }
+    if (r && (r.estado === 'listo' || r.estado === 'a_mano')) break;
+    await pausa(1000);
+  }
+  if (!r || (r.estado !== 'listo' && r.estado !== 'a_mano')) { fallo('Sigue procesando. La bandeja se va a actualizar sola cuando termine.'); return; }
+  if (detalleActual !== d) return;   // la persona abrió otra observación mientras tanto
+  sucio = false;
+  ultimaLista = '';
+  if (r.estado === 'listo') {
+    toast('Listo: la ficha se volvió a ordenar');
+    if (r.observaciones.length) abrir(d.registro_id, 0);
+    else { vaciarDetalle(1); toast('Listo: el relato no trae condiciones para registrar'); cargarLista(); }
+    return;
+  }
+  avisoReintento = 'No se pudo ordenar otra vez: ' + (r.error || 'sin detalle').replace(/[.\s]+$/, '') + '. Podés completarla a mano o reintentar más tarde.';
+  try { detalleActual = await api('/api/observaciones/' + d.registro_id + '/' + d.idx); } catch (e) { fallo(avisoReintento); return; }
+  pintarDetalle();
+  cargarLista();
 }
 
 async function enviarRevision(accion, datos) {

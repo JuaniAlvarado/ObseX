@@ -135,6 +135,7 @@ Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 - Bandeja ordenada por urgencia y prioridad (urgentes, alta, media, baja), con el equipo de cada registro.
 - Todos los campos son editables. Los marcados **inferido por la IA** no fueron dichos explícitamente sino deducidos; los faltantes se muestran en rojo.
 - Aprobar sin cambios deja el registro como "aprobada"; con cambios, como "corregida". Un registro aprobado se puede **marcar como resuelto** y reabrir.
+- Un registro que quedó **"a mano" por una falla del servicio** muestra el botón **Reintentar** en el "Aviso del sistema": vuelve a procesar el relato y el audio guardados. Mientras trabaja dice "Reintentando…" y no se puede volver a apretar; si sale, abre la ficha nueva; si vuelve a fallar, muestra el motivo y deja intentarlo de nuevo. El botón no aparece si una persona ya revisó esa ficha.
 - Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF").
 
 ### Equipos (`/equipos.html`)
@@ -148,6 +149,7 @@ Alta y edición de equipos, y generación de la hoja de QR imprimible.
 3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
 4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
 5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado.
+6. **Reintentar** (`POST /api/registros/{id}/reintentar`, solo el revisor): vuelve a correr los pasos 2 a 5 con lo guardado. Solo actúa sobre un registro en "a mano" cuya observación nadie revisó; si una persona ya la aprobó, corrigió o descartó, responde 409 y no la pisa. Es idempotente: si el registro ya se está procesando o ya quedó listo, responde 200 con `"duplicado": true` y no lanza otro proceso. Si sale bien, conserva lo anterior: suma los intentos y deja en el aviso "Ordenada al reintentar. Antes había fallado: …". Sin clave de voz, un audio vuelve a quedar "a mano" con el mismo motivo.
 
 Componentes en `app/`:
 
@@ -171,21 +173,22 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye siete conjuntos de pruebas automáticas (186 chequeos), que se ejecutan en GitHub Actions con cada cambio. Todas corren en modo de prueba, sin llamar a los servicios reales.
+El proyecto incluye ocho conjuntos de pruebas automáticas, que se ejecutan en GitHub Actions con cada cambio (la del modo de prueba de `app/ia.py` todavía no está en el flujo). Todas corren en modo de prueba, sin llamar a los servicios reales.
 
 ```bash
 python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API (41 chequeos)
-python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (18 chequeos)
+python tests/prueba_api.py http://localhost:8000           # API (60 chequeos)
+python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (30 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
-python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (52 chequeos)
+python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (73 chequeos)
 ```
 
 La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
 
 ```bash
 python obsex_pc.py --sin-tunel                             # en otra terminal, con una carpeta de datos vacía
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (35 chequeos)
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (37 chequeos)
 ```
 
 La ventana de la aplicación de escritorio y el cliente para interfaces externas tienen cada uno su prueba, con su propia instancia (los comandos completos están en la cabecera de cada archivo):
@@ -199,13 +202,14 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 
 | Conjunto | Qué cubre |
 |---|---|
-| API | Alta sin duplicados, urgencias, audio sin clave, bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
-| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos y pase a "a mano". |
-| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
+| API | Alta sin duplicados, urgencias, audio sin clave, Reintentar (aceptado, idempotente, 404, vuelve a fallar sin clave), bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
+| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos, pase a "a mano" y botón Reintentar: el servicio falla, vuelve y la ficha se recupera con un solo pedido; dos clics no duplican; una ficha ya revisada no se pisa. |
+| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, Reintentar, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
+| Modo de prueba de `app/ia.py` | Resumen cortado por palabra sin pasar de 90 caracteres ni inventar texto (relatos cortos, largos, con una palabra muy larga y vacíos) y rótulo "simulado". |
 | Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |
 | Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
 | Cliente externo | `integraciones/v0/obsex-cliente.js` desde otro origen: CORS, cola sin conexión, envío único y repregunta. |
-| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque) y hoja de QR verificada con un lector de QR real. |
+| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque), hoja de QR verificada con un lector de QR real y botón Reintentar del revisor (visible solo en registros "a mano", estado de carga y error). |
 
 **Pendiente de validar en condiciones reales:**
 
@@ -245,6 +249,7 @@ Para un piloto en una organización se recomienda agregar autenticación por usu
 | "Sin clave de transcripción" en un registro de voz | Falta `ELEVENLABS_API_KEY`. Escribir el relato, o configurar la clave y reiniciar. |
 | Registros "a mano" con HTTP 401 | La clave de Anthropic es incorrecta o no tiene crédito. |
 | Registros "a mano" con HTTP 404 o 400 | Revisar `ANTHROPIC_MODEL`. |
+| Registros "a mano" por una caída momentánea del servicio (por ejemplo, HTTP 500) | Botón **Reintentar** en el detalle del revisor, cuando el servicio vuelva. |
 | Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
 | Se ve una versión anterior de la página | Recargar una vez con conexión. |
 

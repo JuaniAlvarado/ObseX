@@ -20,7 +20,7 @@ llamada a Claude que se describe abajo.
 ## Lo que hay
 
 - **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D.
-- **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla.
+- **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla. Desde la bandeja, el revisor puede **Reintentar** un registro que quedó "a mano" por una falla del servicio (probado solo contra un servidor simulado y en modo de prueba; sin verificar con ElevenLabs ni Claude reales).
 - **Aplicación de PC:** bandeja del revisor (aprobar, corregir, descartar, resolver), equipos y hoja de QR, pestaña Celular (QR del túnel, claves, foto de fondo), apagado.
 - **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor.
 - **Paquete de Windows:** `ObseX.exe` con Python empaquetado (se publica como Release).
@@ -78,7 +78,7 @@ En una computadora con Windows del equipo:
 ## Pendientes, en orden
 
 1. **Confirmar la ficha de Claude con claves reales:** abrir la aplicación, grabar un relato por voz desde el celular y ver la ficha en la bandeja. Si cae en "completar a mano", el error completo queda en el registro (campo `error`). Medir el tiempo; si es mucho, probar `ANTHROPIC_MODEL=claude-haiku-5-5`.
-2. **Botón "Reintentar"** para los registros que quedaron "a mano" por una falla del servicio.
+2. **Botón "Reintentar":** hecho en la rama `backend-ia/reintentar` (falta revisarlo y fusionarlo). Queda probarlo con claves reales cuando caiga un registro "a mano". El modelo alternativo automático va aparte (ítem 1.1 de `docs/propuestas/README.md`).
 3. **Video con registro real** para reemplazar el que se grabó en modo de prueba (`herramientas/video/README.md`).
 4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado.
 5. Lo que sigue está en `docs/HOJA_DE_RUTA.md`.
