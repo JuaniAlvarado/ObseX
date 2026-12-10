@@ -1,0 +1,276 @@
+{
+  "tipo": "obsex.observacion",
+  "version_contrato": "1",
+  "id": "8d0f2b6a-5c1e-4f7a-9b3d-2e6a1c4f8b90:0",
+  "registro_id": "8d0f2b6a-5c1e-4f7a-9b3d-2e6a1c4f8b90",
+  "idx": 0,
+  "estado": "aprobada",
+  "resuelta": false,
+  "resuelta_en": null,
+  "modo": "real",
+  "sitio": "principal",
+  "hora_observacion": {
+    "valor": null,
+    "fuente": null,
+    "estado": "faltante"
+  },
+  "capturado_en": "2026-12-10T13:02:10+00:00",
+  "recibido_en": "2026-12-10T13:02:40+00:00",
+  "revisado_en": "2026-12-10T15:10:00+00:00",
+  "revisor": "hse@obsex.demo",
+  "reportante": "Operario de ejemplo",
+  "equipo": {
+    "codigo": "TE-401",
+    "nombre": "Tablero eléctrico TE-401",
+    "codigo_externo": null,
+    "sistema_externo": null
+  },
+  "ficha": {
+    "campos": {
+      "resumen": {
+        "valor": "Bloqueo y etiquetado bien aplicado en el tablero TE-401",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "dejaron el candado y la tarjeta puestos"
+      },
+      "tipo_condicion": {
+        "valor": "electrico",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "categoria_peligro": {
+        "valor": "energia_electrica",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "acto_o_condicion": {
+        "valor": "acto",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "lugar": {
+        "valor": "sala eléctrica",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "en la sala eléctrica"
+      },
+      "equipo": {
+        "valor": "TE-401",
+        "fuente": "declarado",
+        "estado": "dicho"
+      },
+      "tarea_en_curso": {
+        "valor": "Mantenimiento del tablero",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "antes de abrir el tablero"
+      },
+      "descripcion": {
+        "valor": "El equipo de mantenimiento dejó candado y tarjeta puestos antes de abrir el tablero.",
+        "fuente": "relato",
+        "estado": "dicho"
+      },
+      "potencial_dano": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "exposicion_personas": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "control_afectado": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "accion_inmediata": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "casi_accidente_o_evento": {
+        "valor": false,
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "hora_observacion": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "posible_incidente": {
+        "valor": false,
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "prioridad_sugerida": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "riesgo_probabilidad": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "riesgo_severidad": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "positiva": {
+        "valor": true,
+        "fuente": "declarado",
+        "estado": "dicho"
+      }
+    },
+    "motivo_prioridad": "",
+    "peligro_inmediato": {
+      "valor": false,
+      "fuente": "deducido",
+      "estado": "deducido",
+      "senales": [],
+      "confirmar_urgencia": false
+    },
+    "confianza": {
+      "valor": 0.8,
+      "rotulo": "no_calibrada"
+    }
+  },
+  "propuesta_ia": {
+    "campos": {
+      "resumen": {
+        "valor": "Bloqueo y etiquetado bien aplicado en el tablero TE-401",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "dejaron el candado y la tarjeta puestos"
+      },
+      "tipo_condicion": {
+        "valor": "electrico",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "categoria_peligro": {
+        "valor": "energia_electrica",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "acto_o_condicion": {
+        "valor": "acto",
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "lugar": {
+        "valor": "sala eléctrica",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "en la sala eléctrica"
+      },
+      "equipo": {
+        "valor": "TE-401",
+        "fuente": "declarado",
+        "estado": "dicho"
+      },
+      "tarea_en_curso": {
+        "valor": "Mantenimiento del tablero",
+        "fuente": "relato",
+        "estado": "dicho",
+        "cita": "antes de abrir el tablero"
+      },
+      "descripcion": {
+        "valor": "El equipo de mantenimiento dejó candado y tarjeta puestos antes de abrir el tablero.",
+        "fuente": "relato",
+        "estado": "dicho"
+      },
+      "potencial_dano": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "exposicion_personas": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "control_afectado": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "accion_inmediata": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "casi_accidente_o_evento": {
+        "valor": false,
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "hora_observacion": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "posible_incidente": {
+        "valor": false,
+        "fuente": "deducido",
+        "estado": "deducido"
+      },
+      "prioridad_sugerida": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "riesgo_probabilidad": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "riesgo_severidad": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante"
+      },
+      "positiva": {
+        "valor": true,
+        "fuente": "declarado",
+        "estado": "dicho"
+      }
+    },
+    "motivo_prioridad": "",
+    "peligro_inmediato": {
+      "valor": false,
+      "fuente": "deducido",
+      "estado": "deducido",
+      "senales": [],
+      "confirmar_urgencia": false
+    },
+    "confianza": {
+      "valor": 0.8,
+      "rotulo": "no_calibrada"
+    }
+  },
+  "faltantes": [
+    "accion_inmediata",
+    "control_afectado",
+    "exposicion_personas",
+    "hora_observacion"
+  ],
+  "inferido": [
+    "acto_o_condicion",
+    "casi_accidente_o_evento",
+    "categoria_peligro",
+    "posible_incidente",
+    "tipo_condicion"
+  ],
+  "peligro_inmediato": {
+    "valor": false,
+    "confirmar_urgencia": false
+  },
+  "enlace": "https://obsex.ejemplo.test/revisor#8d0f2b6a-5c1e-4f7a-9b3d-2e6a1c4f8b90:0",
+  "modificado_en": "2026-12-10T15:10:00+00:00",
+  "positiva": true
+}

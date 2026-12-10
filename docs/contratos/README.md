@@ -6,9 +6,9 @@ ficha v1) **no cambia** hasta H10: ese hito copia `ficha_v2.schema.json` a `prom
 
 | Archivo | Qué fija | ADR | Lo usa en la Ola 2 |
 |---|---|---|---|
-| [ficha_v2.schema.json](ficha_v2.schema.json) | Salida del pipeline de IA: cada campo con `valor`, `fuente` y `estado`; peligro inmediato; 0 a 2 aclaraciones; confianza opcional "no calibrada"; resultado `ia` o `a_mano` | [0014](../decisiones/0014-contrato-del-pipeline-de-ia.md) | backend-ia (prompt, validación, coherencia); frontend-campo (bandeja y aclaraciones) |
-| [observacion_v1.schema.json](observacion_v1.schema.json) | Contrato `obsex.observacion.v1`: API de lectura, webhooks y CSV de integración, con las tres horas separadas | [0015](../decisiones/0015-api-versionada.md) | backend-ia (H21); seguridad-datos (qué sale y a quién) |
-| [cola.schema.json](cola.schema.json) | Ítem de la cola del celular (IndexedDB v2): ids, huella, adjuntos con `recibidos`, espera | [0012](../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) | frontend-campo (H5) |
+| [ficha_v2.schema.json](ficha_v2.schema.json) | Salida del pipeline de IA: cada campo con `valor`, `fuente` y `estado`; peligro inmediato; 0 a 2 aclaraciones; confianza opcional "no calibrada"; resultado `ia` o `a_mano`; campo opcional `positiva` (ADR 0025: la declara el operario o la dice el relato, sin prioridad ni urgencia; sin el campo, condición) | [0014](../decisiones/0014-contrato-del-pipeline-de-ia.md), [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia (prompt, validación, coherencia); frontend-campo (bandeja y aclaraciones) |
+| [observacion_v1.schema.json](observacion_v1.schema.json) | Contrato `obsex.observacion.v1`: API de lectura, webhooks y CSV de integración, con las tres horas separadas; `positiva` opcional, igual a la de la ficha | [0015](../decisiones/0015-api-versionada.md), [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia (H21); seguridad-datos (qué sale y a quién) |
+| [cola.schema.json](cola.schema.json) | Ítem de la cola del celular (IndexedDB v2): ids, huella, adjuntos con `recibidos`, espera; ítems de ronda con `secuencia` (`ronda_item`, `ronda_cierre` y la novedad como `registro`) | [0012](../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md), [0025](../decisiones/0025-capacidades-de-campo.md) | frontend-campo (H5 y H34) |
 | [cola_transiciones.json](cola_transiciones.json) y [su esquema](cola_transiciones.schema.json) | Máquina de estados de la cola: estados técnicos, transiciones y quién dispara cada una | [0012](../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) | frontend-campo; producto-docs y diseno-ux completan `en_pantalla` |
 | [capa.schema.json](capa.schema.json) | Acción CAPA acotada con evidencias "antes" y "después" y plazo de ejemplo rotulado | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H11) |
 | [traspaso.schema.json](traspaso.schema.json) | Traspaso de turno: lista determinística, borrador de IA rotulado, confirmación | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H13) |
@@ -16,6 +16,8 @@ ficha v1) **no cambia** hasta H10: ese hito copia `ficha_v2.schema.json` a `prom
 | [copiloto_pregunta.schema.json](copiloto_pregunta.schema.json) y [copiloto_respuesta.schema.json](copiloto_respuesta.schema.json) | Pregunta sin sitio; respuesta con consultas tipadas, citas que salen de ellas (con su marca `[n]` en el texto y su ficha corta), cifras con su consulta y respuestas fijas | [0021](../decisiones/0021-copiloto-preguntale-a-obsex.md) | backend-ia y frontend-campo (H31) |
 | [alerta_patron.schema.json](alerta_patron.schema.json) | Alerta de patrón con ejes en lista cerrada (sin personas), n, ventana y umbral de ejemplo; miembros con ficha corta; útil, no útil o descartada | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H30) |
 | [sugerencia_capa.schema.json](sugerencia_capa.schema.json) | Sugerencia de CAPA: casos verificados con su ficha corta, contención y causa raíz separadas, cada ítem citado; sin nivel ni plazo; sin IA externa, solo la lista de casos | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H29) |
+| [estado_equipo.schema.json](estado_equipo.schema.json) | Estado crítico de un equipo: movimiento del historial (vista interna, con la persona) o vigente en el QR y en la lista de equipos (vista pública, sin persona, con `copia_en`); `actor.origen` solo `persona`; leyenda fija | [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia y frontend-campo (H32) |
+| [ronda.schema.json](ronda.schema.json) | Ronda y su parte consolidado: ítems en orden de `secuencia`, motivo en `no_accesible`, registro en `con_novedad`, visto de a uno, `faltan` con los huecos, `confidencial` siempre `false` | [0025](../decisiones/0025-capacidades-de-campo.md) | backend-ia y frontend-campo (H34) |
 | `seguridad/` | Auditoría, sesiones y claves | — | **Es de seguridad-datos.** Este README no la describe |
 
 La **ficha corta** (id, sitio, equipo, lugar, fecha, resumen de hasta 120 caracteres, tipo, prioridad, si está revisada y si es
@@ -45,7 +47,13 @@ Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la bibliote
    suban sobre el esquema de hoy, que sus `CHECK` y triggers rechacen lo que tienen que rechazar (incluidos `UPDATE`, `DELETE` e
    `INSERT OR REPLACE` en `auditoria`, y un evento fuera de cadena), que la cadena de ejemplo de `seguridad/ejemplos/` entre
    entera, y que al bajarlas el esquema quede igual;
-5. que las migraciones 0015 a 0019 de la IA proactiva (ADR 0020 a 0022) suban después de las del ADR 0013 y bajen: que FTS5
+5. que las migraciones 0015 a 0017 de las capacidades de campo (ADR 0025) suban después de las del ADR 0013 y bajen: que el
+   historial del estado crítico no se edite ni se borre y no acepte un rol que no sea supervisor o analista (ni la IA), ni
+   poner uno vigente; que una positiva no la marque la IA ni tenga serie ni CAPA; que un ítem de ronda tenga secuencia única
+   desde 1, motivo si es `no_accesible`, registro si es `con_novedad`, el sitio de su ronda, y que se marque visto una sola
+   vez y nunca si es una novedad;
+6. que las migraciones 0020 a 0024 de la IA proactiva (ADR 0020 a 0022, que todavía las citan como 0015 a 0019) suban
+   después y bajen: que FTS5
    encuentre sin tildes, que no se pueda vincular sin una persona, ni a dos grupos, ni entre sitios (al insertar y al vincular),
    que una sugerencia de la IA sin razones y desvincular sin motivo se rechacen, que una alerta bajo el umbral o repetida se
    rechace, que marcarla útil o no útil pida quién y cuándo, y que una sugerencia "sin antecedentes" no traiga ítems; y que la
@@ -62,6 +70,10 @@ esas palabras queda en la descripción del campo y, cuando importa, en una funci
 | `fuente` y `estado` coinciden (relato o declarado ⇒ dicho; foto o deducido ⇒ deducido; nulo ⇒ faltante) y `valor` es nulo solo si falta | `coherencia_ficha` y `coherencia_observacion_v1` |
 | Una aclaración apunta a una observación que existe y a un campo faltante o deducido; una ficha "a mano" no tiene aclaraciones | `coherencia_ficha` |
 | `faltantes` e `inferido` del contrato v1 coinciden con la ficha; `id` = `{registro_id}:{idx}` | `coherencia_observacion_v1` |
+| Positiva: la declara el operario o la dice el relato (no se deduce); sin prioridad, potencial de daño, riesgo ni urgencia; esos campos no cuentan como faltantes; `positiva` del contrato v1 igual a la de la ficha; no se resuelve | `coherencia_ficha` y `coherencia_observacion_v1` (y en la base: `CHECK` y triggers de la migración 0016) |
+| Estado crítico: la vista pública sin persona, solo lo vigente y con `copia_en`; la interna con persona; poner pide texto | `coherencia_estado_equipo` (y en la base: triggers de la migración 0015) |
+| Ronda: secuencias únicas desde 1 y en orden; motivo solo en `no_accesible`; registro solo en `con_novedad`, que no se marca visto; `faltan` = los huecos | `coherencia_ronda` (y en la base: `CHECK` y triggers de la migración 0017) |
+| Cola: un `ronda_item` lleva ronda, secuencia, equipo y cómo se identificó, sin adjuntos; la novedad va como `registro`; el cierre lleva `items_declarados` | `coherencia_cola` |
 | Cierre con evidencia "después"; quien cierra no verifica; rechazo o anulación con motivo | `coherencia_capa` (y en la base: `CHECK` y trigger del ADR 0013) |
 | Traspaso confirmado con quién y cuándo; el borrador solo cita ids de la lista | `coherencia_traspaso` |
 | Grupo: urgencia = máxima de los miembros; vincular con persona; puntaje = suma de las razones; razones contra otro miembro; ficha del mismo sitio | `coherencia_grupo` (y en la base: `CHECK` y triggers de la migración 0016) |

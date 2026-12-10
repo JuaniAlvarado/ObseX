@@ -532,8 +532,8 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   (`reportes` o `condiciones`); el mismo comparador arma las series de la recurrencia de H14 (ventana de 30 días); en cada
   sugerencia, las razones por separado (mismo QR, horas de diferencia, lugar, palabras en común) y la ficha corta.
 - **Dueño:** backend-ia; pantalla frontend-campo; textos producto-docs; eventos y permisos seguridad-datos (ADR 0023).
-  **Tamaño:** M–L. **Depende de:** H9 (`trabajos_ia`), H10 (ficha v2), H11 (acciones) y el ADR 0023. **Migraciones:** 0015
-  `busqueda_texto` y 0016 `grupos`.
+  **Tamaño:** M–L. **Depende de:** H9 (`trabajos_ia`), H10 (ficha v2), H11 (acciones) y el ADR 0023. **Migraciones:** 0020
+  `busqueda_texto` y 0021 `grupos`.
 - **Hecho cuando** `tests/prueba_agrupar.py` (sin red, con el falso de IA en Python): tres registros sembrados con el mismo QR en
   2 h dan un grupo `propuesto` con dos sugerencias y **ningún** miembro `vinculado` hasta un `POST` con sesión; un registro de otro
   sitio o de hace 13 h no es candidato; el falso devolviendo un id que no se envió no crea sugerencia; el falso que rechaza
@@ -551,7 +551,7 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   formulario; `acciones.tipo_accion`, `causa_raiz` y `sugerencia_id`; cada caso con su ficha corta. Sin IA externa o con
   `IA_SUGERENCIA_CAPA=no`, la misma lista de casos por reglas, sin redacción y rotulada "Casos parecidos por reglas, sin IA.".
 - **Dueño:** backend-ia; pantalla frontend-campo. **Tamaño:** M. **Depende de:** H28, H11 y H14 (clase de equipo, opcional).
-  **Migraciones:** 0017 `sugerencias_capa`.
+  **Migraciones:** 0022 `sugerencias_capa`.
 - **Hecho cuando** `tests/prueba_sugerencia_capa.py`: sin acciones verificadas parecidas, la respuesta es la fija "sin
   antecedentes" y el falso de IA **no recibe ningún pedido**; en modo sin IA externa, con casos sembrados, la respuesta trae
   los casos, `modo = "sin_ia"`, contención y causa raíz vacías y el falso tampoco recibe nada; con dos casos sembrados, un ítem del falso que cita `k4` (inexistente)
@@ -568,7 +568,7 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   condiciones en ficha corta, y la persona la marca útil, no útil o descartada (HU-111);
   resumen semanal con `ia.resumir()` y citas y cifras verificadas, o solo la tabla sin IA.
 - **Dueño:** backend-ia; panel frontend-campo; umbrales y textos producto-docs. **Tamaño:** M. **Depende de:** H28 (condiciones),
-  H14 (sector y `parametros`), H11 (vencidas) y H16 (cálculos de indicadores). **Migraciones:** 0018 `patrones`.
+  H14 (sector y `parametros`), H11 (vencidas) y H16 (cálculos de indicadores). **Migraciones:** 0023 `patrones`.
 - **Hecho cuando** `tests/prueba_patrones.py` con el reloj y la base sembrados: 3 condiciones eléctricas en P-101 en el turno
   22-06 en 14 días dan una alerta con `n = 3`, sus miembros y el umbral "ejemplo"; con 2 no hay alerta; correr el trabajo dos
   veces deja una sola; tres reportes agrupados cuentan como una condición; fichas pendientes y simuladas no cuentan (las
@@ -586,7 +586,7 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   `consultas_copiloto` con retención; pantalla con el rótulo y las citas como enlaces.
 - **Dueño:** backend-ia; pantalla frontend-campo; matriz y retención seguridad-datos (ADR 0023). **Tamaño:** M–L. **Depende de:**
   H28 (unidad `condiciones` y `fichas_texto`), H6 (sitio de la sesión), H10, y la decisión del dueño sobre la transferencia
-  internacional. **Migraciones:** 0019 `copiloto`.
+  internacional. **Migraciones:** 0024 `copiloto`.
 - **Hecho cuando** `tests/prueba_copiloto.py` contra el falso de IA: el falso que pide `contar` con un parámetro `sitio` recibe
   un error y nunca ve datos de otro sitio; un usuario del pad 7 que pregunta por el pad 9 recibe "no encontré"; el falso que
   cita una ficha que no devolvió ninguna consulta de esa pregunta termina con la cita quitada, su marca borrada y el aviso;
@@ -598,6 +598,91 @@ externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023.
   apagado o en modo sin IA externa la respuesta es "no disponible" sin pedido; el falso que rechaza `responder` forzado da una
   respuesta por el camino sin forzar o la lista sin redacción; cada pregunta queda en `consultas_copiloto` y en la auditoría
   con el hash de la pregunta. `prueba_navegador.py`: la respuesta se ve con el rótulo y los enlaces a las fichas.
+
+---
+
+## Bloque C3: capacidades de campo (decisiones del dueño del 10/12/2026; Ola 1 de diseño)
+
+Cuatro capacidades que pidió el dueño para el trabajo en campo. Diseño (Propuesta): [ADR 0025](../../decisiones/0025-capacidades-de-campo.md);
+contratos `estado_equipo` y `ronda`, y los campos nuevos de `ficha_v2`, `observacion_v1` y `cola`, en `docs/contratos/`. Las
+decisiones de producto (orden, quién puede qué, qué se ve en público, qué se cuenta) las aprobó el dueño y están en el ADR 0025,
+sección "Decisiones del dueño". Reglas comunes: nada de esto bloquea capturar (regla 4); la IA no pone estados, no marca
+positivas y no toca los ítems de ronda sin relato (regla 2); sin paquetes nuevos ni lector de QR propio (regla 8). Las
+migraciones 0015 a 0019 van antes que las de la IA proactiva (0020 a 0024) porque no dependen de ellas (ADR 0013, "Orden
+único"). Van en este orden (decisión 1):
+
+### H32. Estado crítico de equipo en el QR
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 2, y [estado_equipo](../../contratos/estado_equipo.schema.json).
+- **Entregables:** tabla `estados_equipo` (historial de solo agregado); rutas para poner y levantar (`supervisor_turno` o
+  `analista_hse`, con sesión) y para ver el historial; en `GET /api/equipos`, `copia_en` y `estados_criticos` (vista pública);
+  en el informe del QR, los vigentes con tipo, texto y fecha, sin nombre, y la leyenda fija ("Solo informativo: no reemplaza el
+  bloqueo y etiquetado."); en el celular, "Estado al {copia_en}" con la lista guardada; permisos y eventos de seguridad-datos.
+- **Dueño:** backend-ia (servidor); frontend-campo (QR, lista y pantalla de carga); diseno-ux (leyenda y color, de `:root`);
+  seguridad-datos (permisos y eventos). **Tamaño:** S–M. **Depende de:** H4 paso 7 (`rutas/equipos.py`), H6 (sesión con rol)
+  y H7 (auditoría). **Migraciones:** 0015 `estado_equipo`.
+- **Hecho cuando** `prueba_api.py`: registrar sobre un equipo con etiqueta roja da la misma respuesta que sin ella; poner un
+  estado sin sesión da 401, con rol `operario` 403 y con `supervisor_turno` 201; poner el mismo tipo vigente da 409; levantarlo
+  deja dos filas en el historial y el QR deja de mostrarlo; `GET /api/equipos` y el informe del QR traen tipo, texto, fecha y
+  `copia_en` y ningún nombre ni `usuario_id`; cada movimiento queda en la auditoría. `prueba_navegador.py`: sin red, el celular
+  muestra el aviso guardado con "Estado al …" y la leyenda fija; ningún texto de pantalla dice "liberado".
+
+### H33. Observaciones positivas
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 3; campo `positiva` en
+  [ficha v2](../../contratos/ficha_v2.schema.json) y en [observacion_v1](../../contratos/observacion_v1.schema.json).
+- **Entregables:** chip "positiva" en el celular; `positiva` en `prompts/esquema_respuesta.json` y en
+  `prompts/sistema_estructurar.md` (solo si el relato lo dice; nunca deducida); columnas `observaciones.positiva` y
+  `positiva_por`; en la revisión, marcarla o desmarcarla, con auditoría; fuera de "abiertas", de los totales del QR, del mapa,
+  de CAPA y de la recurrencia; ninguna métrica por persona.
+- **Dueño:** backend-ia (prompt y servidor); frontend-campo (chip y bandeja); producto-docs (glosario y `docs/producto/metricas.md`).
+  **Tamaño:** S–M. **Depende de:** H10 (ficha v2), H11 (acciones, para el trigger), H14 (series, para el `CHECK`; si H14 se
+  atrasa, ver ADR 0025, sección 1) y H4 paso 8. **Migraciones:** 0016 `positiva`.
+- **Hecho cuando** `prueba_api.py`: un registro con el chip "positiva" da una ficha con `positiva` declarada y sin prioridad;
+  aprobada, no suma a `abiertas` ni a `urgentes_abiertas` del QR; crear una acción de CAPA sobre ella da 409; no entra a ninguna
+  serie de recurrencia; una ficha vieja sin el campo se lee como condición; una propuesta del falso de IA con `positiva`
+  deducida no llega como positiva a la bandeja (la frena la coherencia de ADR 0014). `prueba_modelo_sin_forzar.py` sigue en
+  verde. Una prueba de código verifica que ninguna consulta cuente positivas por persona.
+
+### H34. Ronda de inspección sin señal, con parte consolidado
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), secciones 4 y 5; [ronda](../../contratos/ronda.schema.json)
+  y [cola](../../contratos/cola.schema.json).
+- **Entregables:** IndexedDB v2 con el almacén `rondas` y el índice `por_ronda` (en la misma subida de versión que H5: si H5 sale
+  antes, ya los trae); pantalla de ronda (empezar, ítem por QR con la cámara del teléfono o por el selector, "Sin novedad", "No
+  accesible" con motivo, "Contar una novedad", cerrar); envío en lote con resultado por ítem; rutas de lote y de cierre sin
+  sesión, con firma `declarado`; `PUT /api/v1/registros/{id}` acepta `ronda`; parte consolidado con `faltan`; "visto" de a uno.
+- **Dueño:** frontend-campo (celular y cola); backend-ia (rutas y servicio); diseno-ux (pantalla de ronda para usar con guantes);
+  producto-docs (textos del parte); seguridad-datos (permisos y eventos). **Tamaño:** M–L. **Depende de:** H5 (cola v2), H4
+  pasos 7 y 8, H6 (firma y roles) y H7 (auditoría del visto). **Migraciones:** 0017 `rondas`; IndexedDB v1→v2 (la misma de H5).
+- **Hecho cuando** `prueba_navegador.py`: una ronda de 5 ítems sin red numera de 1 a 5 aunque el reloj del celular retroceda
+  entre ítems; al volver la red, con el servidor rechazando el ítem 3, llegan 1, 2, 4 y 5 y el 3 queda en "Requiere atención",
+  sin borrarse; `/e/P-101` sin red abre la pantalla del equipo con la ronda en curso; una base v1 abre como v2 sin perder nada.
+  `prueba_api.py`: un `sin_novedad` sin texto se acepta; un lote con un ítem inválido guarda los demás; reenviar el mismo lote
+  da 200 por ítem sin duplicar; el parte de una ronda con un hueco lo muestra en `faltan`; marcar visto sin sesión da 401, un
+  `con_novedad` da 409 y el mismo ítem dos veces da 409; no hay ruta para marcar varios.
+
+### H35. Reporte confidencial por sitio
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 6 (lo que tiene que cumplir); el ADR propio y la
+  migración los escribe seguridad-datos.
+- **Entregables:** política por sitio, apagada de entrada; custodia de la identidad; revelación por dos personas (ninguna, el
+  Administrador), con auditoría; audio fuera de la bandeja; la ronda no puede ser confidencial.
+- **Dueño:** seguridad-datos; backend-ia y frontend-campo para las pantallas; el dictamen del abogado es una tarea del equipo
+  humano. **Tamaño:** M. **Depende de:** H6, H7, H34 (`registros.ronda_id`) y el dictamen del abogado. **Migraciones:** 0018
+  `identidad_por_sitio` (seguridad-datos).
+- **Hecho cuando** (lo completa seguridad-datos en su ADR): un registro confidencial no muestra quién lo hizo en la bandeja, el
+  CSV, la API ni el informe del QR; su audio da 404 a todos; revelar pide dos personas distintas y ninguna puede ser el
+  Administrador; cada paso queda en la auditoría; custodiar un registro de una ronda se rechaza.
+
+### H36. Plano de planta y mapa de calor (después del piloto)
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 7.
+- **Entregables:** planos por sitio o por sector; pines de equipos y ubicaciones técnicas; ubicación de la observación desde el
+  QR y, en la PC, tocando el plano; mapa de calor de condiciones aprobadas y no resueltas, con crítico, capa de pendientes,
+  simuladas excluidas y contadas, y lista aparte de las sin ubicar.
+- **Dueño:** backend-ia (servidor); frontend-campo (pantalla de la PC); diseno-ux (colores del mapa); arquitectura (migración
+  0019). **Tamaño:** M–L. **Depende de:** el piloto, H14 (ubicaciones técnicas con padre) y H4 paso 9; si se acepta, H28 (un
+  grupo cuenta una vez). **Migraciones:** 0019 `planos`.
+- **Hecho cuando** `prueba_api.py`, con una base sembrada ficticia: el mapa cuenta 3 donde hay 3 condiciones aprobadas sin
+  resolver y no cuenta una resuelta, una positiva ni una pendiente (que sale en su capa); una simulada no se dibuja y suma a "N
+  del modo de prueba no se muestran"; una observación de un equipo sin pin va a la lista aparte; crítico cuenta `urgente_ahora`
+  y prioridad alta. `prueba_navegador.py`: tocar el plano en la PC ubica una observación sin QR y queda `ubicada_por = persona`.
 
 ---
 
@@ -691,6 +776,10 @@ H20, H21 y lo que suman H5, H9, H10 y H15) van antes; H12, el borrador de H13 y 
 son chicos y entran en sprints que ya tenían trabajo, uno detrás del otro dentro del mismo carril: si no alcanzan, se corre la
 fecha del piloto; no se saca ningún P0.
 
+**Bloque C3 (H32 a H36):** todavía sin sprint; lo decide el dueño (punto 11 de "Qué necesito que confirme el dueño").
+Propuesta [O]: H32 y H33 apenas estén H6, H7, H10 y H11 (sprint 10 en adelante, en el carril de servidor y de interfaz); H34
+con H5 si se adelanta la subida de IndexedDB, y si no, después; H35 después del dictamen del abogado; H36 después del piloto.
+
 ---
 
 ## Decisiones técnicas concretas
@@ -773,6 +862,9 @@ Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las reco
     días; 24 h de espera por los adjuntos; lo que sale de la foto cuenta como "deducido".
 16. **Auditoría:** retención de 5 años o más, a confirmar con un abogado; sello HMAC opcional (`AUDITORIA_CLAVE`); al tapar una
     foto ya recibida se borra la original.
+17. **Capacidades de campo** (pedido "Ola 1 · Expansión de campo"): las decisiones 1 a 7 (orden, estado crítico, positivas,
+    ronda, confidencial, plano y mapa de calor) quedan registradas en el [ADR 0025](../../decisiones/0025-capacidades-de-campo.md);
+    la 8 (recurrencia por condición: sitio, objeto y falla en 30 días) en el ADR 0013, que la anota como aprobada.
 
 Siguen abiertas: 13 (fichas "a mano"), 16 (demostración con fecha), los límites diarios de la credencial de dispositivo, y la
 persona para 0.3 con la cuenta y el dominio del túnel con nombre.
@@ -800,3 +892,7 @@ Lo que ya confirmó está en la sección anterior y no se repite. Falta:
 9. **Tareas del equipo humano T1 a T15:** quién toma cada una (la columna "Quién" es una propuesta) y la fecha real de inicio
     del piloto, para convertir las fechas relativas.
 10. **Sociedad:** Neuquén (Compre Neuquino) o IGJ (T1), y si se ofrece IA local o solo el modo "sin IA externa" (H24, H26).
+
+**Nuevas, por las capacidades de campo**
+11. **Dónde entra el Bloque C3** (H32 a H36) en el calendario: antes del piloto (lo corre) o durante el piloto. La propuesta
+    está en "Calendario sugerido".

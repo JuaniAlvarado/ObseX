@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "obsex/cola.v2.item",
-  "title": "Ítem de la cola del celular, IndexedDB v2 (ADR 0012)",
-  "description": "El Blob del adjunto va en 'datos' y no se describe acá. Estados técnicos; los nombres en pantalla los propone producto-docs.",
+  "title": "Ítem de la cola del celular, IndexedDB v2 (ADR 0012 y 0025)",
+  "description": "El Blob del adjunto va en 'datos' y no se describe acá. Estados técnicos; los nombres en pantalla los propone producto-docs. Ronda (ADR 0025): 'ronda_item' es un 'sin_novedad' o 'no_accesible' (sin adjuntos, se envía en lote); 'ronda_cierre' cierra la ronda; una novedad es un 'registro' con ronda_id, secuencia y resultado 'con_novedad'. Coherencia en comprobar.py (coherencia_cola).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,7 +25,9 @@
       "type": "string",
       "enum": [
         "registro",
-        "aclaracion"
+        "aclaracion",
+        "ronda_item",
+        "ronda_cierre"
       ]
     },
     "estado": {
@@ -93,7 +95,8 @@
         "type": "string",
         "maxLength": 40
       },
-      "maxItems": 3
+      "maxItems": 3,
+      "description": "Chips que tocó el operario. El chip 'positiva' (ADR 0025) llega a la ficha como positiva con fuente 'declarado'."
     },
     "hora_declarada": {
       "type": [
@@ -191,6 +194,76 @@
     "version_app": {
       "type": "string",
       "maxLength": 20
+    },
+    "ronda_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "ADR 0025: la ronda del ítem ('ronda_item', 'ronda_cierre' o un 'registro' con novedad)."
+    },
+    "secuencia": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Entera, desde 1, asignada al guardar en la misma transacción que sube el contador de la ronda (almacén 'rondas'). Ordena el envío de la ronda; 'creado' es informativo."
+    },
+    "resultado": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "sin_novedad",
+        "no_accesible",
+        "con_novedad",
+        null
+      ]
+    },
+    "motivo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "description": "Solo y siempre en 'no_accesible'."
+    },
+    "como": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "qr",
+        "selector",
+        null
+      ],
+      "description": "Cómo se identificó el equipo: la cámara del teléfono (/e/CODIGO) o el selector."
+    },
+    "items_declarados": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Solo en 'ronda_cierre'."
+    },
+    "iniciada_cliente": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Solo en 'ronda_cierre'. Informativa."
+    },
+    "cerrada_cliente": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Solo en 'ronda_cierre'. Informativa."
     }
   }
 }

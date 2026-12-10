@@ -1,0 +1,41 @@
+{
+  "version": "ronda.v1",
+  "id": "a4f0c2d8-6e1b-4c3a-9f7d-1b2e3c4d5e6f",
+  "sitio": "principal",
+  "firma": "declarado",
+  "reportante": "Operario de ejemplo",
+  "iniciada_cliente": "2026-12-10T14:00:00.000Z",
+  "cerrada_cliente": null,
+  "items_declarados": null,
+  "confidencial": false,
+  "recibida": "2026-12-10T14:20:00+00:00",
+  "items": [
+    {
+      "id": "it-0001",
+      "secuencia": 1,
+      "equipo": "P-102",
+      "como": "qr",
+      "resultado": "sin_novedad",
+      "motivo": null,
+      "registro_id": null,
+      "creado_cliente": "2026-12-10T09:11:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": null
+    },
+    {
+      "id": "it-0003",
+      "secuencia": 3,
+      "equipo": "TE-401",
+      "como": "qr",
+      "resultado": "sin_novedad",
+      "motivo": null,
+      "registro_id": null,
+      "creado_cliente": "2026-12-10T09:13:00.000Z",
+      "recibido": "2026-12-10T10:02:00+00:00",
+      "visto": null
+    }
+  ],
+  "faltan": [
+    2
+  ]
+}

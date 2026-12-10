@@ -42,6 +42,13 @@ Antes de empezar cualquiera, cerrá el punto 1 de Pendientes en `docs/ESTADO.md`
 - Matriz de riesgo de la operadora en lugar de los criterios de ejemplo.
 - Pruebas en campo: ruido, guantes, formas de hablar, señal real, teléfonos de gama baja.
 
+## 4. Capacidades de campo (decididas por el dueño el 10/12/2026)
+
+Estado crítico del equipo en el QR, observaciones positivas, ronda de inspección sin señal con parte consolidado,
+reporte confidencial por sitio y plano con mapa de calor, en ese orden (el plano, después del piloto). Las decisiones
+y el diseño están en `docs/decisiones/0025-capacidades-de-campo.md`; los hitos, con su "hecho cuando", son H32 a H36
+del Bloque C3 de `docs/propuestas/enterprise/roadmap.md`.
+
 ## Lo que no hay que hacer
 
 - Aprobar registros automáticamente.
