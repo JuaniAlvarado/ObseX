@@ -47,7 +47,7 @@ contrato o la decisión que la sostiene y la prueba que la verifica.
 | HU-43 Me entero de lo que vence | Supervisor de turno | H12 | decisiones confirmadas 7 y 14 (correo apagado en el piloto) | prueba de H12 con correo falso (idempotente, sin relato, estado igual) | **prevista** (3) |
 | HU-50 Recibo lo que sigue abierto | Supervisor de turno | H13 | [traspaso.schema.json](../contratos/traspaso.schema.json) y migración 0011 `traspasos` del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md) (`traspasos`) | `prueba_api.py` (sin resueltas, agrupado, determinístico) | **prevista** (2) |
 | HU-51 El borrador con IA lo confirmo yo | Supervisor de turno | H13 | ADR 0002; regla 9 | prueba de H13 (simulado, id inventado, borrador, sin `tool_choice`) | **prevista** (4) |
-| HU-60 Veo si una falla se repite | Analista HSE | H14 | migración 0012 `activos_y_recurrencia` del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md) (recurrencia, calculada al leer; definición por sitio, objeto y falla **pendiente de aprobación**); ADR 0010 | `prueba_api.py` (N y ventana, auditoría de ubicación) | **prevista** (2) |
+| HU-60 Veo si una falla se repite | Analista HSE | H14 | migración 0012 `activos_y_recurrencia` del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md) (recurrencia, calculada al leer; definición por sitio, objeto y falla, aprobada el 10/12/2026); ADR 0010 | `prueba_api.py` (N y ventana, auditoría de ubicación) | **prevista** (2) |
 | HU-61 Escaneo el QR y sé qué pasó | Operario | H14 | ADR 0003 | `prueba_api.py`: "el informe del equipo la muestra 'en revisión'", "marcada resuelta…"; `prueba_navegador.py`: "sin conexión, otro QR igual abre y conoce el equipo"; simulado en el informe, equipo de baja; QR-3 | existe (3) · **prevista** (2) · manual |
 | HU-62 Cargo los equipos desde su planilla | Administrador | H14 | ADR 0010; columnas del maestro en la migración 0012 `activos_y_recurrencia` del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md); **sin contrato:** la plantilla CSV del maestro | prueba de importación (3 nuevos, 1 existente, línea inválida, QR viejo) | **prevista** (3) |
 | HU-63 Elijo el equipo sin salir de la aplicación | Operario | H18 | decisión técnica 11 del roadmap (`BarcodeDetector`) | prueba de H18 con lector simulado y sin él | **prevista** (2) |
@@ -76,6 +76,15 @@ contrato o la decisión que la sostiene y la prueba que la verifica.
 | HU-121 Si no hay datos, me lo dice | Analista HSE | H31 | reglas 1 y 3; **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo) | prueba de H31 (equipo sin datos, fuera de lo registrado, simulados, pendientes rotulados) | **prevista** (4) |
 | HU-122 Pregunto qué tengo que mirar en mi turno | Supervisor de turno | H31 | regla 5; [ADR 0016](../decisiones/0016-roles-permisos-y-aislamiento-por-sitio.md); **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo) | prueba de H31 (citas dentro del traspaso del sitio; peligro en curso remite a la radio y no registra) | **prevista** (2) |
 | HU-123 Nadie puede preguntarle a ObseX por mí | Operario | H31 | normativa, punto 6; **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo); **sin contrato:** quién ve las preguntas y cuánto se guardan (ADR 0023, seguridad-datos, en paralelo) | prueba de H31 (pregunta sobre personas rechazada; pedido sin nombres); la tercera depende del ADR 0023 | **prevista** (3) |
+| HU-130 Pongo y levanto la etiqueta roja | Supervisor de turno | C3 · estado crítico | ADR 0016 (roles y sitio); ADR 0017 (auditoría); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (estado por rol, IA sin efecto, historia, leyenda) | **prevista** (5) |
+| HU-131 Veo en el QR que el equipo está restringido | Operario | C3 · estado crítico | regla 5; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (QR con y sin estado, sin conexión, sin nombres) | **prevista** (4) |
+| HU-140 Reporto una buena práctica | Operario | C3 · positivas | reglas 2 y 4; ADR 0002 y 0003; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (chip sin conexión, propuesta de la IA, sin prioridad, aviso de radio) | **prevista** (4) |
+| HU-141 Las positivas no se mezclan con el riesgo | Analista HSE | C3 · positivas | [metricas.md](metricas.md), sección 9; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (indicadores iguales con y sin positivas, sin CAPA, sin ejes por persona) | **prevista** (4) |
+| HU-150 Hago la ronda sin señal | Operario | C3 · ronda | reglas 3 y 4; ADR 0003 y 0012; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (ronda sin conexión, tres resultados, sin pedido a la IA, envío único; cámara real `manual`) | **prevista** (6) |
+| HU-151 Reviso un parte | Analista HSE | C3 · ronda | reglas 1 y 2; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (visto sin aprobar, sin lote, llegadas tardías, simulado) | **prevista** (5) |
+| HU-160 Reporto en forma confidencial | Operario | C3 · confidencial | regla 4; texto legal `manual` (abogado); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (identidad ausente en toda salida, por planta, aviso, sin conexión) | **prevista** (4) |
+| HU-161 La identidad se revela solo entre dos personas | Persona custodia | C3 · confidencial | ADR 0017 (auditoría); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (una sola no alcanza, segunda distinta, auditoría, rechazos) | **prevista** (4) |
+| HU-170 Veo el mapa de calor en la PC | Analista HSE | C3 · plano, después del piloto | regla 3; ADR 0013 (ubicación técnica); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (conteos, exclusiones, sin ubicar, sin personas) | **prevista** (5) |
 
 ## 2. Cobertura por hito
 
@@ -109,12 +118,20 @@ paralelo con estas historias.
 | H29 Sugerencia de CAPA | HU-100, HU-101, HU-102 |
 | H30 Patrones de riesgo emergente | HU-110, HU-111, HU-112, HU-113 |
 | H31 "Preguntale a ObseX" | HU-120, HU-121, HU-122, HU-123 |
+| C3 · estado crítico | HU-130, HU-131 |
+| C3 · positivas | HU-140, HU-141 |
+| C3 · ronda | HU-150, HU-151 |
+| C3 · confidencial | HU-160, HU-161 |
+| C3 · plano (después del piloto) | HU-170 |
+
+Los hitos de C3 todavía no tienen número: lo pone arquitectura en el roadmap.
 
 Sin historia todavía: H22 (instalador y firma) y H24 a H27 (Bloque D, a pedido de un cliente). Ninguna historia queda sin hito.
 
 ## 3. Resumen
 
-- 58 historias: 42 de antes y 16 de la IA proactiva (HU-90 a HU-123, sin nada en el código). Con al menos un chequeo que existe
+- 67 historias: 42 de antes, 16 de la IA proactiva (HU-90 a HU-123) y 9 de la expansión de campo (HU-130 a HU-170), estas
+  25 sin nada en el código. Con al menos un chequeo que existe
   hoy: 10 (HU-01, 02, 07, 10, 11, 12, 20, 33, 36 y 61). **Ninguna está
   verificada completa**: todas tienen algún criterio con prueba `prevista` o `manual`.
 - Pruebas nuevas que piden los hitos y todavía no existen: `tests/prueba_rbac.py` (H6), `tests/prueba_inyeccion.py` (H9),

@@ -69,7 +69,7 @@ reporte y los valores son los mismos que se calcularían hoy.
 | Cierre a tiempo (H16) | Acción | Acciones con `vence_en` en la ventana: a tiempo si `verificada_en ≤ vence_en`. `anulada` y `rechazada` no entran y se cuentan aparte. | No cambia: una acción ya es una por condición si se crea desde la condición (decisión del dueño D2). | `acciones` (ADR 0013, migración 0009) |
 | Mapa equipo × tipo (H16) | Condición | Condiciones revisadas por equipo y por tipo; al lado, cuántos reportes suman. | **Cambia:** cuenta condiciones, para que una pérdida muy reportada no parezca tres. El tipo de la condición es el de su primer reporte aprobado (D6). | `observaciones.datos_final`, `registros.equipo` (hoy); A1 |
 | Por semana ISO (H16) | Condición y reporte | Dos series: condiciones por semana de su primera recepción y reportes por semana de `recibido`. | **Cambia:** se muestran las dos. La distancia entre las dos curvas es cuánto se repiten los reportes, no un problema. | `registros` (hoy); A1 |
-| Recurrencia (H14) | Condición | Condiciones revisadas con el mismo sitio, objeto y falla en una ventana cerrada de 30 días ("3 casos en 30 días", decisión confirmada 15); la falla la decide el comparador del ADR 0020. Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación**. | **Cambia:** un grupo cuenta una vez (tres personas que cuentan la misma pérdida no son una recurrencia, D1) y el mismo equipo con otra falla no suma. | `registros`, `observaciones` (hoy); A1 |
+| Recurrencia (H14) | Condición | Condiciones revisadas con el mismo sitio, objeto y falla en una ventana cerrada de 30 días ("3 casos en 30 días", decisión confirmada 15); la falla la decide el comparador del ADR 0020. Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), aprobada el 10/12/2026. | **Cambia:** un grupo cuenta una vez (tres personas que cuentan la misma pérdida no son una recurrencia, D1) y el mismo equipo con otra falla no suma. | `registros`, `observaciones` (hoy); A1 |
 | Reportes por condición (nuevo, H28) | Condición | Mediana y máximo de reportes por condición revisada. Muestra que la gente reporta lo que ve, aunque otro ya lo haya contado (HU-93). Nunca dice quién. | Solo existe con grupos | A1 |
 
 ## 4. Lo que nunca se calcula
@@ -147,7 +147,7 @@ Cada una con la recomendación de producto. Ninguna está tomada.
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| D1 | La recurrencia de H14 ("3 casos en 30 días", decisión 15), ¿cuenta condiciones o reportes? | **Condiciones** con el mismo sitio, objeto y falla ([ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación**). Tres personas que cuentan la misma pérdida no son tres casos; contarlas castigaría al equipo que más reporta. |
+| D1 | La recurrencia de H14 ("3 casos en 30 días", decisión 15), ¿cuenta condiciones o reportes? | **Condiciones** con el mismo sitio, objeto y falla ([ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), aprobado por el dueño el 10/12/2026). Tres personas que cuentan la misma pérdida no son tres casos; contarlas castigaría al equipo que más reporta. |
 | D2 | Con grupos, ¿la acción se crea sobre la condición o sobre un reporte? | **Sobre la condición** (una acción por condición, que se ve desde todos sus reportes). Hoy `acciones` apunta a un reporte: arquitectura decide cómo se guarda en el ADR de H28. |
 | D3 | Agrupar, ¿permite aprobar todos los reportes de una vez? | **No.** Cada reporte se revisa uno por uno (regla 2, HU-30). El grupo sirve para verlos juntos. |
 | D4 | ¿Quién usa patrones y copiloto? | **Analista HSE y Supervisor de turno.** El operario no en el piloto: el copiloto necesita red y sesión, y la captura no tiene que necesitarlas (regla 4). El operario ya ve su informe por QR. |
@@ -164,3 +164,30 @@ Cada una con la recomendación de producto. Ninguna está tomada.
 - **Si un patrón evitó un incidente:** no es medible con estos datos. "Con una acción después" es coincidencia en el tiempo.
 - **Lo que sigue en el celular sin enviar:** el servidor no lo puede saber (H16a); se ve en el aviso "N relatos sin enviar".
 - **El costo por minuto de audio** mientras no se guarde la duración (A6).
+
+## 9. Expansión de campo (piloto): ronda y positivas
+
+**Nada de esto existe en el código.** Las palabras están en [glosario.md](glosario.md) y las historias en
+[historias.md](historias.md), sección 11. Valen las reglas de la sección 2: con `n`, sin lo simulado y **ningún eje por persona**
+(tampoco por quién hizo la ronda).
+
+| Métrica | Cómo se calcula | Datos |
+|---|---|---|
+| Rondas completas | Partes donde **todos** los equipos de la lista tienen resultado (condición, "Sin novedad" o "No accesible"), sobre los partes recibidos. | F1 |
+| Equipos no accesibles | Resultados "No accesible" sobre los resultados recibidos, con los motivos. Una ronda completa con muchos no accesibles no es una ronda hecha: se muestran juntas. | F1 |
+| Ítems sin enviar | De los partes que llegaron en parte: equipos de la lista de los que no llegó resultado. **No distingue** "quedó en el teléfono" de "no se visitó", y de un parte que no mandó nada el servidor no sabe (sección 8). En el teléfono, el operario sí ve cuántos tiene sin enviar (HU-150). | F1 |
+| Demora de los ítems | Mediana y P90 de `recibido − hora del celular`, como la demora de llegada de H16a (misma salvedad sobre la hora del teléfono). | F1 |
+| Positivas por semana y por sitio | Observaciones positivas aceptadas por una persona. Es una serie **aparte**, sin meta ni cuota. | F2 |
+
+**Cómo las positivas no inflan ni diluyen el riesgo:**
+
+- No entran en el numerador **ni en el denominador** de ningún indicador de riesgo: condiciones por semana, mapa equipo × tipo,
+  mapa de calor, recibido → revisado, MTTR, cierre a tiempo, recurrencia, patrones.
+- No se publica una proporción positivas sobre el total ni "positivas por cada condición": mejora sola con reportar menos riesgo.
+- Sí entran en lo operativo (demora de llegada, costo por registro), porque viajan y se procesan como cualquier registro.
+- Si quien revisa pasa una positiva a condición insegura (o al revés), cuenta según como quedó, y el cambio queda guardado.
+
+| Dato | Qué tiene que guardar | Lo usan |
+|---|---|---|
+| F1. Rondas y partes | La lista de equipos que tenía la ronda **al momento de hacerla**, y por equipo: resultado, motivo, hora del celular, `recibido`, `modo`; en el parte, si la identidad es de sesión o declarada, y quién y cuándo marcó "visto". | Rondas completas, no accesibles, ítems, demora |
+| F2. Clasificación de la observación | Positiva o condición insegura, quién lo propuso (operario o IA) y quién lo confirmó, con la historia de cambios. | Positivas y exclusión del riesgo |
