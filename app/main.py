@@ -234,6 +234,27 @@ def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
                   (modo, error, intentos, int((time.time() - t0) * 1000), rid))
 
 
+def reintentar_proceso(rid, error_previo, intentos_previos):
+    """Segundo plano del botón Reintentar: vuelve a procesar el relato y el audio guardados.
+    Conserva lo anterior: suma los intentos y, si esta vez sale, deja escrito por qué había fallado."""
+    t0 = time.time()
+    try:
+        procesar(rid)
+    except Exception as e:  # que el registro no quede colgado en 'procesando'
+        with db.conexion() as c:
+            row = _fila(c, rid)
+            equipo = _equipo(c, row["equipo"])
+        _dejar_a_mano(rid, _relato_de(row), f"Falló el reintento: {e}", t0, row["modo"] or "simulado", equipo=equipo)
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        error = row["error"]
+        if row["estado"] == "listo":
+            nota = "Ordenada al reintentar. Antes había fallado: " + (error_previo or "sin detalle")
+            error = (error + " · " + nota) if error else nota
+        c.execute("UPDATE registros SET intentos_ia=COALESCE(intentos_ia,0)+?, error=? WHERE id=?",
+                  (intentos_previos or 0, error, rid))
+
+
 def reprocesar_con_respuesta(rid):
     """Incorpora la respuesta de la persona a la repregunta y vuelve a estructurar."""
     t0 = time.time()
@@ -552,7 +573,13 @@ def _item_bandeja(f):
         "reportante": f["reportante"], "tiene_foto": bool(f["foto"]), "tiene_audio": bool(f["audio"]),
         "faltantes": fin["faltantes"], "respondido": bool(f["respondido"]), "equipo": f["equipo"],
         "equipo_nombre": f["e_nombre"], "resuelta": bool(f["o_resuelta"]),
+        "registro_estado": f["estado"], "puede_reintentar": _puede_reintentar(f["estado"], f["o_origen"], f["o_estado"]),
     }
+
+
+def _puede_reintentar(estado_registro, origen, estado_obs):
+    """Solo lo que quedó 'a mano' por una falla del servicio y nadie revisó todavía."""
+    return estado_registro == "a_mano" and origen == "manual" and estado_obs == "pendiente"
 
 
 @app.get("/api/bandeja")
@@ -595,7 +622,8 @@ def detalle(request: Request, rid: str, idx: int):
         "transcripcion_limpia": row["transcripcion_limpia"], "respuesta": row["respuesta_transcripcion"] or row["respuesta_texto"],
         "modo": row["modo"], "modo_stt": row["modo_stt"], "error": row["error"], "intentos_ia": row["intentos_ia"],
         "ms_total": row["ms_total"], "tiene_audio": bool(row["audio"]), "tiene_foto": bool(row["foto"]),
-        "observaciones_en_registro": total,
+        "observaciones_en_registro": total, "registro_estado": row["estado"],
+        "puede_reintentar": _puede_reintentar(row["estado"], o["origen"], o["estado"]),
         "equipo": (dict(eq, registrado=True) if eq else
                    ({"codigo": row["equipo"], "nombre": None, "ubicacion": None, "registrado": False} if row["equipo"] else None)),
     }
@@ -633,6 +661,33 @@ async def revisar(request: Request, rid: str, idx: int):
         c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=?",
                   (db.jd(final), estado, db.ahora(), (cuerpo.get("revisor") or "")[:60], rid, idx))
     return {"ok": True, "estado": estado}
+
+
+@app.post("/api/registros/{rid}/reintentar")
+def reintentar(request: Request, rid: str, bg: BackgroundTasks):
+    """Botón Reintentar del revisor: vuelve a ordenar un registro que quedó 'a mano' por una falla del servicio.
+    Idempotente: si ya se está procesando o ya quedó listo, no lanza otro proceso. Si una persona ya revisó
+    la observación, no la pisa (regla 2) y responde 409."""
+    exigir_pin(request)
+    if not ID_OK.match(rid):
+        raise HTTPException(400, "id inválido")
+    with db.conexion() as c:
+        row = _fila(c, rid)
+        if not row:
+            raise HTTPException(404, "No existe")
+        if row["estado"] != "a_mano":
+            return {"id": rid, "estado": row["estado"], "duplicado": True}
+        # El cambio de estado y el control de "nadie la revisó" van en el mismo UPDATE: dos clics lanzan un solo proceso.
+        cur = c.execute("UPDATE registros SET estado='procesando' WHERE id=? AND estado='a_mano' AND NOT EXISTS "
+                        "(SELECT 1 FROM observaciones WHERE registro_id=? AND (estado!='pendiente' OR origen!='manual'))",
+                        (rid, rid))
+        if cur.rowcount == 0:
+            actual = _fila(c, rid)
+            if actual["estado"] == "a_mano":
+                raise HTTPException(409, "Una persona ya revisó este registro: no se vuelve a ordenar")
+            return {"id": rid, "estado": actual["estado"], "duplicado": True}
+    bg.add_task(reintentar_proceso, rid, row["error"], row["intentos_ia"])
+    return JSONResponse({"id": rid, "estado": "procesando", "duplicado": False}, status_code=202)
 
 
 @app.get("/api/registros/{rid}/audio")
