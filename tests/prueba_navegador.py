@@ -104,6 +104,22 @@ with sync_playwright() as pw:
     inicial = estado()["registros"]
     aprobadas_antes = estado()["aprobadas"]
 
+    print("Micrófono y movimiento reducido")
+    pag.emulate_media(reduced_motion="reduce")
+    pag.click("#btn-grabar")
+    pag.wait_for_selector("#btn-grabar.grabando", timeout=5000)
+    chequeo("con movimiento reducido, el botón que graba no late", pag.evaluate("getComputedStyle(document.getElementById('btn-grabar')).animationName") == "none",
+            pag.evaluate("getComputedStyle(document.getElementById('btn-grabar')).animationName"))
+    time.sleep(1.5)
+    pag.click("#btn-escribir")
+    chequeo("al pasar a escribir, el micrófono se detiene", esperar(lambda: pag.evaluate("!grabador.activo() && !nuevo.grabando"), 5) is not None)
+    chequeo("y queda la vista de texto", esperar(lambda: pag.is_visible("#vista-texto"), 5) is not None)
+    if pag.is_visible("#btn-regrabar"):
+        pag.click("#btn-regrabar")       # lo grabado hasta ahí se conservó; acá se descarta para seguir
+    pag.click("#btn-voz")
+    pag.wait_for_selector("#btn-grabar", state="visible", timeout=5000)
+    pag.emulate_media(reduced_motion="no-preference")
+
     print("Sin conexión: grabar y guardar")
     ctx.set_offline(True)
     esperar(lambda: "Sin conexión" in pag.inner_text("#red"), 8)
@@ -111,6 +127,7 @@ with sync_playwright() as pw:
     pag.click("#btn-grabar")
     pag.wait_for_selector("#btn-grabar.grabando", timeout=5000)
     chequeo("el botón pasa a 'grabando'", pag.is_visible("#btn-grabar.grabando"))
+    chequeo("sin preferencia de movimiento, el botón late", pag.evaluate("getComputedStyle(document.getElementById('btn-grabar')).animationName") != "none")
     time.sleep(3.2)
     pag.click("#btn-grabar")
     pag.wait_for_selector("#vista-listo:not([hidden])", timeout=8000)
@@ -165,7 +182,16 @@ with sync_playwright() as pw:
         else:
             pag.locator(".pregunta button.enlace").first.click()
         pag.locator(".pregunta textarea").first.fill("Es una manguera hidráulica en el pad 3, sin nadie cerca.")
+        pag.route("**/api/registros/*/respuesta", lambda r: r.fulfill(status=409, content_type="application/json",
+                                                                      body='{"detail": "Este registro ya no admite respuesta"}'))
         pag.locator(".pregunta button.secundario").last.click()
+        chequeo("con un 409 a la respuesta, el registro dice 'Requiere atención'",
+                esperar(lambda: "Requiere atención" in pag.inner_text("#lista") and "La respuesta no se pudo enviar" in pag.inner_text("#lista"), 15) is not None,
+                pag.inner_text("#lista")[:400])
+        chequeo("y ofrece reintentar la respuesta", pag.locator("button", has_text="Reintentar respuesta").count() == 1)
+        captura(pag, "04b_respuesta_requiere_atencion.png")
+        pag.unroute("**/api/registros/*/respuesta")
+        pag.locator("button", has_text="Reintentar respuesta").click()
         esperar(lambda: pag.locator(".pregunta").count() == 0, 15)
         chequeo("al responder, desaparece la pregunta", pag.locator(".pregunta").count() == 0)
         esperar(lambda: "pad 3" in json.dumps(json.loads(urllib.request.urlopen(base + "/api/bandeja?filtro=todas").read())), 20)
@@ -199,6 +225,11 @@ with sync_playwright() as pw:
     rev.locator(".item").first.click()
     rev.wait_for_selector("#f-resumen", timeout=8000)
     captura(rev, "06_revisor_detalle.png")
+    html_det = rev.inner_html("#detalle")
+    chequeo("el detalle urgente dice 'Peligro inmediato.' con la clase de texto de riesgo",
+            rev.locator("#detalle .texto-riesgo", has_text="Peligro inmediato.").count() == 1, rev.inner_text("#detalle")[:300])
+    chequeo("no queda color:var(--alta) en línea en el detalle", "color:var(--alta)" not in html_det.replace(" ", ""))
+    chequeo("el revisor muestra el rótulo simulado", rev.is_visible("#modo.simulado") or not sin_voz, rev.inner_text("#modo"))
     chequeo("el detalle trae audio/relato y campos editables", rev.is_visible("#f-descripcion"))
     rev.fill("#f-lugar", "Pad 3, separador")
     chequeo("al editar, el botón pasa a 'Corregir y aprobar'", "Corregir" in rev.inner_text(".rev-acciones .primario"), rev.inner_text(".rev-acciones .primario"))
@@ -355,6 +386,43 @@ with sync_playwright() as pw:
         chequeo("en una ficha que ordenó la IA no aparece", rev.locator("#btn-reintentar").count() == 0)
     else:
         print("   (con clave de voz no hay forma segura de forzar la falla: se omite)")
+
+    print("Celular: nada se pierde ni se traba")
+    pag.goto(base + "/")
+    pag.wait_for_selector("#captura")
+    esperar(lambda: pag.locator(".reg").count() >= 1, 10)
+    # un registro que el servidor no conoce (como si se hubiera reiniciado con otra carpeta de datos)
+    perdido = pag.evaluate("""async () => { const u = crypto.randomUUID(); await guardar({ uuid: u, tipo: 'registro', creado: new Date().toISOString(),
+        reportante: '', texto: 'Prueba: registro que el servidor no tiene, con una manguera pinchada.', equipo: '', audio: null, duracion: 0, foto: null,
+        estado: 'enviado', intentos: 0, ultimo_error: '', server: { estado: 'procesando' } }); return u; }""")
+
+    def existe(u):
+        try:
+            return urllib.request.urlopen(base + "/api/registros/" + u, timeout=5).status == 200
+        except Exception:
+            return False
+    chequeo("un 404 al consultar no deja 'Se está ordenando…': se vuelve a enviar y llega", esperar(lambda: existe(perdido), 30) is not None)
+    # un registro que el servidor rechaza: queda en error, "Requiere atención", y Quitar pide confirmación
+    pag.route("**/api/registros", lambda r: r.fulfill(status=400, content_type="application/json", body='{"detail": "rechazado en la prueba"}')
+              if r.request.method == "POST" else r.continue_())
+    escribir(pag, "Prueba: registro que el servidor rechaza.")
+    pag.click("#btn-enviar")
+    tarjeta_err = pag.locator(".reg", has_text="rechazado en la prueba")
+    chequeo("un registro rechazado se ve como 'Requiere atención'", esperar(lambda: tarjeta_err.count() == 1 and "Requiere atención" in tarjeta_err.inner_text(), 15) is not None,
+            pag.inner_text("#lista")[:300])
+    n_antes = pag.locator(".reg").count()
+    dialogos = []
+    pag.once("dialog", lambda d: (dialogos.append(d.message), d.dismiss()))
+    tarjeta_err.locator("button", has_text="Quitar de la lista").click()
+    time.sleep(1)
+    chequeo("'Quitar' un registro sin enviar pide confirmación", bool(dialogos) and "se pierde" in dialogos[0], dialogos)
+    chequeo("cancelar 'Quitar' conserva el registro", pag.locator(".reg").count() == n_antes and tarjeta_err.count() == 1, pag.locator(".reg").count())
+    captura(pag, "16_requiere_atencion.png")
+    pag.unroute("**/api/registros")
+    tarjeta_err.locator("button", has_text="Reintentar").first.click()
+    chequeo("al reintentar sin el rechazo, llega", esperar(lambda: pag.locator(".reg", has_text="rechazado en la prueba").count() == 0, 15) is not None)
+    chequeo("el chip 'simulado' sigue a la vista en el celular", not sin_voz or esperar(lambda: pag.locator("#lista .chip.simulado").first.is_visible(), 15) is not None)
+    chequeo("la barra de peligro inmediato sigue a la vista", pag.is_visible(".peligro") and "Peligro inmediato" in pag.inner_text(".peligro"))
 
     print("Errores de consola")
     chequeo("sin errores de JavaScript", not errores, errores)

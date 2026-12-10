@@ -239,7 +239,7 @@ function pintarDetalle() {
         el('p', { style: 'margin:0 0 8px' }, 'La ficha quedó para completar a mano porque falló el servicio. Podés volver a intentarlo con el relato y el audio guardados.'),
         btnReintentar,
         el('p', { id: 'reintento-msj', class: 'error', role: 'alert', style: 'margin:8px 0 0', hidden: !avisoReintento }, avisoReintento || '')) : null) : null,
-    fin.urgente_ahora ? el('div', { class: 'bloque', style: 'border:2px solid var(--alta)' }, el('strong', { style: 'color:var(--alta)' }, 'Peligro inmediato. '), 'Confirmar por radio o teléfono que ya se avisó. Esta aplicación no avisa sola.') : null,
+    fin.urgente_ahora ? el('div', { class: 'bloque', style: 'border:2px solid var(--alta)' }, el('strong', { class: 'texto-riesgo' }, 'Peligro inmediato. '), 'Confirmar por radio o teléfono que ya se avisó. Esta aplicación no avisa sola.') : null,
     (d.tiene_audio || d.tiene_foto) ? el('div', { class: 'bloque no-imprimir' }, el('h3', {}, 'Lo que se grabó'),
       d.tiene_audio ? el('audio', { controls: true, preload: 'none', src: url('/audio') }) : null,
       d.tiene_foto ? el('div', { style: 'margin-top:10px' }, el('img', { class: 'foto', alt: 'Foto del registro', src: url('/foto') })) : null) : null,

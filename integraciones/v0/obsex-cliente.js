@@ -26,8 +26,9 @@ const extension = (tipo) => ((tipo || '').includes('mp4') ? 'm4a' : (tipo || '')
 function frase(it, respuesta) {
   if (it.estado === 'pendiente') return 'Guardado en el celular. Se envía solo cuando haya conexión.';
   if (it.estado === 'enviando') return 'Enviando…';
-  if (it.estado === 'error') return 'No se pudo enviar: ' + (it.ultimo_error || 'error');
+  if (it.estado === 'error') return 'Requiere atención. No se pudo enviar: ' + (it.ultimo_error || 'error');
   const s = it.server || {};
+  if (respuesta && respuesta.estado === 'error') return 'Requiere atención. La respuesta no se pudo enviar: ' + (respuesta.ultimo_error || 'error');
   if (respuesta && respuesta.estado !== 'enviado') return 'Respuesta guardada en el celular. Se envía cuando haya conexión.';
   if (!s.estado || s.estado === 'recibido' || s.estado === 'procesando') return 'Recibido. Se está ordenando…';
   if (s.estado === 'a_mano') return 'Recibido. No se pudo ordenar solo: va al revisor para completarlo a mano.';
@@ -79,7 +80,11 @@ export function crearObsex(opciones = {}) {
       return {
         uuid: it.uuid, creado: it.creado, equipo: it.equipo || '', tieneAudio: !!it.audio, duracion: it.duracion || 0, tieneFoto: !!it.foto,
         estado: it.estado, error: it.ultimo_error || '', servidor: it.server || null,
-        respuesta: r ? (r.estado === 'enviado' ? 'enviada' : 'pendiente') : null,
+        respuesta: r ? (r.estado === 'enviado' ? 'enviada' : r.estado === 'error' ? 'error' : 'pendiente') : null,
+        // no se reintenta solo: la interfaz lo muestra como "Requiere atención" con "Enviar ahora" (obsex.sincronizar())
+        requiereAtencion: it.estado === 'error' || (!!r && r.estado === 'error'),
+        // algo de este registro todavía no llegó al servidor: quitarlo lo pierde (ver quitar)
+        sinEnviar: it.estado !== 'enviado' || (!!r && r.estado !== 'enviado'),
         texto: frase(it, r),
       };
     });
@@ -167,6 +172,13 @@ export function crearObsex(opciones = {}) {
     for (const it of items) {
       try {
         const r = await fetch(api + '/api/registros/' + it.uuid, { cache: 'no-store' });
+        if (r.status === 404) {
+          // El servidor no lo tiene: se vuelve a mandar una vez (es idempotente); si sigue sin aparecer, queda en error.
+          if (!it.reenviado) { it.reenviado = true; it.estado = 'pendiente'; it.server = null; }
+          else { it.estado = 'error'; it.ultimo_error = 'el servidor no tiene este registro'; }
+          await poner(it);
+          continue;
+        }
         if (!r.ok) continue;
         it.server = await r.json();
         await poner(it);
@@ -230,8 +242,19 @@ export function crearObsex(opciones = {}) {
         audio: d.audio || null, estado: 'pendiente', intentos: 0, ultimo_error: '' });
       await publicar(); sincronizar();
     },
-    /** Saca un registro de la lista del celular (no lo borra del servidor). */
-    async quitar(uuid) { await sacar(uuid); await publicar(); },
+    /** Saca un registro (y su respuesta) de la lista del celular; no lo borra del servidor.
+        Si algo no llegó al servidor (registro.sinEnviar), se pierde: la interfaz tiene que pedir confirmación
+        y llamar quitar(uuid, { confirmado: true }); sin eso, rechaza. */
+    async quitar(uuid, opciones) {
+      const items = await todos();
+      const it = items.find((i) => i.uuid === uuid);
+      const r = items.find((i) => i.tipo === 'respuesta' && i.registro_id === uuid);
+      const sinEnviar = !!it && (it.estado !== 'enviado' || (!!r && r.estado !== 'enviado'));
+      if (sinEnviar && !(opciones && opciones.confirmado)) throw new Error('Este registro no llegó al servidor: confirmá antes de quitarlo');
+      await sacar(uuid);
+      if (r) await sacar(r.uuid);
+      await publicar();
+    },
     /** "Enviar ahora": reintenta también los que quedaron con error. */
     async sincronizar() { await sincronizar(true); await consultarEstados(); },
     /** Lista de equipos [{codigo, nombre, tipo, ubicacion}]. Sin señal devuelve la última guardada. */

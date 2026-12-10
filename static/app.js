@@ -186,6 +186,8 @@ async function alternarGrabacion() {
     }
     nuevo.grabando = true;
     b.classList.add('grabando'); b.setAttribute('aria-label', 'Terminar grabación');
+    // Mientras estilos.css no lo resuelva solo (la regla de reduced-motion queda antes que la del latido), se apaga acá.
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) b.style.animation = 'none';
     $('ayuda').textContent = 'Grabando. Tocá otra vez para terminar.';
     $('txt-grabar').textContent = '0:00';
   } else {
@@ -196,7 +198,7 @@ async function terminarGrabacion() {
   if (!nuevo.grabando) return;
   nuevo.grabando = false;
   const b = $('btn-grabar');
-  b.classList.remove('grabando'); b.setAttribute('aria-label', 'Grabar relato');
+  b.classList.remove('grabando'); b.setAttribute('aria-label', 'Grabar relato'); b.style.animation = '';
   $('txt-grabar').textContent = 'Grabar';
   $('ayuda').textContent = textoAyuda();
   const r = await grabador.detener();
@@ -322,6 +324,14 @@ async function consultarEstados() {
   for (const it of items) {
     try {
       const r = await fetch('/api/registros/' + it.uuid, { cache: 'no-store' });
+      if (r.status === 404) {
+        // El servidor no lo tiene (por ejemplo, se reinició con otra carpeta de datos). El envío es idempotente:
+        // se vuelve a mandar una vez; si sigue sin aparecer, queda a la vista para que la persona decida.
+        if (!it.reenviado) { it.reenviado = true; it.estado = 'pendiente'; it.server = null; }
+        else { it.estado = 'error'; it.ultimo_error = 'el servidor no tiene este registro'; }
+        await guardar(it);
+        continue;
+      }
       if (!r.ok) continue;
       it.server = await r.json();
       await guardar(it);
@@ -367,6 +377,7 @@ function estadoTexto(it, respuesta) {
   if (it.estado === 'enviando') return 'Enviando…';
   if (it.estado === 'error') return 'No se pudo enviar: ' + it.ultimo_error;
   const s = it.server || {};
+  if (respuesta && respuesta.estado === 'error') return 'La respuesta no se pudo enviar: ' + respuesta.ultimo_error;
   if (respuesta && respuesta.estado !== 'enviado') return 'Respuesta guardada en el celular. Se envía cuando haya conexión.';
   if (!s.estado || s.estado === 'recibido' || s.estado === 'procesando') return 'Recibido. Se está ordenando…';
   if (s.estado === 'a_mano') return 'Recibido. No se pudo ordenar solo: va al revisor para completarlo a mano.';
@@ -376,13 +387,15 @@ function estadoTexto(it, respuesta) {
 
 function tarjeta(it, respuestas) {
   const respuesta = respuestas[it.uuid];
+  const respuestaError = !!respuesta && respuesta.estado === 'error';
+  const atencion = it.estado === 'error' || respuestaError;   // no se reintenta solo: lo tiene que ver la persona
   const s = it.server || {};
   const obs = s.observaciones || [];
   const urgente = obs.some((o) => o.urgente);
   const hijos = [
     el('div', { class: 'linea' }, el('span', {}, hora(it.creado) + (it.equipo ? ' · ' + it.equipo : '') + (it.audio ? ' · voz ' + mmss(it.duracion || 0) : ' · texto') + (it.foto ? ' · con foto' : '')),
       el('span', {}, s.modo === 'simulado' ? el('span', { class: 'chip simulado' }, 'simulado') : null)),
-    el('p', { class: 'estado' }, estadoTexto(it, respuesta)),
+    el('p', { class: 'estado' }, atencion ? el('strong', { class: 'atencion' }, 'Requiere atención. ') : null, estadoTexto(it, respuesta)),
   ];
   if (urgente) {
     const u = obs.find((o) => o.urgente);
@@ -411,9 +424,19 @@ function tarjeta(it, respuestas) {
   }
   const botones = [];
   if (it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => { it.estado = 'pendiente'; guardar(it).then(() => sincronizar(true)); } }, 'Reintentar'));
-  if (it.estado === 'enviado' || it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: async () => { await borrar(it.uuid); pintar(); } }, 'Quitar de la lista'));
+  if (respuestaError) botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => { respuesta.estado = 'pendiente'; guardar(respuesta).then(() => sincronizar(true)); } }, 'Reintentar respuesta'));
+  if (it.estado === 'enviado' || it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => quitar(it, respuesta) }, 'Quitar de la lista'));
   if (botones.length) hijos.push(el('div', {}, botones));
   return el('div', { class: 'reg' + (urgente ? ' urgente' : '') }, hijos);
+}
+
+// Quitar solo saca el registro de este celular. Si algo no llegó al servidor, se pierde: se pide confirmación.
+async function quitar(it, respuesta) {
+  const sinEnviar = it.estado !== 'enviado' || (respuesta && respuesta.estado !== 'enviado');
+  if (sinEnviar && !window.confirm('Esto todavía no llegó al servidor. Si lo quitás, se pierde. ¿Quitarlo igual?')) return;
+  await borrar(it.uuid);
+  if (respuesta) await borrar(respuesta.uuid);
+  pintar();
 }
 
 async function pintar() {
@@ -567,7 +590,10 @@ function latido() {
 
 function iniciar() {
   $('btn-grabar').addEventListener('click', alternarGrabacion);
-  $('btn-escribir').addEventListener('click', () => { nuevo.entrada = 'texto'; pintarCaptura(); $('texto').focus(); });
+  $('btn-escribir').addEventListener('click', async () => {
+    if (nuevo.grabando) await terminarGrabacion();   // no dejar el micrófono abierto: lo grabado hasta acá se conserva
+    nuevo.entrada = 'texto'; pintarCaptura(); $('texto').focus();
+  });
   $('btn-voz').addEventListener('click', () => { nuevo.entrada = 'voz'; nuevo.vozElegida = true; pintarCaptura(); });
   $('texto').addEventListener('input', pintarCaptura);
   $('btn-regrabar').addEventListener('click', descartarAudio);
