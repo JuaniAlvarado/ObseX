@@ -8,7 +8,6 @@ import hmac
 import io
 import json
 import re
-import sqlite3
 import subprocess
 import sys
 import threading
@@ -24,8 +23,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 from . import acceso, config, ia
-from .bd import esquema as bd_esquema
-from .bd.conexion import ahora, conexion, jd
+from .bd import equipos as bd_equipos, esquema as bd_esquema, observaciones as bd_observaciones, registros as bd_registros
+from .bd.conexion import ahora, conexion
 from . import pc as pc_app
 from .validar import validar
 
@@ -211,39 +210,9 @@ def _tipo_audio(tipo_cliente):
     return tipo if tipo in EXT_AUDIO else "audio/webm"
 
 
-def _fila(c, rid):
-    return c.execute("SELECT * FROM registros WHERE id=?", (rid,)).fetchone()
-
-
-def _obs_de(c, rid):
-    return c.execute("SELECT * FROM observaciones WHERE registro_id=? ORDER BY idx", (rid,)).fetchall()
-
-
-def _equipo(c, codigo):
-    """Devuelve el equipo como dict, o None si el código no está cargado."""
-    if not codigo:
-        return None
-    f = c.execute("SELECT * FROM equipos WHERE codigo=?", (codigo,)).fetchone()
-    return {"codigo": f["codigo"], "nombre": f["nombre"], "tipo": f["tipo"], "ubicacion": f["ubicacion"]} if f else None
-
-
 def _codigo_equipo(texto):
     cod = (texto or "").strip().upper()
     return cod if EQ_OK.match(cod) else None
-
-
-def _insertar_obs(c, rid, idx, obs, origen):
-    c.execute("INSERT INTO observaciones (registro_id, idx, datos_ia, datos_final, estado, origen) VALUES (?,?,?,?,?,?)",
-              (rid, idx, jd(obs), jd(obs), "pendiente", origen))
-
-
-def _reemplazar_obs(c, rid, observaciones, origen):
-    """Cambia las observaciones que nadie revisó por las nuevas. Lo que ya aprobó, corrigió o descartó una persona
-    no se borra (regla 2); las nuevas van a continuación."""
-    c.execute("DELETE FROM observaciones WHERE registro_id=? AND estado='pendiente'", (rid,))
-    base = c.execute("SELECT COALESCE(MAX(idx) + 1, 0) FROM observaciones WHERE registro_id=?", (rid,)).fetchone()[0]
-    for i, o in enumerate(observaciones):
-        _insertar_obs(c, rid, base + i, o, origen)
 
 
 # ------------------------------------------------------------------ procesamiento
@@ -299,18 +268,18 @@ def procesar(rid, previo=None):
     previo: lo de la vez anterior cuando es un reintento (se suma en la misma escritura del estado final)."""
     t0 = time.time()
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
         if not row:
             return
-        c.execute("UPDATE registros SET estado='procesando' WHERE id=?", (rid,))
-        equipo = _equipo(c, row["equipo"])
+        bd_registros.marcar_procesando(c, rid)
+        equipo = bd_equipos.uno(c, row["equipo"])
     error_stt, modo_stt = None, "sin_audio"
     transcripcion = row["transcripcion"] or ""
     if row["audio"] and not transcripcion:
         transcripcion, modo_stt, error_stt = _transcribir_archivo("audios", row["audio"], row["audio_tipo"])
     with conexion() as c:
-        c.execute("UPDATE registros SET transcripcion=?, modo_stt=? WHERE id=?", (transcripcion, modo_stt, rid))
-        row = _fila(c, rid)
+        bd_registros.guardar_transcripcion(c, rid, transcripcion, modo_stt)
+        row = bd_registros.uno(c, rid)
     relato = _relato_de(row)
     if not relato:
         _dejar_a_mano(rid, "", error_stt or "No hay texto para procesar.", t0, "simulado", equipo=equipo, previo=previo)
@@ -321,19 +290,17 @@ def procesar(rid, previo=None):
         return
     error_final, intentos = _con_previo("listo", error_stt, intentos, previo)
     with conexion() as c:
-        _reemplazar_obs(c, rid, salida["observaciones"], "ia")
-        c.execute("UPDATE registros SET estado='listo', modo=?, error=?, intentos_ia=?, ms_total=?, "
-                  "transcripcion_limpia=? WHERE id=?",
-                  (modo, error_final, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+        bd_observaciones.reemplazar_pendientes(c, rid, salida["observaciones"], "ia")
+        bd_registros.marcar_listo(c, rid, modo, error_final, intentos, int((time.time() - t0) * 1000),
+                                  salida.get("transcripcion_limpia"))
 
 
 def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None, previo=None):
     obs = ia.observacion_manual(relato, error, equipo)
     error, intentos = _con_previo("a_mano", error, intentos, previo)
     with conexion() as c:
-        _reemplazar_obs(c, rid, [obs], "manual")
-        c.execute("UPDATE registros SET estado='a_mano', modo=?, error=?, intentos_ia=?, ms_total=? WHERE id=?",
-                  (modo, error, intentos, int((time.time() - t0) * 1000), rid))
+        bd_observaciones.reemplazar_pendientes(c, rid, [obs], "manual")
+        bd_registros.marcar_a_mano(c, rid, modo, error, intentos, int((time.time() - t0) * 1000))
 
 
 def reintentar_proceso(rid, error_previo, intentos_previos):
@@ -347,9 +314,9 @@ def reprocesar_con_respuesta(rid):
     """Incorpora la respuesta de la persona a la repregunta y vuelve a estructurar."""
     t0 = time.time()
     with conexion() as c:
-        row = _fila(c, rid)
-        obs = _obs_de(c, rid)
-        equipo = _equipo(c, row["equipo"])
+        row = bd_registros.uno(c, rid)
+        obs = bd_observaciones.de_registro(c, rid)
+        equipo = bd_equipos.uno(c, row["equipo"])
     respuesta = (row["respuesta_texto"] or "").strip()
     error_resp = None
     if row["respuesta_audio"]:
@@ -358,7 +325,7 @@ def reprocesar_con_respuesta(rid):
             respuesta = (respuesta + "\n" + texto).strip()
         error_resp = err
     with conexion() as c:
-        c.execute("UPDATE registros SET respuesta_transcripcion=? WHERE id=?", (respuesta, rid))
+        bd_registros.guardar_respuesta_transcripcion(c, rid, respuesta)
     preguntas = []
     for o in obs:
         p = json.loads(o["datos_ia"]).get("repregunta")
@@ -366,21 +333,18 @@ def reprocesar_con_respuesta(rid):
             preguntas.append(p)
     if not respuesta:
         with conexion() as c:
-            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=?",
-                      (error_resp or "La respuesta vino vacía.", rid))
+            bd_registros.volver_a_listo(c, rid, error_resp or "La respuesta vino vacía.")
         return
     relato = (_relato_de(row) + "\n\nPregunta que se le hizo a la persona: " + " ".join(preguntas)
               + "\nRespuesta de la persona: " + respuesta)
     salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
     with conexion() as c:
         if salida is None:
-            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=?",
-                      ("No se pudo incorporar la respuesta (el revisor la ve aparte): " + (error or ""), rid))
+            bd_registros.volver_a_listo(c, rid, "No se pudo incorporar la respuesta (el revisor la ve aparte): " + (error or ""))
             return
-        _reemplazar_obs(c, rid, salida["observaciones"], "ia")
-        c.execute("UPDATE registros SET estado='listo', modo=?, error=NULL, intentos_ia=intentos_ia+?, "
-                  "ms_total=COALESCE(ms_total,0)+?, transcripcion_limpia=? WHERE id=?",
-                  (modo, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+        bd_observaciones.reemplazar_pendientes(c, rid, salida["observaciones"], "ia")
+        bd_registros.marcar_listo_con_respuesta(c, rid, modo, intentos, int((time.time() - t0) * 1000),
+                                                salida.get("transcripcion_limpia"))
 
 
 def _avisar_falla(rid, e):
@@ -399,15 +363,14 @@ def procesar_seguro(rid, previo=None):
         motivo = f"Falla interna al procesar ({type(e).__name__}: {e}). Se puede reintentar."
         try:
             with conexion() as c:
-                row = _fila(c, rid)
-                equipo = _equipo(c, row["equipo"])
+                row = bd_registros.uno(c, rid)
+                equipo = bd_equipos.uno(c, row["equipo"])
             _dejar_a_mano(rid, _relato_de(row), motivo, t0, row["modo"] or config.modo_estructura(), equipo=equipo,
                           previo=previo)
         except Exception as e2:   # último recurso: al menos que no quede colgado
             _avisar_falla(rid, e2)
             with conexion() as c:
-                c.execute("UPDATE registros SET estado='a_mano', error=? WHERE id=? AND estado IN ('recibido','procesando')",
-                          (motivo, rid))
+                bd_registros.soltar(c, rid, "a_mano", motivo)
 
 
 def reprocesar_seguro(rid):
@@ -418,16 +381,14 @@ def reprocesar_seguro(rid):
     except Exception as e:
         _avisar_falla(rid, e)
         with conexion() as c:
-            c.execute("UPDATE registros SET estado='listo', error=? WHERE id=? AND estado IN ('recibido','procesando')",
-                      (f"No se pudo incorporar la respuesta (falla interna: {type(e).__name__}: {e}). "
-                       "El revisor la ve aparte.", rid))
+            bd_registros.soltar(c, rid, "listo", f"No se pudo incorporar la respuesta (falla interna: {type(e).__name__}: {e}). "
+                                "El revisor la ve aparte.")
 
 
 def pendientes_al_arrancar():
     """Registros que quedaron en 'recibido' o 'procesando' cuando se apagó el servidor: (id, respondido)."""
     with conexion() as c:
-        filas = c.execute("SELECT id, respondido FROM registros WHERE estado IN ('recibido','procesando') "
-                          "ORDER BY recibido").fetchall()
+        filas = bd_registros.pendientes(c)
     return [(f["id"], bool(f["respondido"])) for f in filas]
 
 
@@ -446,8 +407,6 @@ def retomar(pendientes):
 @app.get("/api/estado")
 def estado(request: Request):
     with conexion() as c:
-        def n(sql, *a):
-            return c.execute(sql, a).fetchone()[0]
         out = {
             "ok": True, "version": VERSION,
             "modo_estructura": config.modo_estructura(),
@@ -457,11 +416,11 @@ def estado(request: Request):
             "requiere_pin": (not acceso.configurado()) and bool(config.clave("PIN_REVISOR")) and not _es_local(request),
             "requiere_sesion": acceso.configurado(),
             "url_publica": config.url_publica() or None,
-            "procesando": n("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')"),
-            "pendientes": n("SELECT COUNT(*) FROM observaciones WHERE estado='pendiente'"),
-            "aprobadas": n("SELECT COUNT(*) FROM observaciones WHERE estado IN ('aprobada','corregida')"),
-            "registros": n("SELECT COUNT(*) FROM registros"),
-            "equipos": n("SELECT COUNT(*) FROM equipos"),
+            "procesando": bd_registros.contar_en_curso(c),
+            "pendientes": bd_observaciones.contar_por_estado(c, "pendiente"),
+            "aprobadas": bd_observaciones.contar_por_estado(c, "aprobada", "corregida"),
+            "registros": bd_registros.contar(c),
+            "equipos": bd_equipos.contar(c),
         }
     return out
 
@@ -483,7 +442,7 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
     if len(audio_datos) > MAX_AUDIO:
         raise HTTPException(413, "Archivo demasiado grande")
     with conexion() as c:
-        existente = _fila(c, id)
+        existente = bd_registros.uno(c, id)
     if existente:
         return {"id": id, "estado": existente["estado"], "duplicado": True}
     a_nombre = a_tipo = f_nombre = f_tipo = None
@@ -501,13 +460,10 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
             _guardar_archivo("fotos", f_nombre, foto_datos)
         else:
             foto_descartada = True
-    try:
-        with conexion() as c:
-            c.execute("INSERT INTO registros (id, creado_cliente, recibido, reportante, texto_tipeado, audio, audio_tipo, "
-                      "foto, foto_tipo, estado, equipo) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                      (id, creado[:40], ahora(), reportante.strip()[:60], texto or None,
-                       a_nombre, a_tipo, f_nombre, f_tipo, "recibido", _codigo_equipo(equipo)))
-    except sqlite3.IntegrityError:
+    with conexion() as c:
+        nuevo = bd_registros.insertar(c, id, creado[:40], ahora(), reportante.strip()[:60], texto or None,
+                                      a_nombre, a_tipo, f_nombre, f_tipo, _codigo_equipo(equipo))
+    if not nuevo:   # el mismo registro llegó dos veces a la vez: entró el otro
         return {"id": id, "estado": "recibido", "duplicado": True}
     bg.add_task(procesar_seguro, id)
     resp = {"id": id, "estado": "recibido", "duplicado": False}
@@ -519,7 +475,7 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
 def _vista_registro(c, row):
     items, preguntas = [], []
     revisado = False
-    for o in _obs_de(c, row["id"]):
+    for o in bd_observaciones.de_registro(c, row["id"]):
         ia_d = json.loads(o["datos_ia"])
         fin = json.loads(o["datos_final"])
         if o["estado"] != "pendiente":
@@ -545,7 +501,7 @@ def ver_registro(rid: str):
     if not ID_OK.match(rid):
         raise HTTPException(400, "id inválido")
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
         if not row:
             raise HTTPException(404, "No existe")
         return _vista_registro(c, row)
@@ -563,7 +519,7 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
     if len(audio_datos) > MAX_AUDIO:
         raise HTTPException(413, "Archivo demasiado grande")
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
         if not row:
             raise HTTPException(404, "No existe el registro")
         if row["respondido"]:
@@ -573,9 +529,7 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
             raise HTTPException(409, "Este registro ya no admite respuesta")
     # Se reserva con un solo UPDATE condicionado: de dos respuestas simultáneas, una sola lanza el reproceso.
     with conexion() as c:
-        cur = c.execute("UPDATE registros SET respondido=1, estado='procesando' WHERE id=? AND respondido=0 AND estado='listo'",
-                        (rid,))
-        if cur.rowcount == 0:
+        if not bd_registros.reservar_respuesta(c, rid):
             return {"id": rid, "duplicado": True}
     nombre = tipo = None
     if audio_datos:
@@ -583,8 +537,7 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
         nombre = f"{rid}-respuesta.{EXT_AUDIO[tipo]}"
         _guardar_archivo("audios", nombre, audio_datos)
     with conexion() as c:
-        c.execute("UPDATE registros SET respuesta_texto=?, respuesta_audio=?, respuesta_tipo=? WHERE id=?",
-                  (texto or None, nombre, tipo, rid))
+        bd_registros.guardar_respuesta(c, rid, texto or None, nombre, tipo)
     bg.add_task(reprocesar_seguro, rid)
     return JSONResponse({"id": rid, "duplicado": False}, status_code=201)
 
@@ -677,8 +630,8 @@ def acceso_salir(request: Request):
 @app.get("/api/equipos")
 def listar_equipos():
     with conexion() as c:
-        filas = c.execute("SELECT * FROM equipos ORDER BY codigo").fetchall()
-    return {"equipos": [{"codigo": f["codigo"], "nombre": f["nombre"], "tipo": f["tipo"], "ubicacion": f["ubicacion"]} for f in filas]}
+        equipos = bd_equipos.listar(c)
+    return {"equipos": equipos}
 
 
 @app.post("/api/equipos")
@@ -695,9 +648,7 @@ async def guardar_equipo(request: Request):
     if not nombre:
         raise HTTPException(400, "Falta el nombre")
     with conexion() as c:
-        c.execute("INSERT INTO equipos (codigo, nombre, tipo, ubicacion, creado) VALUES (?,?,?,?,?) "
-                  "ON CONFLICT(codigo) DO UPDATE SET nombre=excluded.nombre, tipo=excluded.tipo, ubicacion=excluded.ubicacion",
-                  (codigo, nombre, tipo, ubicacion, ahora()))
+        bd_equipos.guardar(c, codigo, nombre, tipo, ubicacion, ahora())
     return {"ok": True, "codigo": codigo}
 
 
@@ -706,9 +657,8 @@ def informe_equipo(codigo: str):
     """Lo que ve quien escanea el QR: las condiciones registradas en ese equipo. Sin nombres de personas."""
     codigo = (codigo or "").strip().upper()
     with conexion() as c:
-        eq = _equipo(c, codigo)
-        filas = c.execute("SELECT r.recibido, o.* FROM observaciones o JOIN registros r ON r.id=o.registro_id "
-                          "WHERE r.equipo=? ORDER BY r.recibido DESC, o.idx", (codigo,)).fetchall()
+        eq = bd_equipos.uno(c, codigo)
+        filas = bd_observaciones.de_equipo(c, codigo)
     if not eq and not filas:
         raise HTTPException(404, "Equipo no encontrado")
     items = []
@@ -753,18 +703,11 @@ def _puede_reintentar(estado_registro, origen, estado_obs):
 def bandeja(request: Request, filtro: str = "pendientes"):
     exigir_pin(request)
     with conexion() as c:
-        filas = c.execute(
-            "SELECT r.*, o.idx AS o_idx, o.datos_final AS o_final, o.estado AS o_estado, o.origen AS o_origen, "
-            "o.resuelta_en AS o_resuelta, e.nombre AS e_nombre FROM observaciones o "
-            "JOIN registros r ON r.id=o.registro_id LEFT JOIN equipos e ON e.codigo=r.equipo").fetchall()
-        procesando = c.execute("SELECT COUNT(*) FROM registros WHERE estado IN ('recibido','procesando')").fetchone()[0]
+        filas = bd_observaciones.para_bandeja(c)
+        procesando = bd_registros.contar_en_curso(c)
         # Registros que todavía no tienen ninguna observación y no terminaron: no salen en el JOIN de arriba,
         # así que van aparte para que nada quede invisible (un "olor a gas" sin ordenar se tiene que ver).
-        sueltos = c.execute(
-            "SELECT r.id, r.estado, r.recibido, r.reportante, r.equipo, r.modo, r.error, r.texto_tipeado, r.transcripcion, "
-            "r.foto, r.audio, e.nombre AS e_nombre FROM registros r LEFT JOIN equipos e ON e.codigo=r.equipo "
-            "WHERE r.estado != 'listo' AND NOT EXISTS (SELECT 1 FROM observaciones o WHERE o.registro_id=r.id) "
-            "ORDER BY r.recibido").fetchall()
+        sueltos = bd_registros.sin_observaciones(c)
     sin_ordenar = [] if filtro == "aprobadas" else [{
         "registro_id": f["id"], "estado": f["estado"], "recibido": f["recibido"], "reportante": f["reportante"],
         "equipo": f["equipo"], "equipo_nombre": f["e_nombre"], "modo": f["modo"], "error": f["error"],
@@ -787,12 +730,12 @@ def bandeja(request: Request, filtro: str = "pendientes"):
 def detalle(request: Request, rid: str, idx: int):
     exigir_pin(request)
     with conexion() as c:
-        row = _fila(c, rid)
-        o = c.execute("SELECT * FROM observaciones WHERE registro_id=? AND idx=?", (rid, idx)).fetchone()
+        row = bd_registros.uno(c, rid)
+        o = bd_observaciones.una(c, rid, idx)
         if not row or not o:
             raise HTTPException(404, "No existe")
-        total = c.execute("SELECT COUNT(*) FROM observaciones WHERE registro_id=?", (rid,)).fetchone()[0]
-        eq = _equipo(c, row["equipo"])
+        total = bd_observaciones.contar_de_registro(c, rid)
+        eq = bd_equipos.uno(c, row["equipo"])
     return {
         "registro_id": rid, "idx": idx, "estado": o["estado"], "origen": o["origen"], "revisado_en": o["revisado_en"],
         "revisor": o["revisor"], "resuelta_en": o["resuelta_en"],
@@ -818,14 +761,13 @@ async def revisar(request: Request, rid: str, idx: int):
         raise HTTPException(400, "accion inválida")
     esq_obs = ia.esquema()["properties"]["observaciones"]["items"]
     with conexion() as c:
-        o = c.execute("SELECT * FROM observaciones WHERE registro_id=? AND idx=?", (rid, idx)).fetchone()
+        o = bd_observaciones.una(c, rid, idx)
         if not o:
             raise HTTPException(404, "No existe")
         if accion in ("resolver", "reabrir"):
             if o["estado"] not in ("aprobada", "corregida"):
                 raise HTTPException(409, "Primero hay que aprobarla")
-            c.execute("UPDATE observaciones SET resuelta_en=? WHERE registro_id=? AND idx=?",
-                      (ahora() if accion == "resolver" else None, rid, idx))
+            bd_observaciones.marcar_resuelta(c, rid, idx, ahora() if accion == "resolver" else None)
             return {"ok": True, "estado": o["estado"], "resuelta": accion == "resolver"}
         final = json.loads(o["datos_final"])
         if accion == "aprobar":
@@ -846,10 +788,7 @@ async def revisar(request: Request, rid: str, idx: int):
             nombre = str(cuerpo.get("revisor") or "").strip()[:40]
             firma = f"{nombre} (nombre declarado)" if nombre else ""
         # El control va en el mismo UPDATE: si el registro se está procesando, esta ficha puede estar por cambiar.
-        cur = c.execute("UPDATE observaciones SET datos_final=?, estado=?, revisado_en=?, revisor=? WHERE registro_id=? AND idx=? "
-                        "AND NOT EXISTS (SELECT 1 FROM registros WHERE id=? AND estado IN ('recibido','procesando'))",
-                        (jd(final), estado, ahora(), firma, rid, idx, rid))
-        if cur.rowcount == 0:
+        if not bd_observaciones.guardar_revision(c, rid, idx, final, estado, ahora(), firma):
             raise HTTPException(409, "El registro se está volviendo a ordenar. Esperá a que termine y abrilo de nuevo.")
     return {"ok": True, "estado": estado}
 
@@ -863,17 +802,14 @@ def reintentar(request: Request, rid: str, bg: BackgroundTasks):
     if not ID_OK.match(rid):
         raise HTTPException(400, "id inválido")
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
         if not row:
             raise HTTPException(404, "No existe")
         if row["estado"] != "a_mano":
             return {"id": rid, "estado": row["estado"], "duplicado": True}
         # El cambio de estado y el control de "nadie la revisó" van en el mismo UPDATE: dos clics lanzan un solo proceso.
-        cur = c.execute("UPDATE registros SET estado='procesando' WHERE id=? AND estado='a_mano' AND NOT EXISTS "
-                        "(SELECT 1 FROM observaciones WHERE registro_id=? AND (estado!='pendiente' OR origen!='manual'))",
-                        (rid, rid))
-        if cur.rowcount == 0:
-            actual = _fila(c, rid)
+        if not bd_registros.tomar_para_reintento(c, rid):
+            actual = bd_registros.uno(c, rid)
             if actual["estado"] == "a_mano":
                 raise HTTPException(409, "Una persona ya revisó este registro: no se vuelve a ordenar")
             return {"id": rid, "estado": actual["estado"], "duplicado": True}
@@ -885,7 +821,7 @@ def reintentar(request: Request, rid: str, bg: BackgroundTasks):
 def ver_audio(request: Request, rid: str):
     exigir_pin(request)
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
     if not row or not row["audio"]:
         raise HTTPException(404, "Sin audio")
     ruta = _ruta_datos("audios", row["audio"])
@@ -899,7 +835,7 @@ def ver_audio(request: Request, rid: str):
 def ver_foto(request: Request, rid: str):
     exigir_pin(request)
     with conexion() as c:
-        row = _fila(c, rid)
+        row = bd_registros.uno(c, rid)
     if not row or not row["foto"]:
         raise HTTPException(404, "Sin foto")
     ruta = _ruta_datos("fotos", row["foto"])
@@ -934,9 +870,7 @@ def _celda(v):
 def exportar(request: Request, filtro: str = "aprobadas"):
     exigir_pin(request)
     with conexion() as c:
-        filas = c.execute("SELECT r.recibido, r.reportante, r.modo, r.equipo, e.nombre AS e_nombre, o.* FROM observaciones o "
-                          "JOIN registros r ON r.id=o.registro_id LEFT JOIN equipos e ON e.codigo=r.equipo "
-                          "ORDER BY r.recibido, o.idx").fetchall()
+        filas = bd_observaciones.para_exportar(c)
     sal = io.StringIO()
     w = csv.writer(sal, delimiter=";", quoting=csv.QUOTE_MINIMAL)
     w.writerow(COLUMNAS)
