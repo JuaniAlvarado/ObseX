@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ObseX · Guía visual propuesta (borrador)</title>
+<style>
+/* =====================================================================================================
+   Guía visual propuesta para ObseX. Página autocontenida: no carga nada de internet.
+   Es una PROPUESTA de diseño: no es la aplicación y no cambia static/. Todos los datos son ficticios.
+   Los tokens de esta página son los que se proponen para static/estilos.css (ver docs/propuestas/diseno.md).
+   ===================================================================================================== */
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400; font-display: swap; src: url("../../../static/fonts/pjs-400.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600; font-display: swap; src: url("../../../static/fonts/pjs-600.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 700; font-display: swap; src: url("../../../static/fonts/pjs-700.woff2") format("woff2"); }
+
+/* ---------- capa 1: base (valores crudos; los componentes no los usan directo) ---------- */
+:root {
+  --gris-0: #ffffff; --gris-50: #f6f7f8; --gris-100: #eef0f2; --gris-200: #e4e7eb; --gris-300: #d3d8de;
+  --gris-500: #6c7682; --gris-600: #46505b; --gris-900: #12161b;
+  --noche-0: #0f1317; --noche-1: #181d23; --noche-2: #20262d; --noche-3: #2f3740; --noche-4: #7b8794; --noche-5: #a9b3be; --noche-6: #eef1f4;
+  --petroleo-700: #0e5c68; --petroleo-100: #e3f0f2; --petroleo-300: #63b9c6; --petroleo-900: #06252a; --petroleo-800: #13333a;
+  --rojo-700: #b42318; --rojo-600: #c8281c; --rojo-50: #fdecea; --rojo-300: #ff8a80; --rojo-950: #3a1714;
+  --ambar-800: #8a4b00; --ambar-400: #f5a524; --ambar-50: #fff4e0; --ambar-950: #1b1200; --ambar-900: #33260a;
+  --verde-700: #157347; --verde-50: #e6f4ec; --verde-300: #4fd39a; --verde-950: #12301f;
+  --amarillo-seg: #ffd23f; --amarillo-seg-sobre: #141000;
+
+  /* tipografía, espacios, radios, toque */
+  --fuente: "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  --tx-xs: 12px; --tx-s: 14px; --tx-m: 16px; --tx-l: 18px; --tx-xl: 22px; --tx-2xl: 28px; --tx-3xl: 36px;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px;
+  --r-control: 8px; --r-tarjeta: 12px; --r-chip: 999px;
+  --toque-min: 48px; --toque: 56px; --toque-principal: 64px; --grabar: 168px;
+  --borde-ancho: 1px; --borde-control-ancho: 2px; --foco-ancho: 3px;
+}
+
+/* ---------- capa 2: semántica. Tema "campo" (claro), el propuesto por defecto en el celular ---------- */
+:root, .t-claro {
+  --fondo: var(--gris-100); --superficie: var(--gris-0); --superficie-2: var(--gris-50);
+  --texto: var(--gris-900); --texto-2: var(--gris-600);
+  --borde: var(--gris-300); --borde-control: var(--gris-500);
+  --marca: var(--petroleo-700); --marca-sobre: var(--gris-0); --marca-suave: var(--petroleo-100);
+  --riesgo: var(--rojo-700); --riesgo-fondo: var(--rojo-700); --riesgo-sobre: var(--gris-0); --riesgo-suave: var(--rojo-50);
+  --media: var(--ambar-800); --media-fondo: var(--ambar-400); --media-sobre: var(--ambar-950); --media-suave: var(--ambar-50);
+  --baja: var(--gris-600); --baja-fondo: var(--gris-200); --baja-sobre: var(--gris-900);
+  --ok: var(--verde-700); --ok-suave: var(--verde-50);
+  --peligro-fondo: var(--amarillo-seg); --peligro-texto: var(--amarillo-seg-sobre);
+  --sombra: 0 1px 2px rgba(18, 22, 27, .10);
+  --trama: rgba(18, 22, 27, .06);
+  color-scheme: light;
+}
+/* Tema oscuro: noche, cabina y la PC del revisor si lo elige. Solo cambia la capa semántica. */
+.t-oscuro {
+  --fondo: var(--noche-0); --superficie: var(--noche-1); --superficie-2: var(--noche-2);
+  --texto: var(--noche-6); --texto-2: var(--noche-5);
+  --borde: var(--noche-3); --borde-control: var(--noche-4);
+  --marca: var(--petroleo-300); --marca-sobre: var(--petroleo-900); --marca-suave: var(--petroleo-800);
+  --riesgo: var(--rojo-300); --riesgo-fondo: var(--rojo-600); --riesgo-sobre: var(--gris-0); --riesgo-suave: var(--rojo-950);
+  --media: var(--ambar-400); --media-fondo: var(--ambar-400); --media-sobre: var(--ambar-950); --media-suave: var(--ambar-900);
+  --baja: var(--noche-5); --baja-fondo: var(--noche-3); --baja-sobre: var(--noche-6);
+  --ok: var(--verde-300); --ok-suave: var(--verde-950);
+  --sombra: none;
+  --trama: rgba(238, 241, 244, .06);
+  color-scheme: dark;
+}
+
+/* ---------- página de la guía ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: var(--tx-m)/1.5 var(--fuente); }
+.envoltura { max-width: 1360px; margin: 0 auto; padding: var(--e-6) var(--e-5) var(--e-7); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
+h2.sec { font-size: var(--tx-2xl); margin: var(--e-7) 0 var(--e-2); padding-top: var(--e-5); border-top: var(--borde-control-ancho) solid var(--texto); }
+h3 { font-size: var(--tx-l); margin: var(--e-5) 0 var(--e-3); }
+p { margin: 0 0 var(--e-3); max-width: 78ch; }
+.texto-2 { color: var(--texto-2); }
+.num { font-variant-numeric: tabular-nums; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+.portada { display: grid; gap: var(--e-4); grid-template-columns: 1fr auto; align-items: end; }
+.portada h1 { font-size: var(--tx-3xl); letter-spacing: -.01em; }
+.portada .bajada { font-size: var(--tx-l); color: var(--texto-2); margin: var(--e-2) 0 0; }
+.aviso-guia {
+  margin-top: var(--e-5); padding: var(--e-3) var(--e-4); border: var(--borde-control-ancho) dashed var(--borde-control);
+  border-radius: var(--r-control); background: repeating-linear-gradient(135deg, var(--trama) 0 8px, transparent 8px 16px);
+  font-size: var(--tx-s); color: var(--texto-2);
+}
+.aviso-guia strong { color: var(--texto); }
+.grilla-2 { display: grid; gap: var(--e-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.grilla-3 { display: grid; gap: var(--e-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.panel { background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-tarjeta); padding: var(--e-5); box-shadow: var(--sombra); color: var(--texto); }
+.panel > h3:first-child { margin-top: 0; }
+.principios { counter-reset: p; list-style: none; padding: 0; margin: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.principios li { counter-increment: p; background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-tarjeta); padding: var(--e-4) var(--e-4) var(--e-4) 60px; position: relative; font-size: var(--tx-s); }
+.principios li::before { content: counter(p); position: absolute; left: var(--e-4); top: var(--e-4); width: 32px; height: 32px; border-radius: var(--r-chip); background: var(--texto); color: var(--superficie); font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.principios strong { display: block; font-size: var(--tx-m); margin-bottom: 2px; }
+
+/* tabla de colores */
+table { width: 100%; border-collapse: collapse; font-size: var(--tx-s); }
+th, td { text-align: left; padding: var(--e-2) var(--e-2); border-bottom: var(--borde-ancho) solid var(--borde); vertical-align: middle; }
+th { font-size: var(--tx-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); font-weight: 700; }
+.muestra { display: inline-grid; place-items: center; min-width: 128px; white-space: nowrap; font-family: var(--mono); font-size: var(--tx-xs); height: 36px; border-radius: var(--r-control); font-weight: 700; border: var(--borde-ancho) solid var(--borde); padding: 0 var(--e-2); }
+.ratio { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+td:last-child { white-space: nowrap; }
+.nivel { display: inline-block; font-size: var(--tx-xs); font-weight: 700; padding: 1px 8px; border-radius: var(--r-chip); margin-left: 6px; border: var(--borde-ancho) solid var(--borde-control); }
+.nivel.no { border-style: dashed; }
+.tabla-scroll { overflow-x: auto; }
+
+/* ---------- íconos ---------- */
+.ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.ic.s { width: 18px; height: 18px; }
+.ic.l { width: 40px; height: 40px; }
+.ic.lleno { fill: currentColor; stroke: none; }
+.iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--e-2); }
+.iconos div { display: grid; justify-items: center; gap: 6px; padding: var(--e-3) var(--e-1); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-control); font-size: var(--tx-xs); color: var(--texto-2); text-align: center; }
+.iconos .ic { color: var(--texto); width: 28px; height: 28px; }
+
+/* ---------- componentes propuestos ---------- */
+.marca { display: inline-flex; align-items: center; gap: var(--e-2); font-weight: 700; font-size: var(--tx-l); letter-spacing: .01em; color: var(--texto); }
+.marca svg { width: 28px; height: 28px; }
+.marca .logo-fondo { fill: var(--marca); }
+.marca .logo-trazo { stroke: var(--marca-sobre); }
+
+.barra-peligro {
+  display: flex; gap: var(--e-2); align-items: center; background: var(--peligro-fondo); color: var(--peligro-texto);
+  font-size: var(--tx-s); line-height: 1.3; padding: var(--e-2) var(--e-4); min-height: 48px;
+  border-bottom: var(--borde-control-ancho) solid var(--peligro-texto);
+}
+.barra-peligro strong { font-weight: 700; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-5);
+  border-radius: var(--r-control); font: 700 var(--tx-m)/1.2 var(--fuente); border: var(--borde-control-ancho) solid transparent; cursor: pointer; text-decoration: none;
+}
+.btn.principal { background: var(--marca); color: var(--marca-sobre); min-height: var(--toque-principal); font-size: var(--tx-l); }
+.btn.secundario { background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
+.btn.terciario { background: transparent; color: var(--marca); padding: 0 var(--e-3); text-decoration: underline; text-underline-offset: 3px; }
+.btn.ancho { width: 100%; }
+.btn.compacto { min-height: var(--toque-min); padding: 0 var(--e-4); font-size: var(--tx-s); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+.btn.foco { outline: var(--foco-ancho) solid var(--marca); outline-offset: 3px; }
+.btn.riesgo { background: var(--riesgo-fondo); color: var(--riesgo-sobre); }
+
+.grabar {
+  width: var(--grabar); height: var(--grabar); border-radius: 50%; border: 0; margin: 0 auto; display: grid; place-items: center; align-content: center; gap: 6px;
+  background: var(--marca); color: var(--marca-sobre); font: 700 var(--tx-l)/1 var(--fuente);
+  box-shadow: 0 0 0 10px var(--marca-suave);
+}
+.grabar .ic { width: 48px; height: 48px; }
+.grabar.grabando { background: var(--texto); color: var(--superficie); box-shadow: 0 0 0 10px var(--marca-suave), 0 0 0 14px var(--marca); }
+.grabar.inactivo { background: var(--superficie-2); color: var(--texto-2); box-shadow: 0 0 0 2px var(--borde-control) inset; }
+.grabar .tiempo { font-size: var(--tx-2xl); font-variant-numeric: tabular-nums; }
+
+/* chips: siempre forma + palabra + color */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--r-chip); white-space: nowrap;
+  font-size: var(--tx-s); font-weight: 700; line-height: 1.3; border: var(--borde-ancho) solid transparent;
+}
+.chip .forma { width: 12px; height: 12px; flex: none; }
+.p-alta { background: var(--riesgo-fondo); color: var(--riesgo-sobre); }
+.p-media { background: var(--media-fondo); color: var(--media-sobre); }
+.p-baja { background: var(--baja-fondo); color: var(--baja-sobre); }
+.f-chip { background: var(--superficie); color: var(--texto); border-color: var(--borde-control); font-weight: 600; }
+.f-chip .ic { width: 16px; height: 16px; }
+.f-chip.hecho .ic { color: var(--ok); }
+.s-chip { background: var(--superficie-2); color: var(--texto); border-color: var(--borde); font-weight: 600; }
+.s-chip .ic { width: 16px; height: 16px; }
+.s-chip.ok .ic { color: var(--ok); }
+.s-chip.marca .ic { color: var(--marca); }
+.simulado {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-control);
+  border: var(--borde-control-ancho) dashed var(--borde-control); color: var(--texto); font-size: var(--tx-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  background: repeating-linear-gradient(135deg, var(--trama) 0 6px, transparent 6px 12px);
+}
+.modo-prueba {
+  border: var(--borde-control-ancho) dashed var(--borde-control); border-radius: var(--r-control); padding: var(--e-3);
+  background: repeating-linear-gradient(135deg, var(--trama) 0 8px, var(--superficie) 8px 16px); font-size: var(--tx-s); color: var(--texto);
+}
+.modo-prueba strong { display: block; font-size: var(--tx-xs); letter-spacing: .06em; text-transform: uppercase; }
+.kbd { font: 700 var(--tx-xs)/1 var(--mono); border: var(--borde-ancho) solid var(--borde-control); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; color: var(--texto-2); }
+.propuesta { display: inline-block; font-size: var(--tx-xs); font-weight: 700; letter-spacing: .04em; color: var(--marca); border: var(--borde-ancho) solid var(--marca); border-radius: 4px; padding: 0 5px; text-transform: uppercase; vertical-align: middle; }
+
+/* campo con origen del dato: dicho / deducido / falta */
+.campo { display: grid; gap: 4px; }
+.campo label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--e-2); justify-content: flex-start; font-size: var(--tx-s); font-weight: 700; color: var(--texto); }
+.campo .origen { font-size: var(--tx-xs); font-weight: 700; display: inline-flex; gap: 4px; align-items: center; color: var(--texto-2); }
+.campo .valor { min-height: var(--toque-min); padding: var(--e-3); border-radius: var(--r-control); border: var(--borde-control-ancho) solid var(--borde-control); background: var(--superficie); font-size: var(--tx-m); line-height: 1.4; }
+.campo.deducido .valor { border-style: dotted; border-color: var(--marca); background: var(--marca-suave); }
+.campo.deducido .origen { color: var(--marca); }
+.campo.falta .valor { border-style: dashed; color: var(--texto-2); font-style: italic; background: var(--superficie-2); }
+.campo.falta .origen { color: var(--texto); }
+
+/* tarjeta de registro */
+.registro { align-content: start; align-self: start; position: relative; background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-left: 6px solid var(--borde-control); border-radius: var(--r-tarjeta); padding: var(--e-3) var(--e-4) var(--e-4); box-shadow: var(--sombra); display: grid; gap: var(--e-2); }
+.registro.alta { border-left-color: var(--riesgo-fondo); }
+.registro.media { border-left-color: var(--media-fondo); }
+.registro.baja { border-left-color: var(--borde-control); }
+.registro .fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.registro .resumen { font-weight: 700; font-size: var(--tx-m); line-height: 1.35; }
+.registro .meta { font-size: var(--tx-s); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.registro .meta .mono { color: var(--texto); }
+.avisar-ya { display: flex; gap: var(--e-3); align-items: center; background: var(--riesgo-fondo); color: var(--riesgo-sobre); border-radius: var(--r-control); padding: var(--e-3); font-weight: 700; line-height: 1.3; }
+.avisar-ya .ic { width: 28px; height: 28px; }
+.avisar-ya small { display: block; font-weight: 400; font-size: var(--tx-s); }
+.repregunta { border: var(--borde-control-ancho) dashed var(--borde-control); border-radius: var(--r-control); padding: var(--e-3); display: grid; gap: var(--e-2); font-size: var(--tx-s); }
+.repregunta b { font-size: var(--tx-m); }
+
+.cola { display: flex; gap: var(--e-3); align-items: center; background: var(--superficie); border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-tarjeta); padding: var(--e-3) var(--e-4); }
+.cola .ic { width: 28px; height: 28px; }
+.cola div { flex: 1; font-size: var(--tx-s); line-height: 1.35; }
+.cola b { font-size: var(--tx-m); display: block; }
+
+/* ---------- maquetas de celular ---------- */
+.telefonos { display: grid; gap: var(--e-6) var(--e-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); justify-items: center; }
+figure { margin: 0; }
+figcaption { font-size: var(--tx-s); color: var(--texto-2); margin-top: var(--e-3); max-width: 360px; }
+figcaption b { color: var(--texto); }
+.tel { width: 360px; max-width: 100%; height: 760px; border: 10px solid var(--gris-900); border-radius: 40px; overflow: hidden; background: var(--gris-900); }
+.pantalla { height: 100%; overflow: hidden; background: var(--fondo); color: var(--texto); display: flex; flex-direction: column; font-size: var(--tx-m); position: relative; }
+.estado-tel { display: flex; justify-content: space-between; font: 600 var(--tx-xs)/1 var(--fuente); padding: 10px 18px 6px; background: var(--peligro-fondo); color: var(--peligro-texto); font-variant-numeric: tabular-nums; }
+.pantalla .barra-peligro { padding: 6px var(--e-4) 8px; }
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: var(--e-3) var(--e-4); background: var(--superficie); border-bottom: var(--borde-ancho) solid var(--borde); }
+.cuerpo { padding: var(--e-4); display: grid; gap: var(--e-4); align-content: start; overflow: hidden; flex: 1; }
+.titulo-p { font-size: var(--tx-2xl); font-weight: 700; line-height: 1.15; }
+.equipo-linea { display: flex; align-items: center; gap: var(--e-2); justify-content: space-between; background: var(--superficie); border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-control); min-height: var(--toque); padding: 0 var(--e-2) 0 var(--e-3); font-size: var(--tx-s); }
+.equipo-linea .btn { min-height: 44px; padding: 0 var(--e-3); font-size: var(--tx-s); }
+.codigo { font: 700 var(--tx-m)/1 var(--mono); background: var(--texto); color: var(--superficie); padding: 6px 8px; border-radius: 6px; white-space: nowrap; }
+.pestanas { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--superficie); border-bottom: var(--borde-ancho) solid var(--borde); }
+.pestanas span { min-height: var(--toque); display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: var(--tx-s); color: var(--texto-2); border-bottom: 3px solid transparent; }
+.pestanas span.act { color: var(--texto); border-bottom-color: var(--marca); }
+.navinf { display: grid; grid-template-columns: repeat(3, 1fr); border-top: var(--borde-ancho) solid var(--borde); background: var(--superficie); margin-top: auto; }
+.navinf span { min-height: var(--toque-principal); display: grid; place-items: center; align-content: center; gap: 2px; font-size: var(--tx-xs); font-weight: 700; color: var(--texto-2); }
+.navinf span.act { color: var(--marca); box-shadow: inset 0 3px 0 var(--marca); }
+.area-texto { min-height: 120px; border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-control); background: var(--superficie); padding: var(--e-3); font-size: var(--tx-m); color: var(--texto); line-height: 1.45; }
+.area-texto .cursor { display: inline-block; width: 2px; height: 1.1em; background: var(--texto); vertical-align: text-bottom; }
+.seccion-t { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: var(--tx-l); }
+.pasos { display: grid; gap: var(--e-2); }
+.paso { display: flex; gap: var(--e-3); align-items: center; min-height: var(--toque); padding: 0 var(--e-3); border-radius: var(--r-control); background: var(--superficie); border: var(--borde-ancho) solid var(--borde); font-weight: 600; font-size: var(--tx-s); }
+.paso .n { width: 32px; height: 32px; border-radius: var(--r-chip); display: grid; place-items: center; background: var(--superficie-2); border: var(--borde-ancho) solid var(--borde-control); font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+.paso.act { background: var(--marca); color: var(--marca-sobre); border-color: var(--marca); }
+.paso.act .n { background: var(--marca-sobre); color: var(--marca); border-color: var(--marca-sobre); }
+.visor-3d { height: 180px; border-radius: var(--r-tarjeta); border: var(--borde-ancho) solid var(--borde); background: var(--superficie-2); display: grid; place-items: center; color: var(--texto-2); font-size: var(--tx-s); text-align: center; position: relative; }
+.visor-3d .btn { position: absolute; right: 8px; bottom: 8px; min-height: 44px; font-size: var(--tx-s); padding: 0 var(--e-3); }
+.contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-2); }
+.contadores div { background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-control); padding: var(--e-2); text-align: center; font-size: var(--tx-xs); color: var(--texto-2); }
+.contadores b { display: block; font-size: var(--tx-2xl); color: var(--texto); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ingreso { display: grid; gap: var(--e-4); padding: var(--e-5) var(--e-4); align-content: start; flex: 1; }
+.org { font-size: var(--tx-s); color: var(--texto-2); }
+.campo-in { display: grid; gap: 4px; font-size: var(--tx-s); font-weight: 700; }
+.campo-in span.caja { min-height: var(--toque); border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-control); background: var(--superficie); display: flex; align-items: center; padding: 0 var(--e-3); font-weight: 400; font-size: var(--tx-m); }
+.campo-in span.caja.foco { outline: var(--foco-ancho) solid var(--marca); outline-offset: 2px; }
+.separador { display: flex; align-items: center; gap: var(--e-2); color: var(--texto-2); font-size: var(--tx-s); }
+.separador::before, .separador::after { content: ""; flex: 1; border-top: var(--borde-ancho) solid var(--borde); }
+
+/* ---------- maqueta de escritorio: bandeja del revisor ---------- */
+.escritorio { border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-tarjeta); overflow: hidden; background: var(--fondo); box-shadow: var(--sombra); }
+.esc-barra { display: flex; justify-content: space-between; align-items: center; gap: var(--e-4); flex-wrap: wrap; padding: var(--e-2) var(--e-4); background: var(--superficie); border-bottom: var(--borde-ancho) solid var(--borde); font-size: var(--tx-s); }
+.esc-barra .derecha { display: flex; gap: var(--e-3); align-items: center; flex-wrap: wrap; }
+.esc { display: grid; grid-template-columns: 208px minmax(320px, 360px) 1fr; min-height: 820px; }
+.lateral { background: var(--superficie); border-right: var(--borde-ancho) solid var(--borde); padding: var(--e-3) var(--e-2); display: flex; flex-direction: column; gap: 2px; font-size: var(--tx-s); }
+.lateral a { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); border-radius: var(--r-control); color: var(--texto); text-decoration: none; font-weight: 600; }
+.lateral a .cuenta { margin-left: auto; font-variant-numeric: tabular-nums; font-size: var(--tx-xs); font-weight: 700; color: var(--texto-2); }
+.lateral a.act { background: var(--marca-suave); color: var(--marca); box-shadow: inset 3px 0 0 var(--marca); }
+.lateral .grupo { font-size: var(--tx-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); font-weight: 700; padding: var(--e-4) var(--e-3) var(--e-1); }
+.lateral .pie-lat { margin-top: auto; display: grid; gap: var(--e-2); padding: var(--e-3); border-top: var(--borde-ancho) solid var(--borde); }
+.lista { border-right: var(--borde-ancho) solid var(--borde); display: flex; flex-direction: column; background: var(--fondo); min-width: 0; }
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; padding: var(--e-3); border-bottom: var(--borde-ancho) solid var(--borde); background: var(--superficie); }
+.filtro { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--e-3); border-radius: var(--r-chip); border: var(--borde-ancho) solid var(--borde-control); font-size: var(--tx-s); font-weight: 600; background: var(--superficie); }
+.filtro.act { background: var(--texto); color: var(--superficie); border-color: var(--texto); }
+.filtro .num { font-weight: 700; }
+.orden { display: flex; justify-content: space-between; padding: var(--e-2) var(--e-3); font-size: var(--tx-xs); color: var(--texto-2); border-bottom: var(--borde-ancho) solid var(--borde); }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--e-2); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-4); border-bottom: var(--borde-ancho) solid var(--borde); border-left: 5px solid var(--borde-control); background: var(--superficie); font-size: var(--tx-s); }
+.item.alta { border-left-color: var(--riesgo-fondo); }
+.item.media { border-left-color: var(--media-fondo); }
+.item.sel { outline: var(--foco-ancho) solid var(--marca); outline-offset: -3px; background: var(--marca-suave); }
+.item .r { font-weight: 700; font-size: var(--tx-m); line-height: 1.3; grid-column: 1 / -1; }
+.item .meta { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.item .fila { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; }
+.item .hora { font-variant-numeric: tabular-nums; color: var(--texto-2); text-align: right; }
+.detalle { display: flex; flex-direction: column; min-width: 0; background: var(--fondo); }
+.det-cuerpo { padding: var(--e-5); display: grid; gap: var(--e-5); grid-template-columns: minmax(0, 1fr) 300px; align-content: start; flex: 1; }
+.det-cab { grid-column: 1 / -1; display: grid; gap: var(--e-2); }
+.det-cab h3 { margin: 0; font-size: var(--tx-xl); line-height: 1.25; }
+.det-cab .fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.det-cab .meta { font-size: var(--tx-s); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.campos { display: grid; gap: var(--e-4) var(--e-3); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.campos .ancho { grid-column: 1 / -1; }
+.columna-der { display: grid; gap: var(--e-4); align-content: start; }
+.caja { background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-tarjeta); padding: var(--e-4); font-size: var(--tx-s); }
+.caja h4 { font-size: var(--tx-s); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); margin-bottom: var(--e-2); display: flex; gap: var(--e-2); align-items: center; justify-content: space-between; }
+.relato { font-size: var(--tx-m); line-height: 1.5; margin: 0; padding-left: var(--e-3); border-left: 3px solid var(--borde-control); }
+.audio { display: flex; align-items: center; gap: var(--e-2); margin-top: var(--e-3); min-height: 44px; padding: 0 var(--e-3); border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-control); font-variant-numeric: tabular-nums; color: var(--texto-2); }
+.audio .pista { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--marca) 0 30%, var(--borde) 30%); }
+.linea-tiempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.linea-tiempo li { display: grid; grid-template-columns: 56px 16px 1fr; gap: var(--e-2); align-items: start; font-size: var(--tx-s); padding-bottom: var(--e-3); position: relative; }
+.linea-tiempo .h { font-variant-numeric: tabular-nums; color: var(--texto-2); text-align: right; }
+.linea-tiempo .p { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--marca); background: var(--superficie); margin-top: 4px; position: relative; }
+.linea-tiempo li:not(:last-child) .p::after { content: ""; position: absolute; left: 3px; top: 12px; width: 2px; height: 34px; background: var(--borde); }
+.linea-tiempo li.pend .p { border-style: dashed; border-color: var(--borde-control); }
+.acciones { position: sticky; bottom: 0; display: flex; gap: var(--e-3); align-items: center; flex-wrap: wrap; padding: var(--e-3) var(--e-5); background: var(--superficie); border-top: var(--borde-control-ancho) solid var(--borde-control); }
+.acciones .nota { margin-left: auto; font-size: var(--tx-xs); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: center; flex-wrap: wrap; }
+
+/* escritorio angosto: lista arriba, detalle a pantalla completa (patrón lista → detalle) */
+@media (max-width: 1100px) {
+  .esc { grid-template-columns: 1fr; }
+  .lateral { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: var(--borde-ancho) solid var(--borde); }
+  .lateral .grupo, .lateral .pie-lat { display: none; }
+  .lista { border-right: 0; }
+  .det-cuerpo { grid-template-columns: 1fr; padding: var(--e-4); }
+}
+@media (max-width: 560px) {
+  .envoltura { padding: var(--e-5) var(--e-3) var(--e-7); }
+  .portada { grid-template-columns: 1fr; }
+  .portada h1 { font-size: var(--tx-2xl); }
+  .campos { grid-template-columns: 1fr; }
+  .panel { padding: var(--e-4); }
+  .tel { border-width: 6px; border-radius: 30px; }
+  .ocultar-angosto { display: none; }
+  th, td { padding: 6px 4px; }
+  .muestra { min-width: 92px; }
+  td code { font-size: 11px; }
+  .ratio { display: block; }
+  .nivel { margin: 4px 0 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="M21 3 10 13"/></symbol>
+  <symbol id="i-sin-senal" viewBox="0 0 24 24"><path d="M5 20v-3M10 20v-6M15 20v-9M20 20V6M3 3l18 18"/></symbol>
+  <symbol id="i-senal" viewBox="0 0 24 24"><path d="M5 20v-3M10 20v-6M15 20v-9M20 20V6"/></symbol>
+  <symbol id="i-guardado" viewBox="0 0 24 24"><path d="M4 13h4l2 3h4l2-3h4v7H4z"/><path d="M12 3v9M8 8l4 4 4-4"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 17.5v.01"/></symbol>
+  <symbol id="i-telefono" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 20 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-imprimir" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><path d="M7 14h10v7H7z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></symbol>
+  <symbol id="i-equipo" viewBox="0 0 24 24"><path d="M14.5 4a5 5 0 0 0-4.6 6.9L3.5 17.3V20.5h3.2l6.4-6.4A5 5 0 0 0 20 9.5l-3 3-3-1-1-3 3-3a5 5 0 0 0-1.5-1.5"/></symbol>
+  <symbol id="i-informe" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-instructivo" viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-deducido" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><path d="M12 8v5M12 16v.01"/></symbol>
+  <symbol id="i-falta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.01"/></symbol>
+  <symbol id="i-bandeja" viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-turno" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+  <symbol id="i-indicadores" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="f-alta" viewBox="0 0 12 12"><path d="M6 .8 11.5 11H.5z"/></symbol>
+  <symbol id="f-media" viewBox="0 0 12 12"><path d="M6 .5 11.5 6 6 11.5.5 6z"/></symbol>
+  <symbol id="f-baja" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>
+</svg>
+
+<div class="envoltura">
+
+<header class="portada">
+  <div>
+    <span class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span>
+    <h1 style="margin-top:var(--e-3)">Guía visual propuesta</h1>
+    <p class="bajada">Sistema de diseño para el celular de campo y la bandeja de HSE. Borrador para discutir en el equipo.</p>
+  </div>
+  <div class="texto-2 num" style="font-size:var(--tx-s);text-align:right">Versión 0.1 · 10/12/2026<br>Acompaña a <code>docs/propuestas/diseno.md</code></div>
+</header>
+<div class="aviso-guia"><strong>Esto es una propuesta, no la aplicación.</strong> Las pantallas son maquetas dibujadas con HTML. Las personas, equipos, lugares y relatos son inventados. Donde la maqueta representa una salida del modo de prueba lleva el rótulo <span class="simulado">Simulado</span>. Lo marcado <span class="propuesta">Propuesta</span> no existe hoy en ObseX 2.4.1.</div>
+
+<h2 class="sec">1. Principios</h2>
+<ol class="principios">
+  <li><strong>El aviso de peligro manda.</strong> La barra "avisá por radio o teléfono" es el único elemento de máximo impacto, está en todas las pantallas del celular y nada la tapa, ni siquiera el ingreso.</li>
+  <li><strong>La marca no usa colores de seguridad.</strong> Rojo, naranja, amarillo y verde significan algo en la cartelería (IRAM 10005, ISO 3864, ANSI Z535). La marca es petróleo y grafito.</li>
+  <li><strong>Rojo solo para riesgo a personas.</strong> Prioridad alta y peligro inmediato. Un dato faltante, un error de envío o "descartar" nunca son rojos.</li>
+  <li><strong>Nunca solo color.</strong> Cada estado lleva forma, palabra y color: triángulo "Alta", rombo "Media", círculo "Baja".</li>
+  <li><strong>Legible al sol.</strong> Tema claro de alto contraste por defecto en el celular: superficies sólidas, sin foto ni vidrio detrás del texto. Texto de la ficha a 7:1 o más.</li>
+  <li><strong>Hecho para guantes.</strong> 56 px para todo lo que se toca, 64 px para la acción principal, 8 px entre objetivos. Sin acciones que dependan de un gesto fino.</li>
+  <li><strong>Sin señal es normal, no un error.</strong> "Guardado en el teléfono" se muestra en neutro, con ícono y texto. Cada registro dice en qué paso está.</li>
+  <li><strong>Se ve qué dijo la persona y qué agregó la máquina.</strong> Dicho, deducido y falta tienen estilos distintos en el celular, la bandeja y la impresión.</li>
+  <li><strong>Lo simulado se ve simulado.</strong> Rótulo con trama y borde punteado, igual en pantalla, impresión y exportación. No se recorta.</li>
+  <li><strong>Un solo sistema.</strong> Tokens en dos capas (base y semántica), un solo <code>:root</code>, cero colores sueltos en componentes, cifras tabulares en todo lo numérico.</li>
+</ol>
+
+<h2 class="sec">2. Color</h2>
+<p>Dos capas de variables. La <b>base</b> tiene los valores crudos (<code>--gris-900</code>, <code>--petroleo-700</code>…). La <b>semántica</b> dice para qué sirve cada uno (<code>--texto</code>, <code>--riesgo</code>…) y es lo único que usan los componentes. El tema oscuro cambia solo la capa semántica. Los contrastes de esta tabla se calculan en la página con la fórmula de WCAG 2.x sobre los valores reales de las variables.</p>
+<div class="grilla-2">
+  <section class="panel t-claro" data-contrastes>
+    <h3>Tema campo (claro) · por defecto en el celular</h3>
+    <div class="tabla-scroll"><table>
+      <thead><tr><th>Muestra</th><th>Par</th><th class="ocultar-angosto">Uso</th><th>Contraste</th></tr></thead>
+      <tbody>
+        <tr data-a="--texto" data-b="--superficie"><td></td><td><code>texto / superficie</code></td><td class="ocultar-angosto">Texto de lectura</td><td></td></tr>
+        <tr data-a="--texto-2" data-b="--fondo"><td></td><td><code>texto-2 / fondo</code></td><td class="ocultar-angosto">Texto secundario</td><td></td></tr>
+        <tr data-a="--marca-sobre" data-b="--marca"><td></td><td><code>marca-sobre / marca</code></td><td class="ocultar-angosto">Botón principal, Grabar</td><td></td></tr>
+        <tr data-a="--marca" data-b="--marca-suave"><td></td><td><code>marca / marca-suave</code></td><td class="ocultar-angosto">Dato deducido, selección</td><td></td></tr>
+        <tr data-a="--riesgo-sobre" data-b="--riesgo-fondo"><td></td><td><code>riesgo-sobre / riesgo-fondo</code></td><td class="ocultar-angosto">Alta, Avisar ya</td><td></td></tr>
+        <tr data-a="--riesgo" data-b="--superficie"><td></td><td><code>riesgo / superficie</code></td><td class="ocultar-angosto">Rojo como texto</td><td></td></tr>
+        <tr data-a="--media-sobre" data-b="--media-fondo"><td></td><td><code>media-sobre / media-fondo</code></td><td class="ocultar-angosto">Chip Media</td><td></td></tr>
+        <tr data-a="--media" data-b="--superficie"><td></td><td><code>media / superficie</code></td><td class="ocultar-angosto">Ámbar como texto</td><td></td></tr>
+        <tr data-a="--baja-sobre" data-b="--baja-fondo"><td></td><td><code>baja-sobre / baja-fondo</code></td><td class="ocultar-angosto">Chip Baja</td><td></td></tr>
+        <tr data-a="--ok" data-b="--superficie"><td></td><td><code>ok / superficie</code></td><td class="ocultar-angosto">Aprobada, enviado</td><td></td></tr>
+        <tr data-a="--peligro-texto" data-b="--peligro-fondo"><td></td><td><code>peligro-texto / peligro-fondo</code></td><td class="ocultar-angosto">Barra de peligro</td><td></td></tr>
+        <tr data-a="--borde-control" data-b="--superficie" data-ui><td></td><td><code>borde-control / superficie</code></td><td class="ocultar-angosto">Borde de campos (1.4.11)</td><td></td></tr>
+        <tr data-a="--marca" data-b="--fondo" data-ui><td></td><td><code>marca / fondo</code></td><td class="ocultar-angosto">Anillo de foco (1.4.11)</td><td></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="panel t-oscuro" data-contrastes>
+    <h3>Tema oscuro · noche, cabina y PC (opcional)</h3>
+    <div class="tabla-scroll"><table>
+      <thead><tr><th>Muestra</th><th>Par</th><th class="ocultar-angosto">Uso</th><th>Contraste</th></tr></thead>
+      <tbody>
+        <tr data-a="--texto" data-b="--superficie"><td></td><td><code>texto / superficie</code></td><td class="ocultar-angosto">Texto de lectura</td><td></td></tr>
+        <tr data-a="--texto-2" data-b="--superficie-2"><td></td><td><code>texto-2 / superficie-2</code></td><td class="ocultar-angosto">Texto secundario</td><td></td></tr>
+        <tr data-a="--marca-sobre" data-b="--marca"><td></td><td><code>marca-sobre / marca</code></td><td class="ocultar-angosto">Botón principal, Grabar</td><td></td></tr>
+        <tr data-a="--marca" data-b="--marca-suave"><td></td><td><code>marca / marca-suave</code></td><td class="ocultar-angosto">Dato deducido, selección</td><td></td></tr>
+        <tr data-a="--riesgo-sobre" data-b="--riesgo-fondo"><td></td><td><code>riesgo-sobre / riesgo-fondo</code></td><td class="ocultar-angosto">Alta, Avisar ya</td><td></td></tr>
+        <tr data-a="--riesgo" data-b="--superficie"><td></td><td><code>riesgo / superficie</code></td><td class="ocultar-angosto">Rojo como texto</td><td></td></tr>
+        <tr data-a="--media-sobre" data-b="--media-fondo"><td></td><td><code>media-sobre / media-fondo</code></td><td class="ocultar-angosto">Chip Media</td><td></td></tr>
+        <tr data-a="--media" data-b="--superficie"><td></td><td><code>media / superficie</code></td><td class="ocultar-angosto">Ámbar como texto</td><td></td></tr>
+        <tr data-a="--baja-sobre" data-b="--baja-fondo"><td></td><td><code>baja-sobre / baja-fondo</code></td><td class="ocultar-angosto">Chip Baja</td><td></td></tr>
+        <tr data-a="--ok" data-b="--superficie"><td></td><td><code>ok / superficie</code></td><td class="ocultar-angosto">Aprobada, enviado</td><td></td></tr>
+        <tr data-a="--peligro-texto" data-b="--peligro-fondo"><td></td><td><code>peligro-texto / peligro-fondo</code></td><td class="ocultar-angosto">Barra de peligro</td><td></td></tr>
+        <tr data-a="--borde-control" data-b="--superficie" data-ui><td></td><td><code>borde-control / superficie</code></td><td class="ocultar-angosto">Borde de campos (1.4.11)</td><td></td></tr>
+        <tr data-a="--marca" data-b="--fondo" data-ui><td></td><td><code>marca / fondo</code></td><td class="ocultar-angosto">Anillo de foco (1.4.11)</td><td></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<h3>Tres escalas que no se mezclan</h3>
+<div class="grilla-3">
+  <div class="panel">
+    <h3>Prioridad del hallazgo</h3>
+    <p class="texto-2" style="font-size:var(--tx-s)">Sale de la ficha (<code>prioridad_sugerida</code>). Es lo único con color de seguridad, y siempre con forma.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span>
+      <span class="chip p-media"><svg class="forma ic lleno"><use href="#f-media"/></svg>Media</span>
+      <span class="chip p-baja"><svg class="forma ic lleno"><use href="#f-baja"/></svg>Baja</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Estado del flujo</h3>
+    <p class="texto-2" style="font-size:var(--tx-s)">Qué hizo una persona con el registro (<code>observaciones.estado</code>; Resuelta sale de <code>resuelta_en</code>). Neutro, con ícono.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="chip f-chip"><svg class="ic"><use href="#i-reloj"/></svg>Pendiente</span>
+      <span class="chip f-chip hecho"><svg class="ic"><use href="#i-check"/></svg>Aprobada</span>
+      <span class="chip f-chip hecho"><svg class="ic"><use href="#i-check"/></svg>Corregida</span>
+      <span class="chip f-chip"><svg class="ic"><use href="#i-x"/></svg>Descartada</span>
+      <span class="chip f-chip hecho"><svg class="ic"><use href="#i-check"/></svg>Resuelta</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Estado del sistema</h3>
+    <p class="texto-2" style="font-size:var(--tx-s)">Dónde está el registro (<code>registros.estado</code> y la cola del celular). Nunca rojo.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="chip s-chip"><svg class="ic"><use href="#i-guardado"/></svg>En el teléfono</span>
+      <span class="chip s-chip marca"><svg class="ic"><use href="#i-enviar"/></svg>Enviando</span>
+      <span class="chip s-chip marca"><svg class="ic"><use href="#i-reloj"/></svg>Ordenando</span>
+      <span class="chip s-chip ok"><svg class="ic"><use href="#i-check"/></svg>Ficha lista</span>
+      <span class="chip s-chip"><svg class="ic"><use href="#i-equipo"/></svg>Completar a mano</span>
+    </div>
+  </div>
+</div>
+
+<h3>Marca y seguridad</h3>
+<div class="grilla-2">
+  <div class="panel">
+    <div style="display:flex;gap:var(--e-5);align-items:center;flex-wrap:wrap">
+      <span class="marca" style="font-size:var(--tx-2xl)"><svg viewBox="0 0 32 32" style="width:48px;height:48px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span>
+      <span class="marca t-oscuro" style="font-size:var(--tx-2xl);background:var(--fondo);padding:8px 14px;border-radius:var(--r-tarjeta)"><svg viewBox="0 0 32 32" style="width:48px;height:48px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span>
+    </div>
+    <p style="margin-top:var(--e-4);font-size:var(--tx-s)">Se conserva el símbolo de hoy (<code>static/index.html:15</code>) y cambia el color: de naranja <code>#ff7a1a</code> a petróleo. Ni el rojo de la presentación ni el naranja de la aplicación: los dos son colores de seguridad.</p>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Por qué no rojo ni naranja</h3>
+    <ul style="margin:0;padding-left:20px;font-size:var(--tx-s);display:grid;gap:6px">
+      <li><b>Rojo</b> es peligro y prohibición en la norma, y en ObseX es el "Avisar ya". Si la marca es roja, cada logo compite con un aviso real.</li>
+      <li><b>Naranja</b> es ADVERTENCIA en ANSI Z535; la base lo pone en el borde de la barra de peligro (<code>static/estilos.css:49</code>, hoy pisado por ámbar) y sigue en Grabar, Aprobar y el logo. Además, sobre blanco da 2,61:1: no sirve como texto en un tema claro.</li>
+      <li><b>Petróleo</b> (<code>#0e5c68</code>) no es un color de seguridad, da 7,64:1 con blanco y se lee como "industrial y técnico" sin gritar.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 class="sec">3. Tipografía</h2>
+<div class="grilla-2">
+  <div class="panel">
+    <p class="texto-2" style="font-size:var(--tx-s)">Plus Jakarta Sans, la que ya viaja con la aplicación (<code>static/fonts/</code>, licencia OFL). Tres pesos en lugar de cuatro: 400, 600 y 700. Monoespaciada del sistema para códigos de equipo y de registro.</p>
+    <div style="display:grid;gap:10px">
+      <div style="font-size:var(--tx-3xl);font-weight:700;line-height:1.1">36 · Título de portada</div>
+      <div style="font-size:var(--tx-2xl);font-weight:700;line-height:1.15">28 · ¿Qué viste?</div>
+      <div style="font-size:var(--tx-xl);font-weight:700">22 · Título del detalle</div>
+      <div style="font-size:var(--tx-l);font-weight:700">18 · Botón principal, sección</div>
+      <div style="font-size:var(--tx-m)">16 · Texto de lectura. Mínimo para todo lo que se lee en el celular.</div>
+      <div style="font-size:var(--tx-s);color:var(--texto-2)">14 · Secundario, metadatos, chips. Mínimo absoluto en el celular.</div>
+      <div style="font-size:var(--tx-xs);color:var(--texto-2);text-transform:uppercase;letter-spacing:.06em;font-weight:700">12 · Rótulos cortos en mayúscula, solo escritorio</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Códigos y cifras</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:var(--e-4)"><span class="codigo">BT-204</span><span class="codigo">CP-12</span><span class="mono" style="font-size:var(--tx-l)">R-2026-00142</span></div>
+    <p style="font-size:var(--tx-s)">Los identificadores van siempre en monoespaciada: separa la <span class="mono">l</span>, la <span class="mono">I</span> y el <span class="mono">1</span>, que en una geométrica se parecen. Horas, contadores y tablas con <code>font-variant-numeric: tabular-nums</code> (hoy solo lo tienen el cronómetro y el reloj, <code>static/estilos.css:390</code> y <code>499</code>).</p>
+    <table class="num" style="max-width:340px">
+      <tr><td>07:42</td><td>Capturado</td><td style="text-align:right">1</td></tr>
+      <tr><td>11:08</td><td>Recibido</td><td style="text-align:right">14</td></tr>
+      <tr><td>18:51</td><td>Aprobado</td><td style="text-align:right">108</td></tr>
+    </table>
+    <p style="font-size:var(--tx-s);margin-top:var(--e-3)">El español es más largo que el inglés: las etiquetas pasan a dos líneas, no se cortan. Ningún botón tiene ancho fijo.</p>
+  </div>
+</div>
+
+<h2 class="sec">4. Espacio, forma y toque</h2>
+<div class="grilla-3">
+  <div class="panel">
+    <h3 style="margin-top:0">Espaciado (base 4)</h3>
+    <div style="display:grid;gap:6px;font-size:var(--tx-s)" class="num">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:4px;height:16px;background:var(--marca)"></span>4 · <code>--e-1</code></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:8px;height:16px;background:var(--marca)"></span>8 · <code>--e-2</code> separación mínima entre objetivos</div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:16px;background:var(--marca)"></span>12 · <code>--e-3</code></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;background:var(--marca)"></span>16 · <code>--e-4</code> margen del celular</div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:24px;height:16px;background:var(--marca)"></span>24 · <code>--e-5</code></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:16px;background:var(--marca)"></span>32 · <code>--e-6</code></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:16px;background:var(--marca)"></span>48 · <code>--e-7</code></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Radios y elevación</h3>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:var(--tx-xs)" class="texto-2">
+      <div style="display:grid;gap:4px;justify-items:center"><span style="width:72px;height:48px;border:2px solid var(--borde-control);border-radius:var(--r-control)"></span>8 · control</div>
+      <div style="display:grid;gap:4px;justify-items:center"><span style="width:72px;height:48px;border:1px solid var(--borde);border-radius:var(--r-tarjeta);box-shadow:var(--sombra);background:var(--superficie)"></span>12 · tarjeta</div>
+      <div style="display:grid;gap:4px;justify-items:center"><span style="width:72px;height:28px;border:1px solid var(--borde-control);border-radius:var(--r-chip);margin:10px 0"></span>chip</div>
+    </div>
+    <p style="font-size:var(--tx-s);margin-top:var(--e-4)">Menos redondeo que hoy (<code>--radio: 16px</code>): se ve más industrial. Elevación con borde y una sombra mínima en claro; en oscuro, con superficies más claras. Sin desenfoque de fondo: cuesta rendimiento en gama baja y hace imprevisible el contraste.</p>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Tamaños de toque</h3>
+    <div style="display:grid;gap:10px;font-size:var(--tx-s)" class="num">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:48px;height:48px;border:2px dashed var(--borde-control);border-radius:var(--r-control);flex:none"></span><span><b>48</b> · mínimo absoluto (<code>--toque-min</code>), solo escritorio</span></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:56px;height:56px;border:2px solid var(--borde-control);border-radius:var(--r-control);flex:none"></span><span><b>56</b> · todo lo que se toca en el celular (<code>--toque</code>)</span></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:64px;height:64px;background:var(--marca);border-radius:var(--r-control);flex:none"></span><span><b>64</b> · acción principal (<code>--toque-principal</code>)</span></div>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:84px;height:84px;background:var(--marca);border-radius:50%;flex:none"></span><span><b>168</b> · Grabar (a escala 1:2)</span></div>
+    </div>
+  </div>
+</div>
+
+<h3>Íconos</h3>
+<p style="font-size:var(--tx-s)">Un juego propio de trazo uniforme (2 px sobre 24), dibujado en esta página como <code>&lt;symbol&gt;</code>. En la aplicación sería <code>static/iconos.svg</code>, sin dependencias. En las acciones, el ícono acompaña a la palabra; nunca la reemplaza.</p>
+<div class="iconos">
+  <div><svg class="ic"><use href="#i-mic"/></svg>Grabar</div>
+  <div><svg class="ic"><use href="#i-foto"/></svg>Foto</div>
+  <div><svg class="ic"><use href="#i-enviar"/></svg>Enviar</div>
+  <div><svg class="ic"><use href="#i-guardado"/></svg>En el teléfono</div>
+  <div><svg class="ic"><use href="#i-sin-senal"/></svg>Sin señal</div>
+  <div><svg class="ic"><use href="#i-telefono"/></svg>Avisar</div>
+  <div><svg class="ic"><use href="#i-alerta"/></svg>Peligro</div>
+  <div><svg class="ic"><use href="#i-equipo"/></svg>Equipo</div>
+  <div><svg class="ic"><use href="#i-informe"/></svg>Informe</div>
+  <div><svg class="ic"><use href="#i-instructivo"/></svg>Instructivo</div>
+  <div><svg class="ic"><use href="#i-check"/></svg>Aprobar</div>
+  <div><svg class="ic"><use href="#i-x"/></svg>Descartar</div>
+  <div><svg class="ic"><use href="#i-imprimir"/></svg>Imprimir</div>
+  <div><svg class="ic"><use href="#i-qr"/></svg>QR</div>
+  <div><svg class="ic"><use href="#i-deducido"/></svg>Deducido</div>
+  <div><svg class="ic"><use href="#i-falta"/></svg>Falta</div>
+  <div><svg class="ic"><use href="#i-salir"/></svg>Salir</div>
+</div>
+
+<h2 class="sec">5. Componentes</h2>
+<div class="grilla-2">
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div class="barra-peligro"><svg class="ic"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+    <div style="padding:var(--e-4)">
+      <h3 style="margin-top:0">Barra de peligro inmediato</h3>
+      <p style="font-size:var(--tx-s)">Negro sobre amarillo de seguridad, con ícono de teléfono y filete negro abajo para separarla del blanco. Mismo texto que hoy (<code>static/index.html:14</code>). Está por encima de todo, incluida la pantalla de ingreso. No lleva el color de la marca.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Botones</h3>
+    <div style="display:grid;gap:var(--e-3)">
+      <button class="btn principal ancho" type="button"><svg class="ic"><use href="#i-enviar"/></svg>Guardar y enviar</button>
+      <div style="display:flex;gap:var(--e-2);flex-wrap:wrap">
+        <button class="btn secundario" type="button"><svg class="ic"><use href="#i-foto"/></svg>Agregar foto</button>
+        <button class="btn secundario foco" type="button">Con foco visible</button>
+        <button class="btn terciario" type="button">Prefiero escribir</button>
+      </div>
+    </div>
+    <p style="font-size:var(--tx-s);margin-top:var(--e-3)">Principal en petróleo, 64 px. Secundario con borde de 2 px a 4,6:1. El terciario mide igual 56 px de alto aunque parezca un enlace. Foco: anillo de 3 px en petróleo, separado 3 px, en todos los botones.</p>
+  </div>
+</div>
+
+<div class="grilla-3" style="margin-top:var(--e-5)">
+  <div class="panel" style="text-align:center">
+    <h3 style="margin-top:0;text-align:left">Grabar · en reposo</h3>
+    <button class="grabar" type="button" style="margin:20px auto"><svg class="ic"><use href="#i-mic"/></svg>Grabar</button>
+    <p class="texto-2" style="font-size:var(--tx-s);margin:0 auto">Contá qué viste, dónde y si hay gente cerca.</p>
+  </div>
+  <div class="panel" style="text-align:center">
+    <h3 style="margin-top:0;text-align:left">Grabar · grabando</h3>
+    <button class="grabar grabando" type="button" style="margin:20px auto"><svg class="ic"><use href="#i-pausa"/></svg><span class="tiempo">0:12</span></button>
+    <p style="font-size:var(--tx-s);margin:0 auto"><b>Grabando.</b> Tocá para terminar.</p>
+  </div>
+  <div class="panel" style="text-align:center">
+    <h3 style="margin-top:0;text-align:left">Grabar · sin transcripción</h3>
+    <button class="grabar inactivo" type="button" disabled style="margin:20px auto"><svg class="ic"><use href="#i-mic"/></svg>Sin voz</button>
+    <p class="texto-2" style="font-size:var(--tx-s);margin:0 auto">En modo de prueba la voz no se transcribe: el relato se escribe.</p>
+  </div>
+</div>
+<p style="font-size:var(--tx-s);margin-top:var(--e-3)">Grabando no se pinta de rojo: el rojo es riesgo. El estado se ve por el fondo invertido, el doble anillo, el cronómetro y la palabra. Con <code>prefers-reduced-motion</code> el anillo no late.</p>
+
+<div class="grilla-3" style="margin-top:var(--e-5)">
+  <div class="panel">
+    <h3 style="margin-top:0">Rótulo simulado</h3>
+    <p><span class="simulado">Simulado</span></p>
+    <div class="modo-prueba"><strong>Modo de prueba</strong>La ficha sale de reglas simples, no de un modelo. La voz no se transcribe: escribí el relato.</div>
+    <p style="font-size:var(--tx-s);margin-top:var(--e-3)">Borde punteado y trama: se distingue en blanco y negro, en una foto y en una impresión. Es la regla 1 hecha componente.</p>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Origen del dato</h3>
+    <div style="display:grid;gap:var(--e-3)">
+      <div class="campo"><label>Lugar <span class="origen"><svg class="ic s"><use href="#i-check"/></svg>Dicho</span></label><div class="valor">Bomba BT-204, lado del acople</div></div>
+      <div class="campo deducido"><label>Tipo de condición <span class="origen"><svg class="ic s"><use href="#i-deducido"/></svg>Deducido por la IA</span></label><div class="valor">Equipo rotativo o maquinaria</div></div>
+      <div class="campo falta"><label>Tarea en curso <span class="origen"><svg class="ic s"><use href="#i-falta"/></svg>Falta</span></label><div class="valor">No se dijo</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Cola sin enviar</h3>
+    <div class="cola"><svg class="ic"><use href="#i-sin-senal"/></svg><div><b>2 registros en el teléfono</b>Se envían solos cuando vuelva la señal.</div></div>
+    <div style="display:flex;gap:8px;margin-top:var(--e-3)"><button class="btn secundario compacto" type="button" style="min-height:var(--toque)"><svg class="ic s"><use href="#i-enviar"/></svg>Enviar ahora</button></div>
+    <p style="font-size:var(--tx-s);margin-top:var(--e-3)">Neutro, con borde fuerte: se ve, pero no alarma. "Enviar ahora" pasa de enlace de 40 px a botón de 56.</p>
+  </div>
+</div>
+
+<h3>Tarjeta de registro, en sus estados</h3>
+<div class="grilla-3">
+  <div class="registro media">
+    <div class="fila"><span class="chip s-chip"><svg class="ic"><use href="#i-guardado"/></svg>En el teléfono</span></div>
+    <div class="resumen">Mancha de aceite en el piso del galpón de compresores, cerca de la puerta.</div>
+    <div class="meta">Hoy 07:42 · <span class="mono">CP-12</span> · se envía con señal</div>
+  </div>
+  <div class="registro media">
+    <div class="fila"><span class="chip p-media"><svg class="forma ic lleno"><use href="#f-media"/></svg>Media</span><span class="chip s-chip ok"><svg class="ic"><use href="#i-check"/></svg>Ficha lista</span><span class="simulado">Simulado</span></div>
+    <div class="resumen">Revisar: mancha de aceite en el piso del galpón de compresores.</div>
+    <div class="meta">Hoy 07:42 · <span class="mono">CP-12</span> · en revisión de HSE</div>
+  </div>
+  <div class="registro alta">
+    <div class="fila"><span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span><span class="chip s-chip ok"><svg class="ic"><use href="#i-check"/></svg>Ficha lista</span><span class="simulado">Simulado</span></div>
+    <div class="resumen">Revisar: guarda del acople suelta en la bomba BT-204 con una persona trabajando al lado.</div>
+    <div class="avisar-ya"><svg class="ic"><use href="#i-telefono"/></svg><span>Avisá ya por radio o teléfono<small>La aplicación no avisa sola.</small></span></div>
+    <div class="repregunta"><b>¿Se detuvo la bomba?</b><span class="texto-2">Falta un dato para completar la ficha.</span><button class="btn secundario compacto" type="button" style="min-height:var(--toque)">Responder escribiendo</button></div>
+    <div class="meta">Hoy 08:15 · <span class="mono">BT-204</span></div>
+  </div>
+</div>
+<p style="font-size:var(--tx-s);margin-top:var(--e-3)">El resumen ocupa hasta dos líneas y nunca se corta a mitad de palabra (hoy <code>app/ia.py:235</code> corta a 90 caracteres). La tarjeta urgente no ofrece "Quitar de la lista"; responder por voz solo aparece cuando la transcripción es real.</p>
+
+<h2 class="sec">6. Celular: maquetas</h2>
+<p>Ancho de 360 px, tema campo salvo donde se indica. El equipo y la persona se dicen <b>antes</b> de enviar; "Mis registros" pasa a una pestaña propia para que la confirmación esté siempre a un toque.</p>
+<div class="telefonos">
+
+  <figure>
+    <div class="tel"><div class="pantalla t-claro">
+      <div class="estado-tel"><span>09:41</span><span>Sin señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="cabecera"><span class="marca" style="font-size:var(--tx-m)"><svg viewBox="0 0 32 32" style="width:24px;height:24px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span><span class="chip s-chip"><svg class="ic"><use href="#i-sin-senal"/></svg>Sin señal: se guarda</span></div>
+      <div class="cuerpo">
+        <div class="equipo-linea"><span><span class="texto-2">Equipo</span> <b>Sin equipo</b></span><button class="btn secundario" type="button"><svg class="ic s"><use href="#i-qr"/></svg>Elegir</button></div>
+        <div><div class="titulo-p">¿Qué viste?</div><p class="texto-2" style="margin:4px 0 0">Contalo con la voz. Queda guardado aunque no haya señal.</p></div>
+        <button class="grabar" type="button" style="margin:14px auto 6px"><svg class="ic"><use href="#i-mic"/></svg>Grabar</button>
+        <p class="texto-2" style="text-align:center;margin:0;font-size:var(--tx-s)">Contá qué viste, dónde y si hay gente cerca.</p>
+        <button class="btn terciario" type="button" style="justify-self:center">Prefiero escribir</button>
+      </div>
+      <nav class="navinf"><span class="act"><svg class="ic"><use href="#i-mic"/></svg>Registrar</span><span><svg class="ic"><use href="#i-bandeja"/></svg>Mis registros · 2</span><span><svg class="ic"><use href="#i-qr"/></svg>Equipo</span></nav>
+    </div></div>
+    <figcaption><b>Inicio, sin señal.</b> Una sola banda arriba (peligro) y la cabecera con el estado de la red en neutro. El equipo va antes de grabar. Navegación abajo, al alcance del pulgar. <span class="propuesta">Propuesta</span> la barra inferior.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="tel"><div class="pantalla t-claro">
+      <div class="estado-tel"><span>09:42</span><span>Sin señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="cabecera"><span class="marca" style="font-size:var(--tx-m)"><svg viewBox="0 0 32 32" style="width:24px;height:24px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span><span class="chip s-chip"><svg class="ic"><use href="#i-sin-senal"/></svg>Sin señal: se guarda</span></div>
+      <div class="cuerpo">
+        <div class="equipo-linea"><span><span class="codigo" style="font-size:var(--tx-s)">BT-204</span> <b>Bomba de transferencia</b></span></div>
+        <div class="titulo-p" style="text-align:center">Grabando</div>
+        <button class="grabar grabando" type="button" style="margin:10px auto"><svg class="ic"><use href="#i-pausa"/></svg><span class="tiempo">0:12</span></button>
+        <p style="text-align:center;margin:0"><b>Tocá para terminar.</b><br><span class="texto-2" style="font-size:var(--tx-s)">Hasta 2 minutos. El audio queda en el teléfono.</span></p>
+        <button class="btn secundario ancho" type="button"><svg class="ic"><use href="#i-x"/></svg>Cancelar</button>
+      </div>
+      <nav class="navinf"><span class="act"><svg class="ic"><use href="#i-mic"/></svg>Registrar</span><span><svg class="ic"><use href="#i-bandeja"/></svg>Mis registros · 2</span><span><svg class="ic"><use href="#i-qr"/></svg>Equipo</span></nav>
+    </div></div>
+    <figcaption><b>Grabando.</b> Fondo invertido, doble anillo, cronómetro con cifras tabulares y una sola instrucción. El equipo vino del QR y queda arriba como contexto.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="tel"><div class="pantalla t-claro">
+      <div class="estado-tel"><span>10:05</span><span>Con señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="cabecera"><span style="font-weight:700;font-size:var(--tx-l)">Mis registros</span><span class="chip s-chip ok"><svg class="ic"><use href="#i-senal"/></svg>Conectado</span></div>
+      <div class="cuerpo" style="gap:var(--e-3)">
+        <div class="modo-prueba"><strong>Modo de prueba</strong>Fichas hechas con reglas simples, no con un modelo.</div>
+        <div class="registro alta">
+          <div class="fila"><span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span><span class="simulado">Simulado</span></div>
+          <div class="resumen">Revisar: guarda del acople suelta en la bomba BT-204 con una persona al lado.</div>
+          <div class="avisar-ya"><svg class="ic"><use href="#i-telefono"/></svg><span>Avisá ya por radio o teléfono<small>La aplicación no avisa sola.</small></span></div>
+          <div class="repregunta"><b>¿Se detuvo la bomba?</b><button class="btn secundario compacto" type="button" style="min-height:var(--toque)">Responder escribiendo</button></div>
+        </div>
+        <div class="registro media">
+          <div class="fila"><span class="chip s-chip marca"><svg class="ic"><use href="#i-enviar"/></svg>Enviando</span></div>
+          <div class="resumen">Mancha de aceite en el piso del galpón de compresores.</div>
+          <div class="meta">Hoy 07:42 · <span class="mono">CP-12</span></div>
+        </div>
+      </div>
+      <nav class="navinf"><span><svg class="ic"><use href="#i-mic"/></svg>Registrar</span><span class="act"><svg class="ic"><use href="#i-bandeja"/></svg>Mis registros · 2</span><span><svg class="ic"><use href="#i-qr"/></svg>Equipo</span></nav>
+    </div></div>
+    <figcaption><b>Mis registros, en modo de prueba.</b> El aviso de modo de prueba encabeza la lista y cada ficha lleva su rótulo. La urgente tiene el bloque "Avisá ya" en rojo; la repregunta es neutra. Una tarjeta, un solo rojo.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="tel"><div class="pantalla t-claro">
+      <div class="estado-tel"><span>11:20</span><span>Con señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="cabecera" style="align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:10px;align-items:center"><span class="codigo" style="font-size:var(--tx-l)">BT-204</span><b style="font-size:var(--tx-l);line-height:1.2">Bomba de transferencia</b></div>
+        <span class="texto-2" style="font-size:var(--tx-s)">Locación de ejemplo Norte · Sector bombas</span>
+      </div>
+      <div class="pestanas"><span><svg class="ic s"><use href="#i-mic"/></svg>Registrar</span><span class="act"><svg class="ic s"><use href="#i-informe"/></svg>Informe</span><span><svg class="ic s"><use href="#i-instructivo"/></svg>Instructivo</span></div>
+      <div class="cuerpo" style="gap:var(--e-3)">
+        <div class="contadores"><div><b>2</b>abiertas</div><div><b>1</b>en revisión</div><div><b>5</b>resueltas</div></div>
+        <div class="registro alta" style="gap:6px">
+          <div class="fila"><span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span><span class="chip f-chip hecho"><svg class="ic"><use href="#i-check"/></svg>Aprobada</span><span class="simulado">Simulado</span></div>
+          <div class="resumen">Guarda del acople suelta</div>
+          <div class="meta">Hace 3 h · revisó L. Ferreyra</div>
+        </div>
+        <div class="registro baja" style="gap:6px">
+          <div class="fila"><span class="chip p-baja"><svg class="forma ic lleno"><use href="#f-baja"/></svg>Baja</span><span class="chip f-chip"><svg class="ic"><use href="#i-reloj"/></svg>Pendiente</span><span class="simulado">Simulado</span></div>
+          <div class="resumen">Cartel de protección auditiva despegado</div>
+          <div class="meta">Ayer 16:10</div>
+        </div>
+      </div>
+      <nav class="navinf"><span><svg class="ic"><use href="#i-mic"/></svg>Registrar</span><span><svg class="ic"><use href="#i-bandeja"/></svg>Mis registros</span><span class="act"><svg class="ic"><use href="#i-qr"/></svg>Equipo</span></nav>
+    </div></div>
+    <figcaption><b>Ficha de equipo, pestaña Informe.</b> El código no se parte ("BT-" / "204") y la ubicación ocupa una línea debajo, a todo el ancho. Contadores con cifras grandes. Datos de ejemplo ficticios.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="tel"><div class="pantalla t-oscuro">
+      <div class="estado-tel"><span>21:05</span><span>Con señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="cabecera" style="align-items:flex-start;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:10px;align-items:center"><span class="codigo" style="font-size:var(--tx-l)">BT-204</span><b style="font-size:var(--tx-l);line-height:1.2">Bomba de transferencia</b></div>
+      </div>
+      <div class="pestanas"><span><svg class="ic s"><use href="#i-mic"/></svg>Registrar</span><span><svg class="ic s"><use href="#i-informe"/></svg>Informe</span><span class="act"><svg class="ic s"><use href="#i-instructivo"/></svg>Instructivo</span></div>
+      <div class="cuerpo" style="gap:var(--e-3)">
+        <div class="visor-3d">Modelo 3D del equipo<br>(arrastrá para girar)<button class="btn secundario" type="button"><svg class="ic s"><use href="#i-pausa"/></svg>Pausar</button></div>
+        <div class="pasos">
+          <div class="paso"><span class="n">i</span>Cómo funciona</div>
+          <div class="paso act"><span class="n">1</span>Guarda del acople</div>
+          <div class="paso"><span class="n">2</span>Válvula de succión</div>
+          <div class="paso"><span class="n">3</span>Parada de emergencia</div>
+        </div>
+      </div>
+      <nav class="navinf"><span><svg class="ic"><use href="#i-mic"/></svg>Registrar</span><span><svg class="ic"><use href="#i-bandeja"/></svg>Mis registros</span><span class="act"><svg class="ic"><use href="#i-qr"/></svg>Equipo</span></nav>
+    </div></div>
+    <figcaption><b>Instructivo, tema oscuro.</b> Pasos en lista vertical de 56 px, no en carrusel de costado. El paso activo invierte a petróleo sólido y se lee a 7,1:1 (hoy 1,10:1). El 3D se puede pausar.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="tel"><div class="pantalla t-oscuro">
+      <div class="estado-tel"><span>06:58</span><span>Con señal</span></div>
+      <div class="barra-peligro"><svg class="ic s"><use href="#i-telefono"/></svg><span><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</span></div>
+      <div class="ingreso">
+        <span class="marca"><svg viewBox="0 0 32 32" style="width:32px;height:32px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX</span>
+        <div><div class="titulo-p" style="font-size:var(--tx-xl)">Entrar</div><div class="org">Contratista de ejemplo · Locación Norte</div></div>
+        <label class="campo-in">Correo<span class="caja">r.paz@ejemplo.com</span></label>
+        <label class="campo-in">Contraseña<span class="caja foco">••••••••••</span></label>
+        <button class="btn principal ancho" type="button">Entrar</button>
+        <div class="separador">o</div>
+        <button class="btn secundario ancho" type="button"><svg class="ic"><use href="#i-mic"/></svg>Registrar sin entrar</button>
+        <p class="texto-2" style="font-size:var(--tx-s);margin:0">Lo que registres sin entrar se envía igual y queda sin firma.</p>
+      </div>
+    </div></div>
+    <figcaption><b>Ingreso.</b> La barra de peligro queda visible encima. Botón "Entrar" con palabra, no "→". "Registrar sin entrar" respeta la regla 4. <span class="propuesta">Propuesta</span> sujeta a la decisión 2 de <code>diseno.md</code>.</figcaption>
+  </figure>
+
+</div>
+
+<h2 class="sec">7. Bandeja del revisor: maqueta de escritorio</h2>
+<p>Tema campo en la PC también, con el oscuro como opción. Tres columnas: navegación, lista ordenada por severidad y antigüedad, detalle con la ficha a la izquierda y la evidencia a la derecha. La barra de acciones es sólida y nunca deja pasar texto por detrás.</p>
+<div class="escritorio t-claro">
+  <div class="esc-barra">
+    <span class="marca" style="font-size:var(--tx-m)"><svg viewBox="0 0 32 32" style="width:24px;height:24px" aria-hidden="true"><circle class="logo-fondo" cx="16" cy="16" r="15"/><path class="logo-trazo" d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>ObseX <span class="texto-2" style="font-weight:400;font-size:var(--tx-s)">· Contratista de ejemplo</span></span>
+    <div class="derecha">
+      <span class="simulado">Modo de prueba: IA simulada · voz sin transcripción</span>
+      <span style="display:inline-flex;gap:6px;align-items:center"><svg class="ic s"><use href="#i-usuario"/></svg>L. Ferreyra · Revisora HSE</span>
+    </div>
+  </div>
+  <div class="esc">
+    <nav class="lateral" aria-label="Secciones">
+      <a class="act" href="#"><svg class="ic s"><use href="#i-bandeja"/></svg>Bandeja<span class="cuenta">3</span></a>
+      <a href="#"><svg class="ic s"><use href="#i-turno"/></svg>Cambio de turno <span class="propuesta" style="margin-left:auto">Nuevo</span></a>
+      <a href="#"><svg class="ic s"><use href="#i-qr"/></svg>Equipos y QR</a>
+      <a href="#"><svg class="ic s"><use href="#i-indicadores"/></svg>Indicadores <span class="propuesta" style="margin-left:auto">Nuevo</span></a>
+      <span class="grupo">Administración</span>
+      <a href="#"><svg class="ic s"><use href="#i-telefono"/></svg>Conectar celulares</a>
+      <a href="#"><svg class="ic s"><use href="#i-ajustes"/></svg>Configuración</a>
+      <div class="pie-lat">
+        <button class="btn secundario compacto" type="button"><svg class="ic s"><use href="#i-salir"/></svg>Cerrar sesión</button>
+        <button class="btn terciario" type="button" style="min-height:40px;font-size:var(--tx-s);justify-content:flex-start;padding:0">Apagar ObseX…</button>
+      </div>
+    </nav>
+
+    <section class="lista" aria-label="Observaciones">
+      <div class="filtros">
+        <span class="filtro act">Pendientes <span class="num">3</span></span>
+        <span class="filtro">Aprobadas <span class="num">12</span></span>
+        <span class="filtro">Resueltas <span class="num">40</span></span>
+        <span class="filtro">Descartadas <span class="num">2</span></span>
+      </div>
+      <div class="orden"><span>Ordenadas por prioridad y antigüedad</span><span><span class="kbd">J</span> <span class="kbd">K</span> moverse</span></div>
+      <div class="item alta sel">
+        <div class="r">Revisar: guarda del acople suelta en la bomba BT-204 con una persona al lado.</div>
+        <div class="fila"><span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span><span class="chip p-alta" style="background:transparent;color:var(--riesgo);border-color:var(--riesgo)"><svg class="ic s"><use href="#i-telefono"/></svg>Avisar ya</span><span class="simulado">Simulado</span></div>
+        <div class="meta"><span class="mono">BT-204</span> · R. Paz</div><div class="hora">08:15</div>
+      </div>
+      <div class="item media">
+        <div class="r">Revisar: mancha de aceite en el piso del galpón de compresores.</div>
+        <div class="fila"><span class="chip p-media"><svg class="forma ic lleno"><use href="#f-media"/></svg>Media</span><span class="simulado">Simulado</span></div>
+        <div class="meta"><span class="mono">CP-12</span> · M. Ríos</div><div class="hora">07:42</div>
+      </div>
+      <div class="item baja">
+        <div class="r">Revisar: cartel de protección auditiva despegado en la sala de compresores.</div>
+        <div class="fila"><span class="chip p-baja"><svg class="forma ic lleno"><use href="#f-baja"/></svg>Baja</span><span class="simulado">Simulado</span></div>
+        <div class="meta"><span class="mono">CP-12</span> · Sin nombre</div><div class="hora">Ayer</div>
+      </div>
+    </section>
+
+    <section class="detalle" aria-label="Detalle">
+      <div class="det-cuerpo">
+        <div class="det-cab">
+          <div class="fila"><span class="mono texto-2">R-2026-00142</span><span class="chip f-chip"><svg class="ic"><use href="#i-reloj"/></svg>Pendiente</span><span class="simulado">Simulado</span></div>
+          <h3>Revisar: guarda del acople suelta en la bomba BT-204 con una persona al lado.</h3>
+          <div class="meta">Capturado hoy 08:15 por R. Paz · <span class="mono">BT-204</span> Bomba de transferencia · Locación de ejemplo Norte</div>
+          <div class="avisar-ya" style="max-width:720px"><svg class="ic"><use href="#i-telefono"/></svg><span>Peligro inmediato según la ficha<small>Confirmá por radio o teléfono que se avisó en el lugar. ObseX no avisa sola.</small></span></div>
+        </div>
+
+        <div class="campos">
+          <div class="campo"><label>Prioridad sugerida <span class="origen"><svg class="ic s"><use href="#i-deducido"/></svg>Sugerida</span></label><div class="valor"><span class="chip p-alta"><svg class="forma ic lleno"><use href="#f-alta"/></svg>Alta</span></div></div>
+          <div class="campo deducido"><label>Tipo de condición <span class="origen"><svg class="ic s"><use href="#i-deducido"/></svg>Deducido</span></label><div class="valor">Equipo rotativo o maquinaria</div></div>
+          <div class="campo"><label>Lugar <span class="origen"><svg class="ic s"><use href="#i-check"/></svg>Dicho</span></label><div class="valor">Bomba BT-204, lado del acople</div></div>
+          <div class="campo"><label>Exposición de personas <span class="origen"><svg class="ic s"><use href="#i-check"/></svg>Dicho</span></label><div class="valor">Sí</div></div>
+          <div class="campo ancho"><label>Descripción <span class="origen"><svg class="ic s"><use href="#i-check"/></svg>Dicho</span></label><div class="valor">La guarda del acople está suelta y vibra con la bomba en marcha. Hay una persona trabajando al lado.</div></div>
+          <div class="campo falta"><label>Tarea en curso <span class="origen"><svg class="ic s"><use href="#i-falta"/></svg>Falta</span></label><div class="valor">No se dijo</div></div>
+          <div class="campo falta"><label>Acción inmediata <span class="origen"><svg class="ic s"><use href="#i-falta"/></svg>Falta</span></label><div class="valor">No se dijo</div></div>
+          <div class="campo deducido ancho"><label>Motivo de la prioridad <span class="origen"><svg class="ic s"><use href="#i-deducido"/></svg>Deducido</span></label><div class="valor">Equipo rotativo sin guarda y una persona expuesta al lado, según el relato.</div></div>
+        </div>
+
+        <div class="columna-der">
+          <div class="caja">
+            <h4>Relato original <span class="chip s-chip">Escrito</span></h4>
+            <p class="relato">"La guarda del acople de la bomba BT-204 está suelta, vibra toda. Hay un compañero trabajando al lado."</p>
+            <div class="audio"><svg class="ic s"><use href="#i-mic"/></svg>Sin audio: relato escrito en modo de prueba</div>
+          </div>
+          <div class="caja">
+            <h4>Historial <span class="propuesta">Propuesta</span></h4>
+            <ol class="linea-tiempo">
+              <li><span class="h">08:15</span><span class="p"></span><span><b>Capturado</b> en el teléfono, sin señal</span></li>
+              <li><span class="h">08:31</span><span class="p"></span><span><b>Recibido</b> por el servidor</span></li>
+              <li><span class="h">08:31</span><span class="p"></span><span><b>Ordenado</b> con reglas simuladas (no es un modelo)</span></li>
+              <li class="pend"><span class="h">—</span><span class="p"></span><span class="texto-2">Pendiente de revisión</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="btn principal" type="button" style="min-height:var(--toque)"><svg class="ic"><use href="#i-check"/></svg>Aprobar</button>
+        <button class="btn secundario" type="button"><svg class="ic"><use href="#i-x"/></svg>Descartar…</button>
+        <button class="btn terciario" type="button"><svg class="ic s"><use href="#i-imprimir"/></svg>Imprimir</button>
+        <span class="nota">Si editás un campo, queda como "corregida". Se aprueba de a una. <span class="kbd">A</span> aprobar</span>
+      </div>
+    </section>
+  </div>
+</div>
+<p style="font-size:var(--tx-s);margin-top:var(--e-3)">Lo que cambia respecto de hoy: "Descartar" deja de ser rojo (<code>static/estilos.css:328</code>) y pide motivo; los faltantes dejan de ser rojos (<code>174-175</code>); el nombre del revisor sale de la sesión, no de un campo libre; la configuración técnica (túnel, claves) pasa a "Administración"; "Apagar" se separa de la navegación. Si el filtro queda vacío, el detalle se vacía también.</p>
+
+<h2 class="sec">8. Impresión</h2>
+<p>La ficha impresa usa el tema claro tal cual, con los mismos rótulos de origen y el rótulo <span class="simulado">Simulado</span> con su trama: hoy el bloque <code>@media print</code> (<code>static/estilos.css:196</code>) redefine colores en un tercer <code>:root</code>. Con tokens semánticos alcanza con forzar el tema claro.</p>
+
+<p class="texto-2" style="font-size:var(--tx-s);margin-top:var(--e-7)">Fuentes y decisiones: <code>docs/propuestas/diseno.md</code>. Esta página no usa nada de internet; la tipografía se carga desde <code>static/fonts/</code>.</p>
+</div>
+
+<script>
+/* Contraste WCAG 2.x calculado sobre los valores reales de las variables de cada tema. */
+(function () {
+  function lum(hex) {
+    var h = hex.replace('#', '').trim();
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; })
+      .map(function (c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
+      .reduce(function (acc, c, i) { return acc + c * [0.2126, 0.7152, 0.0722][i]; }, 0);
+  }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function resolver(el, nombre) {
+    /* las variables semánticas apuntan a la base: se resuelven pintando un elemento de prueba */
+    var p = document.createElement('span'); p.style.color = 'var(' + nombre + ')'; el.appendChild(p);
+    var rgb = getComputedStyle(p).color.match(/\d+/g).slice(0, 3).map(Number); el.removeChild(p);
+    return '#' + rgb.map(function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
+  }
+  document.querySelectorAll('[data-contrastes] tr[data-a]').forEach(function (tr) {
+    var a = resolver(tr, tr.dataset.a), b = resolver(tr, tr.dataset.b), r = ratio(a, b);
+    var ui = tr.hasAttribute('data-ui');
+    var celdas = tr.children;
+    celdas[0].innerHTML = ui
+      ? '<span class="muestra" style="background:' + b + ';border:2px solid ' + a + ';color:' + a + '">' + a + '</span>'
+      : '<span class="muestra" style="background:' + b + ';color:' + a + '">Aa ' + a + '</span>';
+    var nivel = ui ? (r >= 3 ? 'pasa 3:1' : 'no llega a 3:1') : (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : 'no pasa AA');
+    var ok = ui ? r >= 3 : r >= 4.5;
+    celdas[3].innerHTML = '<span class="ratio">' + r.toFixed(2).replace('.', ',') + ':1</span><span class="nivel' + (ok ? '' : ' no') + '">' + nivel + '</span>';
+  });
+})();
+</script>
+</body>
+</html>

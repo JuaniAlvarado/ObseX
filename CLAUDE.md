@@ -45,6 +45,13 @@ recién creada: el comando exacto está en la cabecera de cada archivo y en `.gi
 - `obsex_pc.py`: arranca el servidor, el túnel de `cloudflared` y la ventana (Chrome o Edge en modo aplicación).
 - `fuentes_lanzador/`: fuente de `ObseX.exe`. El paquete de Windows (`runtime/` y el `.exe`) va como Release, no se versiona.
 - `integraciones/v0/`: cliente para conectar una interfaz hecha en v0. `herramientas/video/`: guiones del video de demostración.
+- `docs/decisiones/`: registro de decisiones (ADR), con formato e índice en su `README.md`. `docs/propuestas/`: propuestas del equipo de agentes, sin aprobar; índice y plan en `docs/propuestas/README.md`.
+
+## Equipo de agentes
+
+- Hay un agente por área en `.claude/agents/` (arquitectura, backend-ia, frontend-campo, diseno-ux, seguridad-datos, calidad-pruebas, producto-docs, plataforma-entrega). Cada uno dice de qué archivos es dueño y cuáles no toca. Se abre con `claude --agent <rol>`, en su propio worktree.
+- Los agentes proponen y ejecutan; las personas deciden, aprueban y fusionan. Cómo se trabaja: `docs/propuestas/equipo-y-proceso.md` y `docs/CONTRIBUIR.md`.
+- El plan unificado, las decisiones pendientes y el primer paso de cada agente están en `docs/propuestas/README.md`.
 
 ## Reglas del proyecto
 

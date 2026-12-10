@@ -69,6 +69,10 @@ En una computadora con Windows del equipo:
 4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado.
 5. Lo que sigue está en `docs/HOJA_DE_RUTA.md`.
 
+## Organización (10/12/2026)
+
+- En la rama `equipo-y-propuestas` hay propuestas **sin aprobar** de un equipo de agentes (`.claude/agents/`): arquitectura, producto, diseño, seguridad y proceso, con un plan unificado y las decisiones pendientes en `docs/propuestas/README.md`. Entre ellas, una falla de seguridad crítica para corregir antes que nada (`docs/propuestas/plataforma-y-seguridad.md`, sección 0). Nada de eso cambió el código todavía.
+
 ## Material del hackathon
 
 - `docs/hackathon/desafio-h02.md`: el desafío y cómo lo responde ObseX.
