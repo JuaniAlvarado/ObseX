@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Arranca ObseX.   python iniciar.py [--puerto 8000] [--limpiar]
+"""Arranca ObseX.   python iniciar.py [--puerto 8000] [--red] [--limpiar]
 
---limpiar borra lo guardado en datos/ (registros, audios y fotos) antes de arrancar.
+Por defecto escucha solo en esta computadora (127.0.0.1).
+--red      acepta conexiones de la red local (0.0.0.0). Sin PIN_REVISOR ni inicio de sesión, la bandeja queda abierta
+           para cualquiera en esa red: definí uno de los dos antes.
+--limpiar  borra lo guardado en datos/ (registros, audios y fotos) antes de arrancar.
 """
 import argparse
 import shutil
@@ -28,6 +31,7 @@ def ip_local():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--puerto", type=int, default=8000)
+    ap.add_argument("--red", action="store_true", help="acepta conexiones de la red local (por defecto, solo esta computadora)")
     ap.add_argument("--limpiar", action="store_true", help="borra lo guardado antes de arrancar")
     a = ap.parse_args()
     if a.limpiar:
@@ -44,8 +48,11 @@ def main():
     print("  Voz a texto             :", f"REAL ({config.modelo_stt()})" if t == "real" else "SIN CLAVE (falta ELEVENLABS_API_KEY): solo anda escribiendo el relato")
     print("  PIN del revisor         :", "sí" if config.clave("PIN_REVISOR") else "no (panel abierto)")
     print(f"\n  En esta computadora : http://localhost:{a.puerto}   (revisor: /revisor.html · equipos y QR: /equipos.html)")
-    print(f"  En la misma red     : http://{ip_local()}:{a.puerto}   (el celular necesita https para grabar: ver docs/GUIA.md)\n")
-    uvicorn.run("app.main:app", host="0.0.0.0", port=a.puerto, log_level="warning")
+    if a.red:
+        print(f"  En la misma red     : http://{ip_local()}:{a.puerto}   (el celular necesita https para grabar: ver docs/GUIA.md)\n")
+    else:
+        print("  En la misma red     : cerrado (solo esta computadora). Para abrirlo: --red\n")
+    uvicorn.run("app.main:app", host="0.0.0.0" if a.red else "127.0.0.1", port=a.puerto, log_level="warning")
 
 
 if __name__ == "__main__":
