@@ -1,6 +1,6 @@
 # 0012. Sincronización sin señal e idempotencia
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Santiago (interfaz, dueño de `static/`) con Juani (servidor), porque el contrato tiene
   dos lados

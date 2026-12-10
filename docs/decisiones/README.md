@@ -29,17 +29,17 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0006](0006-excepcion-regla-8-ingreso-corporativo.md) | Ingreso con la cuenta corporativa (OIDC): ¿excepción a la regla 8? | Propuesta |
 | [0007](0007-como-se-prueban-las-cosas.md) | Cómo se prueban las cosas: orquestador propio, CI también en Windows y falsos en Python | Aceptada (10/12/2026) |
 | [0008](0008-congelar-funciones-grandes-en-main.md) | Congelar las funciones grandes en `app/main.py` mientras se parte | Aceptada (10/12/2026) |
-| [0009](0009-estructura-de-app-por-modulos.md) | Estructura de `app/` por módulos: rutas, servicios y datos (con el mapa de `app/main.py` y el plan de H4) | Propuesta |
-| [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Propuesta |
+| [0009](0009-estructura-de-app-por-modulos.md) | Estructura de `app/` por módulos: rutas, servicios y datos (con el mapa de `app/main.py` y el plan de H4) | Aceptada (10/12/2026) |
+| [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Aceptada (10/12/2026) |
 | [0011](0011-herramientas-de-entrega-y-de-integracion.md) | Herramientas de entrega y de integración: de construcción (instalador, SBOM) y de ejecución (servicio, contenedor, criptografía, IA local, SFTP, TWA) | Propuesta |
-| [0012](0012-sincronizacion-sin-senal-e-idempotencia.md) | Sincronización sin señal e idempotencia: ids del cliente, metadatos y adjuntos separados, máquina de estados de la cola | Propuesta |
-| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia; orden único de las migraciones de la Ola 2 | Propuesta |
-| [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Propuesta |
-| [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Propuesta |
-| [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Propuesta |
-| [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Propuesta |
-| [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Propuesta |
-| [0019](0019-analisis-estatico-con-herramienta-externa.md) | Análisis estático de Python con una herramienta externa (ruff) solo en la integración continua | Propuesta |
+| [0012](0012-sincronizacion-sin-senal-e-idempotencia.md) | Sincronización sin señal e idempotencia: ids del cliente, metadatos y adjuntos separados, máquina de estados de la cola | Aceptada (10/12/2026) |
+| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia; orden único de las migraciones de la Ola 2 | Aceptada (10/12/2026) |
+| [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Aceptada (10/12/2026) |
+| [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Aceptada (10/12/2026) |
+| [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Aceptada (10/12/2026) |
+| [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Aceptada (10/12/2026) |
+| [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Aceptada (10/12/2026) |
+| [0019](0019-analisis-estatico-con-herramienta-externa.md) | Análisis estático de Python con una herramienta externa (ruff) solo en la integración continua | Aceptada (10/12/2026) |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de

@@ -1,6 +1,6 @@
 # 0019. Análisis estático de Python con una herramienta externa (ruff) solo en la integración continua
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo. Prepara la decisión plataforma-entrega; opinan calidad-pruebas y arquitectura
 - **Origen:** Ola 1 del roadmap enterprise, chequeos estáticos (`.github/workflows/estatico.yml`, `herramientas/ci/`)

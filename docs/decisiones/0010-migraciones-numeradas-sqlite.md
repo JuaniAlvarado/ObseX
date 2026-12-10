@@ -1,6 +1,6 @@
 # 0010. Migraciones numeradas en SQLite, con copia previa
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Juani (supervisa arquitectura y backend-ia, ADR 0004)
 - **Origen:** hito H4 de `docs/propuestas/enterprise/roadmap.md` (líneas 99-108) y decisión técnica 1 del mismo documento

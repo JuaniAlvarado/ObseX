@@ -1,6 +1,6 @@
 # 0013. Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Juani (supervisa arquitectura y backend-ia, ADR 0004)
 - **Origen:** Ola 1 del plan enterprise (pedido del director, 10/12/2026); hitos H5, H11, H13 y H14 de

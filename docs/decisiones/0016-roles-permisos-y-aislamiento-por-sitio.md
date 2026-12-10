@@ -1,6 +1,6 @@
 # 0016. Roles, permisos y aislamiento por sitio
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el dueño del producto (variante del Supervisor y alcance del Administrador); seguridad-datos implementa en H6
 - **Origen:** `docs/propuestas/plataforma-y-seguridad.md` (S4, S5, punto 2.5), `docs/propuestas/enterprise/roadmap.md` (H6),

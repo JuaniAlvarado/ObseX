@@ -1,6 +1,6 @@
 # 0015. API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1`
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Juani (servidor) con seguridad-datos (claves de integración y `/docs`)
 - **Origen:** Ola 1 del plan enterprise (pedido del director, 10/12/2026); hito H21 de `docs/propuestas/enterprise/roadmap.md`;

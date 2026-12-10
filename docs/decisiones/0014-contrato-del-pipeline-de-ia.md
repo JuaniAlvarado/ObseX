@@ -1,6 +1,6 @@
 # 0014. Contrato del pipeline de IA: entrada, ficha v2, peligro, aclaraciones y respaldo
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Juani (supervisa backend-ia). El texto de `prompts/` no cambia hasta H10
 - **Origen:** Ola 1 del plan enterprise (pedido del director, 10/12/2026); hitos H0, H9, H10 y H15 de

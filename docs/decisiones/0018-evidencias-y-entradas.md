@@ -1,6 +1,6 @@
 # 0018. Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el dueño del producto; seguridad-datos implementa (H6, H8), backend-ia la defensa del modelo (H9) y frontend-campo
   el "Tapar" (H18)
