@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.copiloto.respuesta.v1",
+  "title": "Respuesta del copiloto con citas verificadas (ADR 0021)",
+  "description": "Respuesta de POST /api/copiloto. Las cifras y las citas salen de las consultas de esta misma pregunta; coherencia_copiloto en comprobar.py revisa que cada cita esté en el resultado de una consulta citada y que cada cifra coincida.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "pregunta_id",
+    "estado",
+    "modo",
+    "modelo",
+    "rotulo",
+    "texto",
+    "consultas",
+    "citas",
+    "cifras",
+    "citas_quitadas",
+    "cifras_quitadas",
+    "avisos"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "copiloto.respuesta.v1"
+      ]
+    },
+    "pregunta_id": {
+      "type": "string",
+      "maxLength": 36
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "respondida",
+        "sin_datos",
+        "sin_redaccion",
+        "peligro",
+        "no_disponible",
+        "error"
+      ]
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "real",
+        "simulado",
+        "sin_ia"
+      ]
+    },
+    "modelo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "rotulo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "texto": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Con las marcas ya reemplazadas por el servidor."
+    },
+    "consultas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "herramienta",
+          "parametros",
+          "resultado",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 4,
+            "description": "q1, q2… en el orden en que se ejecutaron."
+          },
+          "herramienta": {
+            "type": "string",
+            "enum": [
+              "contar",
+              "listar",
+              "buscar_texto",
+              "detalle"
+            ]
+          },
+          "parametros": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "filtros": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "desde": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "hasta": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "tipo_condicion": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "equipo_rotativo_o_maquinaria",
+                        "electrico",
+                        "izaje",
+                        "derrame_o_fuga",
+                        "gas_o_incendio",
+                        "epp",
+                        "orden_y_limpieza",
+                        "transito_y_vial",
+                        "quimicos_y_residuos",
+                        "senalizacion",
+                        "otra"
+                      ]
+                    },
+                    "maxItems": 11
+                  },
+                  "equipo": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "lugar": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "prioridad": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "alta",
+                        "media",
+                        "baja"
+                      ]
+                    },
+                    "maxItems": 3
+                  },
+                  "estado": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "pendiente",
+                        "aprobada",
+                        "corregida",
+                        "descartada"
+                      ]
+                    },
+                    "maxItems": 4
+                  },
+                  "con_acciones": {
+                    "type": "string",
+                    "enum": [
+                      "abiertas",
+                      "vencidas",
+                      "ninguna"
+                    ]
+                  },
+                  "incluir_simuladas": {
+                    "type": "boolean"
+                  }
+                },
+                "description": "Mismo objeto para las cuatro herramientas. No hay sitio (sale de la sesión) ni ningún filtro por persona."
+              },
+              "unidad": {
+                "type": "string",
+                "enum": [
+                  "reportes",
+                  "condiciones"
+                ]
+              },
+              "por": {
+                "type": "string",
+                "enum": [
+                  "tipo_condicion",
+                  "categoria_peligro",
+                  "equipo",
+                  "lugar",
+                  "prioridad",
+                  "estado",
+                  "semana"
+                ]
+              },
+              "orden": {
+                "type": "string",
+                "enum": [
+                  "recientes",
+                  "prioridad",
+                  "vencimiento"
+                ]
+              },
+              "limite": {
+                "type": "integer",
+                "description": "1 a 20 (lo revisa la coherencia)."
+              },
+              "texto": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Observación: '{registro_id}/{idx}'."
+              }
+            },
+            "description": "Parámetros tipados; un campo de más (por ejemplo 'sitio') no pasa."
+          },
+          "resultado": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "n",
+              "excluidos_simulados",
+              "ids",
+              "grupos"
+            ],
+            "properties": {
+              "n": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "excluidos_simulados": {
+                "type": "integer"
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "description": "Observación: '{registro_id}/{idx}'."
+                },
+                "maxItems": 20
+              },
+              "grupos": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "clave",
+                    "n"
+                  ],
+                  "properties": {
+                    "clave": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "n": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "maxItems": 20
+              }
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      },
+      "maxItems": 8
+    },
+    "citas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "consultas"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Observación: '{registro_id}/{idx}'."
+          },
+          "consultas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4
+            },
+            "maxItems": 8
+          }
+        }
+      },
+      "maxItems": 40
+    },
+    "cifras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "marca",
+          "consulta",
+          "clave",
+          "valor"
+        ],
+        "properties": {
+          "marca": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "consulta": {
+            "type": "string",
+            "maxLength": 4
+          },
+          "clave": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "valor": {
+            "type": "integer"
+          }
+        }
+      },
+      "maxItems": 40
+    },
+    "citas_quitadas": {
+      "type": "integer"
+    },
+    "cifras_quitadas": {
+      "type": "integer"
+    },
+    "avisos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 10
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": "alerta_patron.v1",
+  "id": "al-0001",
+  "sitio": "pad-07",
+  "tipo": "equipo_tipo_turno",
+  "ejes": {
+    "equipo": "P-101",
+    "tipo_condicion": "electrico",
+    "turno": "22-06",
+    "reportante": "usr-op-07"
+  },
+  "ventana": {
+    "desde": "2026-11-26",
+    "hasta": "2026-12-10"
+  },
+  "n": 3,
+  "n_anterior": null,
+  "umbral": {
+    "valor": 3,
+    "rotulo": "ejemplo"
+  },
+  "miembros": [
+    "g-0001",
+    "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+    "c0ffee00-1234-4abc-8def-0123456789ab/0"
+  ],
+  "excluidos_simulados": 1,
+  "turno_desde_recibido": false,
+  "estado": "nueva",
+  "detectada_en": "2026-12-10T06:00:00Z",
+  "revisada_por": null,
+  "motivo": null
+}

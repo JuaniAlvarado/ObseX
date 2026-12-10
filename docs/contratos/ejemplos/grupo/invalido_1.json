@@ -1,0 +1,61 @@
+{
+  "version": "grupo.v1",
+  "id": "g-0001",
+  "sitio": "pad-07",
+  "titulo": "Pérdida de aceite en la bomba P-101",
+  "estado": "fusionado",
+  "modo": "real",
+  "rotulo": "Sugerencia: posible misma condición",
+  "urgencia": {
+    "peligro_inmediato": true,
+    "confirmar_urgencia": false,
+    "prioridad": "alta"
+  },
+  "miembros": [
+    {
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+      "estado": "vinculado",
+      "sugerido_por": "persona",
+      "puntaje": 5.0,
+      "motivo_sugerencia": null,
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": null,
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "media"
+    },
+    {
+      "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+      "estado": "vinculado",
+      "sugerido_por": "ia",
+      "puntaje": 5.0,
+      "motivo_sugerencia": "Mismo QR y la misma pérdida de aceite en la bomba",
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": null,
+      "peligro_inmediato": true,
+      "confirmar_urgencia": false,
+      "prioridad": "alta"
+    },
+    {
+      "id": "c0ffee00-1234-4abc-8def-0123456789ab/0",
+      "estado": "desvinculado",
+      "sugerido_por": "ia",
+      "puntaje": 5.0,
+      "motivo_sugerencia": "Mismo QR y la misma pérdida de aceite en la bomba",
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": "Es otra bomba, P-102",
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "baja"
+    }
+  ],
+  "acciones": [
+    "a-0001"
+  ],
+  "creado_en": "2026-12-10T12:10:00Z",
+  "confirmado_por": "usr-hse-01",
+  "motivo": null
+}

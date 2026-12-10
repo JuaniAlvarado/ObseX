@@ -1,0 +1,31 @@
+{
+  "version": "alerta_patron.v1",
+  "id": "al-0002",
+  "sitio": "pad-07",
+  "tipo": "leves_en_aumento",
+  "ejes": {
+    "tipo_condicion": "orden_y_limpieza"
+  },
+  "ventana": {
+    "desde": "2026-11-12",
+    "hasta": "2026-12-10"
+  },
+  "n": 4,
+  "n_anterior": 2,
+  "umbral": {
+    "valor": 4,
+    "rotulo": "ejemplo"
+  },
+  "miembros": [
+    "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+    "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/1",
+    "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/1",
+    "c0ffee00-1234-4abc-8def-0123456789ab/2"
+  ],
+  "excluidos_simulados": 0,
+  "turno_desde_recibido": true,
+  "estado": "descartada",
+  "detectada_en": "2026-12-10T06:00:00Z",
+  "revisada_por": "usr-hse-01",
+  "motivo": "Es la obra de mantenimiento programada de la semana"
+}

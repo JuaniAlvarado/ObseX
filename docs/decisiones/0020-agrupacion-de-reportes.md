@@ -1,0 +1,289 @@
+# 0020. Agrupación de reportes de la misma condición
+
+- **Estado:** Propuesta
+- **Fecha:** 10/12/2026
+- **Quién decide:** el equipo; aprueba Juani (supervisa arquitectura y backend-ia, ADR 0004)
+- **Origen:** Ola 1 de la IA proactiva (pedido del director, 10/12/2026): el dueño quiere una capa preventiva con agrupación,
+  copiloto, patrones y sugerencia de CAPA. Este ADR es la primera parte; siguen el ADR 0021 (copiloto) y el 0022 (patrones y
+  sugerencia de CAPA). Hito H28 del roadmap.
+- **Relacionado:** ADR 0013 (orden único de migraciones, CAPA y recurrencia), ADR 0014 (ficha v2 y camino sin `tool_choice`
+  forzado), ADR 0016 (sitio y permisos), ADR 0017 (auditoría); roadmap H9 (`trabajos_ia`), H10 (ficha v2), H11 (CAPA),
+  H14 (recurrencia) y H16 (indicadores); contrato `docs/contratos/grupo.schema.json`
+- **Pide a otras áreas:** seguridad-datos (ADR 0023) suma los eventos y las acciones de la matriz de la sección 7; producto-docs
+  define los textos de pantalla y cómo se explican las dos métricas (sección 6).
+
+## Contexto
+
+Cuando hay una fuga en un pad, tres operarios la cuentan en la misma hora. Hoy son tres fichas sueltas: el analista de HSE las
+revisa tres veces, puede abrir tres acciones CAPA para lo mismo, y los indicadores cuentan tres "condiciones" donde hubo una.
+Lo contrario también es un problema: unir dos fichas que **no** son lo mismo esconde una condición.
+
+Hay que distinguir dos cosas que se parecen:
+
+| | Agrupación (este ADR, H28) | Recurrencia (ADR 0013, H14) |
+|---|---|---|
+| Pregunta | ¿estos reportes son **la misma condición**, vista por varias personas? | ¿una condición **vuelve a aparecer** después de tratada? |
+| Escala de tiempo | horas (ventana de ejemplo: 12 h) | semanas (ejemplo: 3 casos en 30 días) |
+| Qué cuenta | reportes dentro de una condición | condiciones distintas en el mismo equipo o tipo |
+| Quién decide | una persona vincula cada reporte | el servidor detecta; una persona revisa |
+| Efecto en métricas | 3 reportes, 1 condición | 3 condiciones, 1 recurrencia |
+
+Por eso, con este ADR la recurrencia de H14 cuenta **condiciones** (un grupo cuenta una vez), no reportes: una fuga contada por
+tres personas en dos horas no es una recurrencia.
+
+## Opciones
+
+| Opción | Qué es | Costo | Riesgo | Dependencias |
+|---|---|---|---|---|
+| **A. Candidatos por reglas y FTS5, el modelo compara solo los candidatos (recomendada)** | El servidor arma hasta 5 candidatos por sitio, ventana, QR, equipo, lugar y texto (FTS5 de SQLite); Claude dice si cada uno es la misma condición, con salida estructurada | S–M; un pedido corto a Claude por ficha que tiene candidatos | Se escapa un par con palabras muy distintas y sin equipo ni lugar en común | Ninguna: FTS5 viene con `sqlite3` (verificado: SQLite 3.50.4 del proyecto) |
+| **B. Embeddings** | Vector por ficha y búsqueda por similitud | M–L | Más recall, pero el puntaje no se explica en una línea; hay que guardar vectores | Proveedor nuevo de embeddings (Anthropic no ofrece uno propio) o `numpy` y un modelo local: **excepción a la regla 8** y otra transferencia internacional |
+| **C. Solo reglas** | Mismo QR o equipo y ventana, sin modelo | S | Muchos falsos "iguales" (dos condiciones distintas en el mismo equipo) | Ninguna |
+
+**Embeddings como alternativa futura:** se reabre si en el piloto la tasa de reportes que la persona vincula a mano sin que el
+sistema los haya sugerido pasa del 20 % (umbral de ejemplo). El costo a pagar entonces: un proveedor nuevo (contrato, DPA,
+transferencia a otro país, ver `docs/investigacion/normativa.md` §3) o una dependencia nueva con un modelo local (ADR 0011).
+
+## Recomendación
+
+**A.** C queda como el camino de los modos "simulado" y "sin IA externa" (sección 3).
+
+### 1. Qué es un grupo
+
+Un **grupo** es una condición observada que reúne uno o más reportes (observaciones `registro_id/idx`) del mismo sitio. Un
+reporte está **vinculado** a lo sumo a un grupo. Un reporte sin grupo es su propia condición. El grupo tiene un título que
+escribe la persona (o acepta el que propone el servidor: el resumen del primer reporte) y un estado:
+
+- `propuesto`: el servidor sugirió que dos o más reportes son lo mismo y ninguna persona lo confirmó todavía.
+- `confirmado`: una persona vinculó al menos dos reportes.
+- `cerrado`: la condición se trató (todas sus acciones `verificada` o `anulada`, o la persona lo cierra con motivo).
+- `anulado`: la persona rechazó la sugerencia o desvinculó hasta dejar un solo reporte.
+
+### 2. Cuándo se calcula
+
+Después de que la IA ordena el relato. En `trabajos_ia` (H9, migración 0008) un trabajo `agrupar` se encola cuando una
+observación queda con ficha (`listo` o `a_mano` con ficha guardada por una persona) y cuando el revisor la corrige. Corre con
+la misma espera y reintentos que el resto de `trabajos_ia`; si falla, la ficha sigue sin sugerencia (nunca se traba la revisión).
+
+1. **Candidatos (servidor, sin modelo).** Del **mismo sitio** (ADR 0016) y con `recibido` o `hora_observacion` dentro de
+   **12 h** antes o después (parámetro `agrupar_ventana_h`, rotulado "ejemplo"), que cumplan al menos una:
+   - mismo equipo por QR (`registros.equipo`);
+   - mismo `campos.equipo.valor` normalizado (mayúsculas, sin espacios ni guiones);
+   - mismo `campos.lugar.valor` normalizado (minúsculas, sin tildes) o la misma ubicación técnica padre (`equipos.padre`, H14);
+   - coincidencia en `fichas_texto` (FTS5, migración 0015) con los términos del resumen y la descripción; la consulta la arma el
+     servidor con cada término entre comillas (ningún operador de FTS5 viene del texto).
+
+   Puntaje por reglas: QR 3, equipo 2, lugar 2, mismo `tipo_condicion` 1, rango de FTS5 normalizado 0 a 1. Se mandan los
+   **5 mejores** con puntaje ≥ 2 (ejemplo). Las observaciones `descartada`, las simuladas cuando la nueva es real (y al revés) y
+   las de otro sitio nunca son candidatas.
+2. **Comparación (modelo).** Un pedido a Claude con la ficha nueva y los candidatos. Cada uno va con un **id corto** (`c1`…`c5`)
+   que el servidor traduce; el modelo nunca ve `registro_id`. Va solo: resumen, `tipo_condicion`, `categoria_peligro`, lugar,
+   equipo, hora de observación y `peligro_inmediato`. **No van** el relato, la transcripción, nombres de reportante ni revisor,
+   audio ni foto. El texto de las fichas va dentro de `<fichas id="NONCE">` con los marcadores neutralizados como en H9.
+   Salida estructurada con la herramienta `comparar`: por candidato, `misma_condicion` (`si | no | dudoso`) y `motivo` (hasta
+   200 caracteres). Camino de la regla 9: primero con `tool_choice` forzado; si el modelo lo rechaza, el mismo pedido sin
+   forzar, y se lee la herramienta o el JSON del texto. Un id que no esté entre los enviados se descarta; una salida inválida
+   deja la sugerencia por reglas.
+3. **Sugerencia.** Los candidatos con `si` (o `dudoso` con puntaje ≥ 4) quedan como miembros `sugerido` del grupo del candidato
+   (si ya tenía uno) o de un grupo nuevo `propuesto`.
+
+### 3. Modos
+
+| Modo | Candidatos | Comparación | Rótulo |
+|---|---|---|---|
+| real | reglas y FTS5 | Claude | "Sugerencia: posible misma condición" |
+| simulado (`MODO=simulado` o sin clave) | reglas y FTS5 | ninguna: sugiere los de puntaje ≥ 4 | "simulado" (regla 1) |
+| solo texto (decisión 9) | reglas y FTS5 | Claude (solo texto; igual que arriba) | igual que real |
+| sin IA externa (H24) | reglas y FTS5 | ninguna, como en simulado | "por reglas" |
+
+### 4. La sugerencia nunca vincula sola
+
+- `vinculado` exige `decidido_por` con el id de una persona (`CHECK` en la base y control en el servicio). Ningún trabajo de
+  fondo escribe `vinculado`.
+- La persona ve la sugerencia en el detalle de la ficha y en la bandeja ("Posible misma condición que 2 reportes"), con el motivo
+  y el rótulo del modo, y elige **Vincular** o **No es lo mismo** (`rechazado`, no se vuelve a sugerir ese par).
+- **Desvincular:** cualquier miembro vinculado se puede sacar con motivo obligatorio. La fila no se borra: pasa a
+  `desvinculado`. Si el grupo queda con un solo reporte vinculado, pasa a `anulado` y el reporte vuelve a ser su propia condición.
+  Las acciones CAPA del grupo no se borran: se quedan en el grupo anulado y la persona las reasigna o anula (H11).
+- Aprobar o descartar una ficha (regla 2) es independiente de agruparla: un grupo no aprueba nada.
+
+### 5. Urgencia del grupo (regla 5)
+
+La urgencia del grupo es **la máxima de sus miembros vinculados o sugeridos**, calculada al leer (no se guarda, así no queda
+vieja): si algún miembro tiene `peligro_inmediato.valor = true` o `confirmar_urgencia`, el grupo lo muestra; la prioridad es la
+más alta de `prioridad` final o sugerida (`alta > media > baja > null`). Agrupar **nunca baja** la urgencia de un reporte: en la
+bandeja cada reporte conserva su orden propio y el grupo se ordena por el máximo. El aviso de que la aplicación no reemplaza la
+radio sigue en pantalla.
+
+### 6. CAPA y métricas
+
+- **La CAPA cuelga de la condición.** `acciones` suma `grupo_id` (migración 0016). Una acción creada sobre un reporte vinculado se
+  guarda con el `grupo_id` del grupo; la bandeja del grupo muestra una sola lista de acciones. `registro_id/idx` siguen siendo el
+  reporte desde donde se creó (sin cambiar H11).
+- **Dos métricas, siempre separadas** (H16 y H16a): **reportes** (observaciones) y **condiciones** (grupos `confirmado` o
+  `cerrado` más reportes sin grupo vinculado). Los grupos `propuesto` no cambian las condiciones hasta que una persona confirma.
+  `GET /api/indicadores` devuelve cada indicador con `{valor, n, excluidos_simulados, unidad: "reportes" | "condiciones"}`:
+  - recibidos y revisados: por **reportes**;
+  - cierre a tiempo, MTTR y vencidas: por **condiciones** (son de las acciones);
+  - mapa equipo × tipo y recurrencia (H14): por **condiciones**;
+  - nuevo: "reportes por condición" (mediana y máximo), útil para ver cuánto se repite el reporte de lo mismo.
+
+### 7. Auditoría y permisos (los define seguridad-datos en el ADR 0023)
+
+Eventos nuevos, con `objeto.tipo = "grupo"` y `objeto.id = grupo_id`; `datos` solo con ids y estados, sin texto:
+
+| Evento | Cuándo | `datos` propuestos |
+|---|---|---|
+| `grupo.sugerido` | el trabajo `agrupar` deja miembros `sugerido` | `miembros`, `modo`, `modelo`, `puntajes` |
+| `grupo.vinculado` | una persona vincula un reporte | `miembro`, `estado_antes`, `estado_despues` |
+| `grupo.sugerencia_rechazada` | "No es lo mismo" | `miembro` |
+| `grupo.desvinculado` | se saca un reporte | `miembro`, `motivo` (hash) |
+| `grupo.estado_cambiado` | confirmado, cerrado o anulado | `estado_antes`, `estado_despues` |
+
+Acciones de la matriz: `grupo.ver` (quien ve las fichas del sitio), `grupo.vincular` y `grupo.desvincular` (`analista_hse`
+sitio y `supervisor_turno` sitio; `administrador` no, como con la evidencia; `operario` no).
+
+### Migraciones (continúan el orden único del ADR 0013)
+
+| N.º | Nombre | Hito | Escribe el SQL | Crea | Depende de |
+|---|---|---|---|---|---|
+| 0015 | `busqueda_texto` | H28 | arquitectura (acá) | `fichas_texto` (FTS5) con carga inicial | 0002 |
+| 0016 | `grupos` | H28 | arquitectura (acá) | `grupos`, `grupo_miembros`; `acciones.grupo_id` | 0009 |
+| 0017 | `sugerencias_capa` | H29 | arquitectura (ADR 0022) | `sugerencias_capa`; `acciones.tipo_accion`, `causa_raiz`, `sugerencia_id` | 0016 |
+| 0018 | `patrones` | H30 | arquitectura (ADR 0022) | `alertas_patron`, `resumenes_semanales` | 0016 |
+| 0019 | `copiloto` | H31 | arquitectura (ADR 0021) | `consultas_copiloto` | 0015 |
+
+La misma regla del ADR 0013: si H21 (0013 y 0014) se atrasa y H28 está listo, se intercambian números en un pull request de
+arquitectura antes de fusionar, respetando "Depende de". Todas son `SOLO_AGREGA`.
+
+### 0015 `busqueda_texto`
+
+FTS5 viene en el `sqlite3` de Python en Windows y en las distribuciones Linux usuales; el módulo de la migración lo comprueba con
+`sqlite_compileoption_used('ENABLE_FTS5')` y, si falta, **no crea la tabla** y la búsqueda cae a `LIKE` (más lenta, mismos
+resultados con una palabra). Solo entran campos de la ficha, nunca el relato ni la transcripción. El servicio que guarda una
+ficha (`servicios/ficha.py`) reescribe su fila; el borrado por retención (ADR 0017) la borra.
+
+```sql
+-- subir busqueda_texto
+CREATE VIRTUAL TABLE fichas_texto USING fts5(
+  texto,
+  registro_id UNINDEXED,
+  idx UNINDEXED,
+  sitio UNINDEXED,
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+INSERT INTO fichas_texto (texto, registro_id, idx, sitio)
+  SELECT trim(
+           COALESCE(json_extract(o.datos_final, '$.campos.resumen.valor'), json_extract(o.datos_final, '$.resumen'), '') || ' ' ||
+           COALESCE(json_extract(o.datos_final, '$.campos.descripcion.valor'), json_extract(o.datos_final, '$.descripcion'), '') || ' ' ||
+           COALESCE(json_extract(o.datos_final, '$.campos.lugar.valor'), json_extract(o.datos_final, '$.lugar'), '') || ' ' ||
+           COALESCE(json_extract(o.datos_final, '$.campos.equipo.valor'), r.equipo, '')),
+         o.registro_id, o.idx, r.sitio
+  FROM observaciones o JOIN registros r ON r.id = o.registro_id
+  WHERE json_valid(o.datos_final) AND o.estado <> 'descartada';
+```
+
+```sql
+-- bajar busqueda_texto
+DROP TABLE fichas_texto;
+```
+
+### 0016 `grupos`
+
+```sql
+-- subir grupos
+CREATE TABLE grupos (
+  id TEXT PRIMARY KEY,
+  sitio TEXT NOT NULL DEFAULT 'principal',
+  titulo TEXT NOT NULL CHECK (length(titulo) <= 200),
+  estado TEXT NOT NULL DEFAULT 'propuesto' CHECK (estado IN ('propuesto', 'confirmado', 'cerrado', 'anulado')),
+  modo TEXT NOT NULL CHECK (modo IN ('real', 'simulado', 'reglas')),
+  creado_en TEXT NOT NULL,
+  confirmado_por TEXT,
+  confirmado_en TEXT,
+  cerrado_por TEXT,
+  cerrado_en TEXT,
+  motivo TEXT,
+  modificado_en TEXT NOT NULL,
+  CHECK (estado = 'propuesto' OR estado = 'anulado' OR confirmado_por IS NOT NULL),
+  CHECK (estado <> 'cerrado' OR cerrado_por IS NOT NULL),
+  CHECK (estado <> 'anulado' OR motivo IS NOT NULL)
+);
+CREATE INDEX grupos_sitio_estado ON grupos (sitio, estado, modificado_en);
+CREATE TABLE grupo_miembros (
+  grupo_id TEXT NOT NULL REFERENCES grupos (id),
+  registro_id TEXT NOT NULL,
+  idx INTEGER NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'sugerido' CHECK (estado IN ('sugerido', 'vinculado', 'rechazado', 'desvinculado')),
+  sugerido_por TEXT NOT NULL CHECK (sugerido_por IN ('ia', 'reglas', 'persona')),
+  puntaje REAL,
+  motivo_sugerencia TEXT CHECK (motivo_sugerencia IS NULL OR length(motivo_sugerencia) <= 200),
+  sugerido_en TEXT NOT NULL,
+  decidido_por TEXT,
+  decidido_en TEXT,
+  motivo TEXT,
+  PRIMARY KEY (grupo_id, registro_id, idx),
+  FOREIGN KEY (registro_id, idx) REFERENCES observaciones (registro_id, idx),
+  CHECK (estado = 'sugerido' OR (decidido_por IS NOT NULL AND decidido_en IS NOT NULL)),
+  CHECK (decidido_por IS NULL OR decidido_por NOT IN ('ia', 'reglas', 'sistema')),
+  CHECK (estado <> 'desvinculado' OR motivo IS NOT NULL)
+);
+CREATE UNIQUE INDEX grupo_miembros_un_grupo ON grupo_miembros (registro_id, idx) WHERE estado = 'vinculado';
+CREATE INDEX grupo_miembros_observacion ON grupo_miembros (registro_id, idx);
+ALTER TABLE acciones ADD COLUMN grupo_id TEXT;
+CREATE INDEX acciones_grupo ON acciones (grupo_id);
+```
+
+```sql
+-- bajar grupos
+DROP INDEX acciones_grupo;
+ALTER TABLE acciones DROP COLUMN grupo_id;
+DROP TABLE grupo_miembros;
+DROP TABLE grupos;
+```
+
+- El índice único parcial hace que un reporte esté vinculado a un solo grupo; los `sugerido` y `rechazado` pueden repetirse.
+- `decidido_por` no admite `ia`, `reglas` ni `sistema`: lo que no decidió una persona no puede quedar `vinculado`.
+- La urgencia del grupo no es columna (sección 5).
+
+## Revisión contra las reglas y las decisiones confirmadas
+
+| Regla o decisión | Cómo queda |
+|---|---|
+| 2. La IA propone, decide una persona | Vincular exige una persona (`CHECK`); la sugerencia es una sugerencia; aprobar sigue siendo por ficha |
+| 3. No inventar datos | El modelo solo compara fichas existentes; ids fuera de los enviados se descartan; no escribe campos de la ficha |
+| 5. Peligro inmediato | La urgencia del grupo es la máxima; agrupar no baja la de nadie; el aviso de radio sigue |
+| 8. Pocas dependencias | FTS5 y `json_extract` vienen con `sqlite3`; el pedido va con `urllib`; sin embeddings |
+| 9. API de Claude | Herramienta `comparar` con el camino sin forzar y lectura del texto; sin parámetros opcionales nuevos |
+| 1. Nada simulado como real | Grupo con `modo`; en modo simulado la sugerencia lleva el rótulo; reales y simulados nunca se mezclan en un grupo |
+| Decisión 1 (CAPA acotado) | La CAPA sigue naciendo de observaciones; el grupo solo las junta |
+| Decisión 9 (solo texto) | No se manda audio ni foto; sí el texto mínimo de la sección 2 |
+| Decisiones del 10/12 (ningún aviso antes de la revisión, SMTP apagado) | La sugerencia no avisa a nadie: se ve en la bandeja |
+| ADR 0016 (sitio) | Candidatos solo del mismo sitio; `sin_sitio` solo con `sin_sitio` |
+
+## Consecuencias
+
+- **A favor:** una sola acción CAPA por condición; indicadores que distinguen ruido de reporte y condiciones; la recurrencia deja
+  de dispararse por tres personas que vieron lo mismo; todo explicable ("mismo QR, misma hora, el modelo dice: misma fuga").
+- **En contra:** un pedido más a Claude por ficha con candidatos (costo a medir en el piloto); `fichas_texto` duplica texto de la
+  ficha (hay que borrarlo con la retención); con texto muy distinto y sin equipo ni lugar, se escapa una sugerencia (la persona
+  puede vincular a mano desde la búsqueda).
+- **Pendiente:** el umbral de puntaje y la ventana de 12 h son ejemplos; se ajustan con los datos del piloto.
+
+## Qué la haría cambiar
+
+- Más del 20 % de vínculos hechos a mano sin sugerencia: probar embeddings (opción B) con su excepción a la regla 8.
+- Que el cliente quiera agrupar entre sitios: hace falta el alcance `todos` y un ADR propio.
+
+## Dónde se ve en el código
+
+- Ola 2: `app/bd/migraciones/m0015_busqueda_texto.py`, `m0016_grupos.py`; `app/servicios/agrupar.py` (candidatos, puntaje,
+  pedido y sugerencia); `app/ia.py` suma `comparar_fichas()` con el mismo camino que `estructurar()`; rutas
+  `GET /api/grupos`, `GET /api/grupos/{id}`, `POST /api/grupos/{id}/miembros` (vincular), `PUT /api/grupos/{id}/miembros/{rid}/{idx}`
+  (rechazar o desvincular) y `PUT /api/grupos/{id}` (título, cerrar).
+
+## Cómo se verifica
+
+- **Ya:** `python docs/contratos/comprobar.py` sube 0015 y 0016 sobre el resto de la Ola 2, prueba que vincular sin persona, que
+  un reporte en dos grupos y que desvincular sin motivo se rechazan, que FTS5 encuentra una ficha sin tildes, y baja todo. Valida
+  `grupo.schema.json` y su coherencia (urgencia = máxima de los miembros; vinculado con persona).
+- **Ola 2 (H28):** ver "Hecho cuando" en el roadmap.

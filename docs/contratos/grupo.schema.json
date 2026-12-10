@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.grupo.v1",
+  "title": "Grupo de reportes de la misma condición (ADR 0020)",
+  "description": "Lo que devuelve GET /api/grupos/{id}. La urgencia se calcula al leer: es la máxima de los miembros sugeridos o vinculados (regla 5). Vincular exige una persona (regla 2). Lo que el validador no puede decir lo revisa coherencia_grupo en comprobar.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "sitio",
+    "titulo",
+    "estado",
+    "modo",
+    "rotulo",
+    "urgencia",
+    "miembros",
+    "acciones",
+    "creado_en",
+    "confirmado_por",
+    "motivo"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "grupo.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 36
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "titulo": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "propuesto",
+        "confirmado",
+        "cerrado",
+        "anulado"
+      ]
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "real",
+        "simulado",
+        "reglas"
+      ],
+      "description": "real: comparó Claude; simulado: sin red (regla 1); reglas: sin IA externa."
+    },
+    "rotulo": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Texto que acompaña la sugerencia en pantalla; en modo simulado dice 'simulado'."
+    },
+    "urgencia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "peligro_inmediato",
+        "confirmar_urgencia",
+        "prioridad"
+      ],
+      "properties": {
+        "peligro_inmediato": {
+          "type": "boolean"
+        },
+        "confirmar_urgencia": {
+          "type": "boolean"
+        },
+        "prioridad": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "alta",
+            "media",
+            "baja",
+            null
+          ]
+        }
+      },
+      "description": "Máxima de los miembros sugeridos o vinculados."
+    },
+    "miembros": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "estado",
+          "sugerido_por",
+          "puntaje",
+          "motivo_sugerencia",
+          "decidido_por",
+          "decidido_en",
+          "motivo",
+          "peligro_inmediato",
+          "confirmar_urgencia",
+          "prioridad"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Observación: '{registro_id}/{idx}'."
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "sugerido",
+              "vinculado",
+              "rechazado",
+              "desvinculado"
+            ]
+          },
+          "sugerido_por": {
+            "type": "string",
+            "enum": [
+              "ia",
+              "reglas",
+              "persona"
+            ]
+          },
+          "puntaje": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "motivo_sugerencia": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "decidido_por": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "usuarios.id; nunca 'ia', 'reglas' ni 'sistema'."
+          },
+          "decidido_en": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "peligro_inmediato": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "confirmar_urgencia": {
+            "type": "boolean"
+          },
+          "prioridad": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "alta",
+              "media",
+              "baja",
+              null
+            ]
+          }
+        }
+      },
+      "maxItems": 200
+    },
+    "acciones": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 36
+      },
+      "maxItems": 100,
+      "description": "Ids de acciones CAPA con este grupo_id."
+    },
+    "creado_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "confirmado_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "motivo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": "sugerencia_capa.v1",
+  "id": "s-0002",
+  "sitio": "principal",
+  "condicion": {
+    "observacion": "c0ffee00-1234-4abc-8def-0123456789ab/0",
+    "grupo_id": null
+  },
+  "modo": "real",
+  "modelo": null,
+  "rotulo": null,
+  "sin_antecedentes": true,
+  "casos": [],
+  "contencion": [],
+  "causa_raiz": [],
+  "items_quitados": 0,
+  "avisos": [
+    "No hay acciones cerradas y verificadas parecidas en tu sitio. La acción se define sin antecedentes."
+  ]
+}

@@ -12,11 +12,16 @@ ficha v1) **no cambia** hasta H10: ese hito copia `ficha_v2.schema.json` a `prom
 | [cola_transiciones.json](cola_transiciones.json) y [su esquema](cola_transiciones.schema.json) | Máquina de estados de la cola: estados técnicos, transiciones y quién dispara cada una | [0012](../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) | frontend-campo; producto-docs y diseno-ux completan `en_pantalla` |
 | [capa.schema.json](capa.schema.json) | Acción CAPA acotada con evidencias "antes" y "después" y plazo de ejemplo rotulado | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H11) |
 | [traspaso.schema.json](traspaso.schema.json) | Traspaso de turno: lista determinística, borrador de IA rotulado, confirmación | [0013](../decisiones/0013-modelo-de-datos-extendido.md) | backend-ia y frontend-campo (H13) |
+| [grupo.schema.json](grupo.schema.json) | Grupo de reportes de la misma condición: miembros con quién decidió, urgencia = máxima de los miembros | [0020](../decisiones/0020-agrupacion-de-reportes.md) | backend-ia y frontend-campo (H28) |
+| [copiloto_pregunta.schema.json](copiloto_pregunta.schema.json) y [copiloto_respuesta.schema.json](copiloto_respuesta.schema.json) | Pregunta sin sitio; respuesta con consultas tipadas, citas que salen de ellas, cifras con su consulta y respuestas fijas | [0021](../decisiones/0021-copiloto-preguntale-a-obsex.md) | backend-ia y frontend-campo (H31) |
+| [alerta_patron.schema.json](alerta_patron.schema.json) | Alerta de patrón con ejes en lista cerrada (sin personas), n, ventana y umbral de ejemplo | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H30) |
+| [sugerencia_capa.schema.json](sugerencia_capa.schema.json) | Sugerencia de CAPA: casos verificados, contención y causa raíz separadas, cada ítem citado; sin nivel ni plazo | [0022](../decisiones/0022-patrones-y-sugerencia-de-capa.md) | backend-ia y frontend-campo (H29) |
 | `seguridad/` | Auditoría, sesiones y claves | — | **Es de seguridad-datos.** Este README no la describe |
 
 Los ejemplos están en `ejemplos/<nombre>/`: `valido_*.json` (al menos dos por contrato; para la máquina de la cola, el archivo
-real), `invalido_1.json` (falla el esquema) e `invalido_coherencia.json` (pasa el esquema y lo frena el chequeo de coherencia,
-para mostrar qué reglas no puede decir un esquema). Personas, equipos y relatos son ficticios (regla 7); los ejemplos de equipos
+real), `invalido_1.json` (falla el esquema) e `invalido_coherencia*.json` (pasan el esquema y los frena el chequeo de coherencia,
+para mostrar qué reglas no puede decir un esquema; por ejemplo, una respuesta del copiloto con una cita que no salió de ninguna
+consulta). Personas, equipos y relatos son ficticios (regla 7); los ejemplos de equipos
 son los de `app/db.py` (`EQUIPOS_DEMO`).
 
 ## Cómo se comprueban
@@ -34,7 +39,10 @@ Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la bibliote
 4. que las ocho migraciones escritas en el ADR 0013 (0002 a 0004, 0006, 0007, 0009, 0011 y 0012 del orden único de la Ola 2)
    suban sobre el esquema de hoy, que sus `CHECK` y triggers rechacen lo que tienen que rechazar (incluidos `UPDATE`, `DELETE` e
    `INSERT OR REPLACE` en `auditoria`, y un evento fuera de cadena), que la cadena de ejemplo de `seguridad/ejemplos/` entre
-   entera, y que al bajarlas el esquema quede igual.
+   entera, y que al bajarlas el esquema quede igual;
+5. que las migraciones 0015 a 0019 de la IA proactiva (ADR 0020 a 0022) suban después de las del ADR 0013 y bajen: que FTS5
+   encuentre sin tildes, que no se pueda vincular sin una persona ni a dos grupos, que no se pueda desvincular sin motivo, que
+   una alerta bajo el umbral o repetida se rechace y que una sugerencia "sin antecedentes" no traiga ítems.
 
 ## Límites del validador (anotados)
 

@@ -508,6 +508,88 @@ escrito; ningún cambio de estado del E2E pasa sin una acción humana con sesió
 
 ---
 
+## Bloque C2: IA proactiva (después de sus dependencias; Ola 1 de diseño el 10/12/2026)
+
+Capa preventiva que pidió el dueño: agrupar reportes de la misma condición, sugerir CAPA con casos previos, detectar patrones de
+riesgo emergente y responder preguntas en lenguaje natural. Diseño (Propuesta): [ADR 0020](../../decisiones/0020-agrupacion-de-reportes.md),
+[ADR 0021](../../decisiones/0021-copiloto-preguntale-a-obsex.md) y [ADR 0022](../../decisiones/0022-patrones-y-sugerencia-de-capa.md);
+contratos `grupo`, `copiloto_pregunta`, `copiloto_respuesta`, `alerta_patron` y `sugerencia_capa` en `docs/contratos/`. Reglas
+comunes: sin embeddings (candidatos por reglas y FTS5 de SQLite), ningún SQL escrito por el modelo, cifras y citas que salen del
+servidor y se verifican, el camino sin `tool_choice` forzado (regla 9), nada se crea ni se vincula sin una persona (regla 2), y
+cada función con su interruptor (`IA_AGRUPAR`, `IA_SUGERENCIA_CAPA`, `IA_RESUMEN`, `IA_COPILOTO`) y apagada en modo "sin IA
+externa". Los eventos y permisos nuevos los fija seguridad-datos en el ADR 0023. Van en este orden:
+
+### H28. Agrupación de reportes de la misma condición
+- **Diseño:** [ADR 0020](../../decisiones/0020-agrupacion-de-reportes.md) y [grupo](../../contratos/grupo.schema.json).
+- **Entregables:** `fichas_texto` (FTS5) mantenida por `servicios/ficha.py`; trabajo `agrupar` en `trabajos_ia` (candidatos por
+  sitio, ventana de 12 h de ejemplo, QR, equipo, lugar y FTS5; `ia.comparar_fichas()` solo con los candidatos); tablas `grupos` y
+  `grupo_miembros`; `acciones.grupo_id`; rutas de grupos; en la bandeja, "Posible misma condición" con **Vincular**, **No es lo
+  mismo** y **Desvincular**; urgencia del grupo = máxima de sus miembros; indicadores de H16 y H16a con `unidad`
+  (`reportes` o `condiciones`) y la recurrencia de H14 contando condiciones.
+- **Dueño:** backend-ia; pantalla frontend-campo; textos producto-docs; eventos y permisos seguridad-datos (ADR 0023).
+  **Tamaño:** M–L. **Depende de:** H9 (`trabajos_ia`), H10 (ficha v2), H11 (acciones) y el ADR 0023. **Migraciones:** 0015
+  `busqueda_texto` y 0016 `grupos`.
+- **Hecho cuando** `tests/prueba_agrupar.py` (sin red, con el falso de IA en Python): tres registros sembrados con el mismo QR en
+  2 h dan un grupo `propuesto` con dos sugerencias y **ningún** miembro `vinculado` hasta un `POST` con sesión; un registro de otro
+  sitio o de hace 13 h no es candidato; el falso devolviendo un id que no se envió no crea sugerencia; el falso que rechaza
+  `tool_choice` recibe el segundo pedido sin forzar y la sugerencia sale igual; con un miembro con `peligro_inmediato` el grupo
+  lo muestra y la bandeja no baja a ningún reporte; desvincular sin motivo da 422; vincular el mismo reporte a dos grupos da 409;
+  una acción creada sobre un reporte vinculado queda con su `grupo_id`; `GET /api/indicadores` con la base sembrada da
+  `reportes = 3` y `condiciones = 1`; en modo simulado la sugerencia lleva el rótulo; cada paso queda en la auditoría.
+  `prueba_navegador.py`: la bandeja muestra "Posible misma condición" y el rótulo del modo.
+
+### H29. Sugerencia de CAPA basada en casos previos
+- **Diseño:** [ADR 0022](../../decisiones/0022-patrones-y-sugerencia-de-capa.md), sección 3, y
+  [sugerencia_capa](../../contratos/sugerencia_capa.schema.json).
+- **Entregables:** `POST /api/acciones/sugerencia`; casos verificados del mismo sitio en 24 meses (ejemplo) por tipo y equipo, clase
+  o FTS5; `ia.sugerir_capa()` con contención y causa raíz separadas, cada ítem con su cita; botón **Usar** que copia al
+  formulario; `acciones.tipo_accion`, `causa_raiz` y `sugerencia_id`.
+- **Dueño:** backend-ia; pantalla frontend-campo. **Tamaño:** M. **Depende de:** H28, H11 y H14 (clase de equipo, opcional).
+  **Migraciones:** 0017 `sugerencias_capa`.
+- **Hecho cuando** `tests/prueba_sugerencia_capa.py`: sin acciones verificadas parecidas, la respuesta es la fija "sin
+  antecedentes" y el falso de IA **no recibe ningún pedido**; con dos casos sembrados, un ítem del falso que cita `k4` (inexistente)
+  se quita y `items_quitados = 1` con aviso; una acción `anulada` nunca aparece como caso; después de pedir la sugerencia no hay
+  ninguna acción nueva hasta el `POST` de la persona, y esa acción guarda `sugerencia_id`; el nivel y el plazo de la acción son
+  los que eligió la persona (plazos de `plazos_riesgo`), aunque el falso devuelva un plazo; nada de lo enviado al falso contiene
+  correos ni ids de usuario.
+
+### H30. Patrones de riesgo emergente y resumen semanal
+- **Diseño:** [ADR 0022](../../decisiones/0022-patrones-y-sugerencia-de-capa.md), secciones 1 y 2, y
+  [alerta_patron](../../contratos/alerta_patron.schema.json).
+- **Entregables:** trabajo diario `patrones` con los tres tipos (equipo × tipo × turno, leves en aumento, vencidas por sector) y
+  umbrales en `parametros` rotulados "ejemplo"; panel "Riesgo emergente" en la PC y en la bandeja; revisión de cada alerta;
+  resumen semanal con `ia.resumir()` y citas y cifras verificadas, o solo la tabla sin IA.
+- **Dueño:** backend-ia; panel frontend-campo; umbrales y textos producto-docs. **Tamaño:** M. **Depende de:** H28 (condiciones),
+  H14 (sector y `parametros`), H11 (vencidas) y H16 (cálculos de indicadores). **Migraciones:** 0018 `patrones`.
+- **Hecho cuando** `tests/prueba_patrones.py` con el reloj y la base sembrados: 3 condiciones eléctricas en P-101 en el turno
+  22-06 en 14 días dan una alerta con `n = 3`, sus miembros y el umbral "ejemplo"; con 2 no hay alerta; correr el trabajo dos
+  veces deja una sola; tres reportes agrupados cuentan como una condición; fichas pendientes y simuladas no cuentan (las
+  simuladas se informan en `excluidos_simulados`); la respuesta no tiene ningún campo por persona; el resumen del falso con
+  una cita fuera de lo enviado pierde esa cita y avisa; una cifra escrita por el falso fuera de las marcas quita la oración; con
+  `IA_RESUMEN` apagado el resumen es la tabla, sin pedido al falso; ningún correo sale (SMTP apagado).
+
+### H31. Copiloto "Preguntale a ObseX"
+- **Diseño:** [ADR 0021](../../decisiones/0021-copiloto-preguntale-a-obsex.md) y los contratos
+  [copiloto_pregunta](../../contratos/copiloto_pregunta.schema.json) y [copiloto_respuesta](../../contratos/copiloto_respuesta.schema.json).
+- **Entregables:** `POST /api/copiloto`; `servicios/copiloto.py` con las cuatro herramientas (`contar`, `listar`, `buscar_texto`,
+  `detalle`) con SQL fijo sobre una conexión `query_only`; bucle de herramientas en `ia.preguntar()` (hasta 4 vueltas y 8
+  llamadas); marcas de cifras y verificación de citas; respuestas fijas (sin datos, peligro, no disponible); tabla
+  `consultas_copiloto` con retención; pantalla con el rótulo y las citas como enlaces.
+- **Dueño:** backend-ia; pantalla frontend-campo; matriz y retención seguridad-datos (ADR 0023). **Tamaño:** M–L. **Depende de:**
+  H28 (unidad `condiciones` y `fichas_texto`), H6 (sitio de la sesión), H10, y la decisión del dueño sobre la transferencia
+  internacional. **Migraciones:** 0019 `copiloto`.
+- **Hecho cuando** `tests/prueba_copiloto.py` contra el falso de IA: el falso que pide `contar` con un parámetro `sitio` recibe
+  un error y nunca ve datos de otro sitio; un usuario del pad 7 que pregunta por el pad 9 recibe "no encontré"; el falso que
+  cita una ficha que no devolvió ninguna consulta de esa pregunta termina con la cita quitada y el aviso; una cifra del texto que
+  no viene de una marca quita la oración; con cero resultados la respuesta es la fija y **no hay segundo pedido**; "hay una fuga
+  de gas ahora" recibe la respuesta de radio o teléfono sin consultas; un intento de `INSERT` desde una herramienta falla por
+  `query_only`; nada de lo enviado al falso contiene relato, transcripción, correos ni nombres de usuario; con `IA_COPILOTO`
+  apagado o en modo sin IA externa la respuesta es "no disponible" sin pedido; el falso que rechaza `responder` forzado da una
+  respuesta por el camino sin forzar o la lista sin redacción; cada pregunta queda en `consultas_copiloto` y en la auditoría
+  con el hash de la pregunta. `prueba_navegador.py`: la respuesta se ve con el rótulo y los enlaces a las fichas.
+
+---
+
 ## Bloque D: a pedido de un cliente (después del piloto)
 
 No se empiezan sin un cliente que lo pida y, cuando corresponde, sin que el dueño acepte la herramienta en el ADR 0011. Ninguno
@@ -590,6 +672,7 @@ con sus fechas relativas al piloto.
 | 8-9 | H10 (**hora de la observación, posible incidente, catálogo**), H11 | H15 (**hora declarada**), pantallas de H10 y H11 | caos, presupuestos, **H22** (si el piloto usa la PC instalada) |
 | 10 | **H21** (webhooks, API v1, Teams), H13 (lista) | H17 (detalle, atajos), pantalla de **H16a** | **H23** (paquete para TI e integrador), prueba manual previa (T11) |
 | 11-14 | **piloto (1.8, 1.10), 8 semanas** · H12, H13 (borrador), H14 (**maestro ampliado**), H16 | H17 (filtros, Kanban, Analítica) | seguimiento del piloto, E2E completo, accesibilidad |
+| 15-18 | **H28** (agrupación), **H29** (sugerencia de CAPA) | pantallas de H28 y H29, panel de **H30** | **H30** (patrones), **H31** (copiloto, si el dueño acepta la transferencia) |
 | luego | H18 (según decisión 9), **Bloque D (H24 a H27) a pedido**, Etapa 2 (2.1, 2.2 multi-sitio, 2.3, 2.6, 2.7) y Etapa 3 sin cambios | | |
 
 Cambios respecto del calendario anterior: el piloto pasa del sprint 10 al 11, porque los P0 de la investigación (H16a, H19,

@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.sugerencia_capa.v1",
+  "title": "Sugerencia de CAPA basada en casos previos (ADR 0022)",
+  "description": "Contención y causa raíz por separado; cada ítem cita casos verificados del mismo sitio. No propone nivel ni plazo: los elige la persona (H11). coherencia_sugerencia revisa las citas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "sitio",
+    "condicion",
+    "modo",
+    "modelo",
+    "rotulo",
+    "sin_antecedentes",
+    "casos",
+    "contencion",
+    "causa_raiz",
+    "items_quitados",
+    "avisos"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "sugerencia_capa.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 36
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "condicion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observacion",
+        "grupo_id"
+      ],
+      "properties": {
+        "observacion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "grupo_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 36
+        }
+      }
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "real",
+        "simulado",
+        "sin_ia"
+      ]
+    },
+    "modelo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "rotulo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "sin_antecedentes": {
+      "type": "boolean"
+    },
+    "casos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "accion_id",
+          "tipo_condicion",
+          "equipo",
+          "resumen",
+          "accion",
+          "nivel",
+          "plazo_cumplido",
+          "verificada_en"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "accion_id": {
+            "type": "string",
+            "maxLength": 36
+          },
+          "tipo_condicion": {
+            "type": "string",
+            "enum": [
+              "equipo_rotativo_o_maquinaria",
+              "electrico",
+              "izaje",
+              "derrame_o_fuga",
+              "gas_o_incendio",
+              "epp",
+              "orden_y_limpieza",
+              "transito_y_vial",
+              "quimicos_y_residuos",
+              "senalizacion",
+              "otra"
+            ]
+          },
+          "equipo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "resumen": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "accion": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "critico",
+              "alto",
+              "medio",
+              "bajo"
+            ]
+          },
+          "plazo_cumplido": {
+            "type": "boolean"
+          },
+          "verificada_en": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
+      "maxItems": 5
+    },
+    "contencion": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "texto",
+          "citas"
+        ],
+        "properties": {
+          "texto": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "citas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 3
+            },
+            "maxItems": 5,
+            "description": "Refs de casos (k1…); al menos una."
+          }
+        }
+      },
+      "maxItems": 5
+    },
+    "causa_raiz": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hipotesis",
+          "accion_correctiva",
+          "citas"
+        ],
+        "properties": {
+          "hipotesis": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "accion_correctiva": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "citas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 3
+            },
+            "maxItems": 5
+          }
+        }
+      },
+      "maxItems": 5
+    },
+    "items_quitados": {
+      "type": "integer"
+    },
+    "avisos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 5
+    }
+  }
+}

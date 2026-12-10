@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.alerta_patron.v1",
+  "title": "Alerta de patrón de riesgo emergente (ADR 0022)",
+  "description": "La calcula el servidor con SQL, sobre condiciones revisadas (ADR 0020). Los ejes son una lista cerrada sin personas. coherencia_alerta revisa n, umbral, ejes por tipo y revisión.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "sitio",
+    "tipo",
+    "ejes",
+    "ventana",
+    "n",
+    "n_anterior",
+    "umbral",
+    "miembros",
+    "excluidos_simulados",
+    "turno_desde_recibido",
+    "estado",
+    "detectada_en",
+    "revisada_por",
+    "motivo"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "alerta_patron.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 36
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "equipo_tipo_turno",
+        "leves_en_aumento",
+        "vencidas_por_sector"
+      ]
+    },
+    "ejes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "equipo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tipo_condicion": {
+          "type": "string",
+          "enum": [
+            "equipo_rotativo_o_maquinaria",
+            "electrico",
+            "izaje",
+            "derrame_o_fuga",
+            "gas_o_incendio",
+            "epp",
+            "orden_y_limpieza",
+            "transito_y_vial",
+            "quimicos_y_residuos",
+            "senalizacion",
+            "otra"
+          ]
+        },
+        "turno": {
+          "type": "string",
+          "maxLength": 11
+        },
+        "sector": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "categoria_peligro": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "description": "Lista cerrada. No hay eje por persona (H16)."
+    },
+    "ventana": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "desde",
+        "hasta"
+      ],
+      "properties": {
+        "desde": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "hasta": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "n": {
+      "type": "integer"
+    },
+    "n_anterior": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "umbral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valor",
+        "rotulo"
+      ],
+      "properties": {
+        "valor": {
+          "type": "integer"
+        },
+        "rotulo": {
+          "type": "string",
+          "enum": [
+            "ejemplo",
+            "cliente"
+          ]
+        }
+      }
+    },
+    "miembros": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "maxItems": 500,
+      "description": "Condiciones (grupo o '{registro_id}/{idx}') o, en vencidas_por_sector, ids de acción."
+    },
+    "excluidos_simulados": {
+      "type": "integer"
+    },
+    "turno_desde_recibido": {
+      "type": "boolean",
+      "description": "true si alguna condición no tenía hora de observación y se usó la de recepción."
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "nueva",
+        "vista",
+        "descartada",
+        "convertida"
+      ]
+    },
+    "detectada_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "revisada_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "motivo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300
+    }
+  }
+}
