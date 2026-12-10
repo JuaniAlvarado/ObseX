@@ -27,6 +27,10 @@ MEDIR = """() => [...document.querySelectorAll('button, a[href], input, select, 
   .map((e) => { const r = e.getBoundingClientRect(); return {txt: (e.innerText || e.getAttribute('aria-label') || e.id || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 30), w: Math.round(r.width), h: Math.round(r.height)}; })"""
 
 
+# Texto fijo sin estados vigentes: la única frase que puede nombrar «liberado».
+SIN_ESTADOS = "Esto no indica que el equipo esté liberado."
+
+
 def controles(nombre):
     h = (AQUI / f"{nombre}.html").read_text(encoding="utf-8")
     malos = []
@@ -47,12 +51,11 @@ def controles(nombre):
         if primero != "false": malos.append("un conmutador arranca prendido")
     if re.search(r"visto\b.*\b(parte|ronda|tod[oa]s)\b", " ".join(re.findall(r"<button\b[^>]*>(.*?)</button>", h)), re.I):
         malos.append("«visto» en lote")
-    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and re.search(r"liberad|habilitad", h, re.I):
+    if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and re.search(r"liberad|habilitad", h.replace(SIN_ESTADOS, ""), re.I):
         malos.append("dice «liberado» o «habilitado»")
     if nombre in ("a-ronda", "c-estado-critico", "g-poner-levantar") and "estado-eq" in h and "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área." not in h:
         malos.append("falta la leyenda del contrato")
     if nombre == "c-estado-critico":
-        if re.search(r"liberad", h, re.I): malos.append("dice «liberado»")
         if re.search(r"declarado|A\. Paz", h): malos.append("el QR muestra un nombre")
     return malos
 

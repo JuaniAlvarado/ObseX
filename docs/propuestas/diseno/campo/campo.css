@@ -62,7 +62,7 @@
 .estado-eq.restriccion .estado-cab::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .estado-eq .estado-txt { padding: var(--e-3); }
 .estado-eq .estado-txt p { margin: 0 0 var(--e-1); }
-.estado-leyenda { margin: 0; padding: var(--e-2) var(--e-3); border-top: var(--borde-ancho) solid var(--borde-control); background: var(--superficie-2); font-size: var(--tx-s); font-weight: 700; }
+.estado-leyenda { margin: 0; padding: var(--e-2) var(--e-3); border-top: var(--borde-ancho) solid var(--borde-control); background: var(--superficie-2); font-size: var(--tx-s); font-weight: 500; line-height: 1.35; }
 .dato-de { display: block; margin: 0; padding: var(--e-2) var(--e-3); border-bottom: 2px dashed var(--texto); font-weight: 800; font-size: var(--tx-s); }
 
 /* ---------- buenas prácticas: sin prioridad ni rojo ---------- */
