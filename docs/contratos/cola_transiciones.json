@@ -1,6 +1,6 @@
 {
   "version": "cola.v2",
-  "descripcion": "Máquina de estados de la cola del celular (ADR 0012). 'inicio' y 'fin' no son estados: el ítem entra a IndexedDB y sale de IndexedDB.",
+  "descripcion": "Máquina de estados de la cola del celular (ADR 0012; códigos y rondas, ADR 0025). 'inicio' y 'fin' no son estados: el ítem entra a IndexedDB y sale de IndexedDB.",
   "estados": [
     {
       "id": "guardado",
@@ -56,31 +56,37 @@
       "desde": "enviando_metadatos",
       "hacia": "subiendo_adjunto",
       "disparo": "servidor",
-      "condicion": "200 o 201 (o 202) y faltan adjuntos."
+      "condicion": "200 o 201 (o 202) con el JSON esperado y faltan adjuntos."
     },
     {
       "desde": "enviando_metadatos",
       "hacia": "entregado",
       "disparo": "servidor",
-      "condicion": "200 o 201 (o 202) y no hay adjuntos pendientes."
+      "condicion": "200 o 201 (o 202) con el JSON esperado (su id; en un lote de ronda, su resultado) y no hay adjuntos pendientes."
     },
     {
       "desde": "enviando_metadatos",
       "hacia": "esperando_reintento",
       "disparo": "servidor",
-      "condicion": "408, 429, 5xx, sin red, tiempo agotado, 401 o 403."
+      "condicion": "408, 429, 5xx, sin red, tiempo agotado, 401 o 403; o un 2xx sin el JSON esperado (portal de Wi-Fi)."
     },
     {
       "desde": "enviando_metadatos",
       "hacia": "requiere_atencion",
       "disparo": "servidor",
-      "condicion": "400 o 409 huella_distinta."
+      "condicion": "400 o 409 huella_distinta (en un lote de ronda, el resultado de ese ítem)."
     },
     {
       "desde": "enviando_metadatos",
       "hacia": "guardado",
       "disparo": "servidor",
-      "condicion": "404: servidor sin rutas v1; se reenvía por POST /api/registros, una vez."
+      "condicion": "404 o 405 (servidor sin rutas v1): un registro o una aclaración se reenvía por la ruta vieja, una vez. Un ítem de ronda nunca."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "esperando_reintento",
+      "disparo": "servidor",
+      "condicion": "Ítem de ronda: 404 o 405 en el lote o el cierre (el servidor todavía no recibe rondas). Espera larga, sin sumar intentos; nunca por POST /api/registros."
     },
     {
       "desde": "enviando_metadatos",
@@ -116,7 +122,7 @@
       "desde": "subiendo_adjunto",
       "hacia": "guardado",
       "disparo": "servidor",
-      "condicion": "404: el servidor no conoce el registro; se reenvían los metadatos, una vez."
+      "condicion": "404 o 405: el servidor no conoce el registro o perdió las rutas v1; se reenvían los metadatos, una vez."
     },
     {
       "desde": "subiendo_adjunto",

@@ -12,8 +12,7 @@
     "usuario_id": "usr-sup-01",
     "nombre": "Supervisora de ejemplo",
     "rol": "operario",
-    "origen": "persona"
+    "tipo": "usuario"
   },
-  "copia_en": null,
-  "leyenda": "Solo informativo: no reemplaza el bloqueo y etiquetado."
+  "leyenda": "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
 }

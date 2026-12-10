@@ -10,9 +10,15 @@
   `docs/propuestas/enterprise/roadmap.md` (H32 a H36).
 - **Relacionado:** ADR 0002 (la IA propone), 0003 (sin señal primero), 0008 (congelamiento de `app/main.py`), 0009 (partición
   de `app/main.py`, H4), 0012 (cola y envíos idempotentes), 0013 (modelo de datos y orden único de las migraciones), 0014 (ficha
-  v2), 0016 y 0017 (roles, permisos y auditoría, de seguridad-datos), 0020 (comparador; "condiciones, no reportes"); contratos
+  v2), 0016 y 0017 (roles, permisos y auditoría, de seguridad-datos), 0020 (comparador; "condiciones, no reportes"), 0026
+  (identidad confidencial y estado crítico: manda en acciones, roles, eventos y en qué es público); contratos
   `docs/contratos/estado_equipo.schema.json`, `ronda.schema.json`, `ficha_v2.schema.json`, `observacion_v1.schema.json` y
   `cola.schema.json`.
+- **Alineación (10/12/2026):** corregido según la sección "arquitectura" de
+  `docs/propuestas/campo/alineacion-ola1.md`: la acción es `ronda.registrar`; revela `analista_hse`, entre dos (ADR 0026);
+  la vista pública del estado va sin id ni sitio y con `copia_en`; el texto, hasta 200 caracteres; la leyenda y el aviso sin
+  estados son los del ADR 0026; `actor.tipo` en lugar de `actor.origen`; la cola trata el 405 como el 404, reconoce un portal
+  de Wi-Fi y sabe qué hacer sin rutas de ronda; los ítems de ronda no se corrigen.
 
 ## Contexto
 
@@ -108,7 +114,7 @@ corto. Puede haber varios vigentes a la vez, uno por tipo. No es el estado opera
 `fuera_servicio`, `baja`), que sigue igual: un equipo puede estar `activo` y tener una etiqueta roja puesta.
 
 **Quién.** Lo ponen y lo levantan `supervisor_turno` o `analista_hse`, con sesión. La IA nunca: ningún camino de `app/ia.py` ni
-de un trabajo de IA lo escribe, la columna `rol` solo admite esos dos roles y el contrato exige `actor.origen = "persona"`. Sin
+de un trabajo de IA lo escribe, la columna `rol` solo admite esos dos roles y el contrato exige `actor.tipo = "usuario"` (el mismo campo y vocabulario que la auditoría). Sin
 sesión, la ruta responde 401; con otro rol, 403 (y el evento `permiso.denegado`, ADR 0017).
 
 **Historial de solo agregado.** Cada puesta y cada levantada es una fila nueva de `estados_equipo`; nada se edita ni se borra
@@ -118,24 +124,32 @@ ya está vigente y levantar uno que no lo está: para cambiar el texto se levant
 **Nunca bloquea registrar.** Ninguna ruta de captura lee `estados_equipo`. Registrar sobre un equipo con etiqueta roja da la
 misma respuesta que sin ella; hay prueba (ver "Cómo se verifica").
 
-**Nunca dice "liberado".** Cuando no queda ninguno vigente, la pantalla dice "Sin estado crítico cargado", nunca "liberado",
-"habilitado" ni "seguro". `levantado` es un dato del historial, no un texto de pantalla.
+**Nunca muestra el equipo como liberado.** Cuando no queda ninguno vigente, la pantalla dice el aviso fijo del ADR 0026
+(`aviso_sin_estados` en `seguridad/qr_estado_equipo.schema.json`): "No hay estados críticos cargados en ObseX para este
+equipo. Esto no indica que el equipo esté liberado." Ninguna pantalla dice que un equipo está "liberado", "habilitado" o
+"seguro", ni usa verde o un tilde para eso; la palabra solo aparece en esa negación. `levantado` es un dato del historial, no
+un texto de pantalla.
 
 **Qué se ve en público.** El informe del QR y `GET /api/equipos` son públicos (contexto, punto 4). Muestran solo la vista
-pública: tipo, texto y fecha de puesta, nunca quién (decisión 2). La vista interna, con la persona, la ve un revisor con sesión
-en el historial. Como el texto se publica, la pantalla de carga avisa que no lleve nombres.
+pública: tipo, texto y fecha de puesta (`en`), nunca quién (decisión 2) ni ids internos ni el sitio (ADR 0026, 2.1). La
+vista interna, con id, sitio y la persona, la ve un revisor con sesión en el historial. Como el texto se publica, la pantalla
+de carga avisa que no lleve nombres. El texto tiene hasta 200 caracteres, el tope del QR (ADR 0026).
 
 **Viaja en la lista de equipos.** `GET /api/equipos` suma `copia_en` (la hora del servidor al armar la respuesta) y, en cada
 equipo, `estados_criticos`: los vigentes en su vista pública. El celular guarda la lista para usarla sin señal y muestra "Estado
 al {copia_en}" junto a cada aviso, para que nadie tome por actual una copia de hace tres días.
 
-**Leyenda fija.** Toda vista del estado crítico lleva el mismo texto, que el contrato fija como único valor posible: "Solo
-informativo: no reemplaza el bloqueo y etiquetado." Si producto-docs o diseno-ux proponen otra redacción, se cambian el contrato
-y este ADR en el mismo pull request.
+**Leyenda fija.** Toda vista del estado crítico lleva el mismo texto, el del ADR 0026 (2.3), que los dos contratos
+(`estado_equipo` y `seguridad/qr_estado_equipo`) fijan como único valor posible: "Solo informativo. Este estado lo cargó una
+persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir,
+verificá en el equipo el candado y la tarjeta, y consultá al responsable del área." `comprobar.py` falla si los dos contratos
+no dicen lo mismo. Otra redacción cambia los dos contratos y los ADR 0025 y 0026 en el mismo pull request.
 
-**Contrato:** `docs/contratos/estado_equipo.schema.json`: un movimiento del historial en la vista `interna` (con `actor`) o un
-vigente en la vista `publica` (sin `actor`, con `copia_en`). Coherencia en `comprobar.py`: la pública no lleva persona y solo
-muestra lo puesto; la interna lleva persona y no lleva `copia_en`; poner pide texto.
+**Contrato:** `docs/contratos/estado_equipo.schema.json`: un movimiento del historial en la vista `interna` (con `id`, `sitio`
+y `actor`) o un vigente en la vista `publica` (sin `id`, `sitio` ni `actor`; con `copia_en`). Coherencia en `comprobar.py`: la
+pública no lleva persona, ids ni sitio y solo muestra lo puesto; la interna lleva los tres y no lleva `copia_en`; poner pide
+texto. El contrato del QR (`seguridad/qr_estado_equipo.schema.json`, de seguridad-datos) es ese mismo vigente: allá se
+alinean el nombre de la fecha (`en`) y `copia_en`.
 
 ```sql
 -- subir estado_equipo
@@ -145,7 +159,7 @@ CREATE TABLE estados_equipo (
   equipo TEXT NOT NULL REFERENCES equipos (codigo),
   accion TEXT NOT NULL CHECK (accion IN ('puesto', 'levantado')),
   tipo TEXT NOT NULL CHECK (tipo IN ('etiqueta_roja', 'restriccion', 'verificar_bloqueo')),
-  texto TEXT CHECK (texto IS NULL OR length(texto) <= 280),
+  texto TEXT CHECK (texto IS NULL OR length(texto) <= 200),
   usuario_id TEXT NOT NULL,
   rol TEXT NOT NULL CHECK (rol IN ('supervisor_turno', 'analista_hse')),
   en TEXT NOT NULL,
@@ -186,16 +200,17 @@ DROP TABLE estados_equipo;
 
 ### 3. Observaciones positivas (0016, H33)
 
-**Un solo nombre: `positiva`.** Es el mismo en todos lados:
+**Un solo nombre: `positiva`.** Es el mismo en todos los datos. El texto que ve el operario en el chip es "Buena práctica"
+(criterio de la alineación del 10/12/2026; los textos de pantalla los fija producto-docs):
 
 | Dónde | Forma | Sin el campo (fichas viejas) |
 |---|---|---|
-| chip del celular (`chips` de la cola, ADR 0012) | el texto `"positiva"` | — |
+| chip del celular (`chips` de la cola, ADR 0012) | el valor `"positiva"`; en pantalla, "Buena práctica" | — |
 | `ficha_v2`: `observaciones[].campos.positiva` | `{valor, fuente, estado}`, como los demás campos; `valor` booleano | condición |
 | `observacion_v1`: `positiva` (arriba) y `ficha.campos.positiva` | booleano, y el mismo campo de la ficha | condición |
 | base: `observaciones.positiva` y `positiva_por` | 0 o 1, y `operario` o `revisor` | 0: condición |
 
-**Quién la declara.** El operario, con el chip "positiva" del celular: el servidor la pasa a la ficha con `fuente = "declarado"`.
+**Quién la declara.** El operario, con el chip "Buena práctica" del celular (valor `positiva`): el servidor la pasa a la ficha con `fuente = "declarado"`.
 La IA solo propone, con `fuente = "relato"`, cuando el relato lo dice; nunca la deduce (`deducido` y `foto` no valen con
 `valor = true`). Una positiva mal puesta saca una condición de "abiertas", de CAPA y de la recurrencia, y ese error cuesta más que
 el contrario. Tampoco la saca la IA sola: si el operario puso el chip y el relato describe un peligro, la IA propone
@@ -275,8 +290,10 @@ celular no tiene huecos. `creado` se guarda como dato informativo y no ordena na
 sesión, `dispositivo` si vino con la credencial del dispositivo (ADR 0016) y, si no, `declarado`, que el parte muestra como
 "Declarado: sin sesión". El nombre de quien recorre es el que se escribió en el celular.
 
-**No puede ser confidencial.** El contrato fija `confidencial = false`, y 0018 (seguridad-datos) rechaza custodiar un registro
-con `ronda_id`. Una ronda dice quién pasó por dónde: esconder la identidad no tiene sentido.
+**No puede ser confidencial.** Si el celular manda una ronda, o un `con_novedad` de una ronda, marcada como confidencial, el
+servidor la acepta e ignora la marca (regla 4: la cola no se traba), y la firma queda la que corresponda. El parte
+(`ronda.schema.json`) siempre dice `confidencial = false`, y 0018 (seguridad-datos) no custodia un registro con `ronda_id`.
+Una ronda dice quién pasó por dónde: esconder la identidad no tiene sentido.
 
 **Envío.** Tres rutas, todas idempotentes por identificador y huella (ADR 0012):
 
@@ -301,6 +318,13 @@ de revisión. Contrato: `docs/contratos/ronda.schema.json`.
 (`supervisor_turno` o `analista_hse`, con sesión). No hay ruta para marcar varios ni la ronda entera (decisión 4), y "visto" no
 es "aprobado": no cambia nada más. Un `con_novedad` no se marca visto: se revisa en la bandeja. En la base, un trigger deja
 cambiar un ítem solo para marcarlo visto, una sola vez, y otro impide borrarlo.
+
+**Sin corregir ni reemplazar.** Un ítem guardado no cambia ni se borra, ni en el celular ni en el servidor: su contenido es el
+de su huella, y un reenvío nunca cambia de contenido. No hay "Corregir" ni "Cambiar" en la pantalla, ni un campo `reemplaza`
+en los contratos (`cola` y `ronda` tienen `additionalProperties: false`). Lo que sí puede hacer la pantalla es confirmar antes
+de guardar (diseno-ux decide cómo). Si alguien se equivocó, el ítem queda como llegó y se lo dice al revisor; si hay algo que
+contar, se cuenta como novedad. Agregar una corrección (un ítem nuevo con `reemplaza` y un parte que diga cuál vale) pide antes
+una decisión de producto y después un cambio de este ADR y de los dos contratos.
 
 **El informe del QR** sigue mostrando observaciones; un `sin_novedad` no es una observación y no aparece ahí. Mostrar "Última
 ronda: sin novedad, {fecha}" en el QR es otra decisión de producto.
@@ -443,7 +467,22 @@ La coherencia la revisa `comprobar.py` (un ítem de ronda sin secuencia no vale)
 6. Lo que no es de una ronda se manda como hoy. El orden entre registros independientes no cambia ningún resultado; `creado`
    sigue siendo un dato informativo.
 
-La máquina de estados de la cola (`cola_transiciones.json`) no cambia: los ítems de ronda usan los mismos seis estados.
+**Códigos que la cola trata igual (amplía el ADR 0012).** frontend-campo midió que un `PUT` o `POST` a una ruta que el
+servidor no tiene contesta 405, no 404; el código lo confirma: `app/main.py:962` monta `static/` en `/` con `StaticFiles`, que
+contesta 405 a todo método que no sea `GET` o `HEAD` (Starlette 1.10, `staticfiles.py:119-120`). Un `GET` sí da 404. Las rutas
+de la sección 4 aceptan el método que usa la cola, así que un 405 solo sale de ese montaje. Desde este ADR:
+
+| Respuesta | Qué hace la cola | Transición (`cola_transiciones.json`) |
+|---|---|---|
+| 404 o 405 a un registro o una aclaración (`PUT /api/v1/...`) | servidor sin rutas v1: reenvía por la ruta vieja (`POST /api/registros` o `/respuesta`) con el mismo `id`, una vez | `enviando_metadatos → guardado` |
+| 404 o 405 a un trozo de adjunto | el servidor no conoce el registro o perdió las rutas v1: reenvía los metadatos, una vez | `subiendo_adjunto → guardado` |
+| 404 o 405 al lote o al cierre de una ronda | el servidor todavía no recibe rondas: los ítems quedan en el celular, en `esperando_reintento` con espera larga (una hora), sin sumar intentos, y la pantalla lo dice (el texto lo fija producto-docs; frontend-campo propone "El servidor todavía no recibe rondas"). **Nunca** van por `POST /api/registros`: un `sin_novedad` daría 400 y se perdería, y con un texto inventado sería una condición falsa (regla 3) | `enviando_metadatos → esperando_reintento` (nueva) |
+| 404 o 405 a un `con_novedad` | es un registro: sale por la ruta vieja como cualquier otro, porque el relato no espera (reglas 4 y 5). El enlace con la ronda no viaja por esa ruta, y el parte muestra esa secuencia en `faltan`, a la vista | `enviando_metadatos → guardado` |
+| 2xx sin el JSON esperado (el `id` del ítem; en un lote, `resultados` con una entrada por ítem) | portal de Wi-Fi u otro intermediario: se trata como sin red, nunca como `entregado` | `enviando_metadatos → esperando_reintento` |
+
+La máquina no suma estados: un ítem de ronda pasa de `guardado` a `enviando_metadatos` mientras viaja el lote o el cierre, y
+de ahí a `entregado`, `requiere_atencion` o `esperando_reintento`; nunca a `subiendo_adjunto`. `comprobar.py` sigue revisando
+que cada estado tenga entrada y salida y que ninguno atrape.
 
 ### 6. Reporte confidencial por sitio (0018, H35, reservado)
 
@@ -454,12 +493,14 @@ Solo después de H6, H7 y del dictamen del abogado (decisión 5). El SQL lo escr
   abogado y queda en la auditoría (ADR 0017).
 - **Custodia.** En un registro confidencial, `reportante`, `usuario_id` y `dispositivo_id` no quedan en `registros` sino en una
   tabla de custodia que ninguna ruta de la bandeja lee.
-- **Revelación por dos.** Una persona pide la revelación con un motivo y otra distinta la aprueba. Ninguna de las dos puede ser
-  `administrador`. Cada paso queda en la auditoría. La base lo hace cumplir con `CHECK` (quien pide no es quien aprueba; roles
-  permitidos).
+- **Revelación por dos.** La pide, con un motivo, una persona con `identidad.revelar`, que la matriz da solo a `analista_hse`
+  del sitio (ADR 0026, 1.2); la aprueba otra distinta, con el mismo permiso en el mismo sitio. Nunca el Administrador ni un
+  `supervisor_turno`. Cada paso queda en la auditoría. La base lo hace cumplir con `CHECK` (quien pide no es quien aprueba;
+  rol permitido).
 - **El audio queda fuera de la bandeja.** La voz identifica. Para un registro confidencial, la ruta del audio responde 404 a
   todos y la bandeja muestra solo la transcripción limpia. La foto queda a criterio de seguridad-datos y del abogado.
-- **La ronda no puede ser confidencial:** se rechaza custodiar un registro con `ronda_id` (0017).
+- **La ronda no puede ser confidencial:** un registro con `ronda_id` no se custodia; si llega marcado, se acepta y se ignora la
+  marca (sección 4).
 
 ### 7. Plano y mapa de calor (0019, H36, después del piloto, reservado)
 
@@ -498,7 +539,7 @@ misma transacción, y los rechazos son `Rechazo`, no `HTTPException`.
 | `GET /api/equipos` (con `copia_en` y `estados_criticos`) y el informe del QR (vigentes; positivas fuera de los totales) | público | `equipos.py` | `equipos.py`, que lee de `estados_equipo.py` | `equipos.py`, `observaciones.py` | H4 paso 7 |
 | revisar con `positiva` (la ruta de revisión que ya existe) | revisor | `revision.py` | `revision.py` (y `ficha.py`, ADR 0014) | `observaciones.py` | H4 paso 8 y H10 |
 | planos, pines y mapa | revisor en la PC | `planos.py` (nuevo) | `planos.py`, `mapa.py` (nuevos) | `planos.py` (nuevo) | H4 paso 9 y H14 |
-| pedir y aprobar una revelación | `analista_hse` o `supervisor_turno` | `confidencial.py` (nuevo, seguridad-datos) | `custodia.py` (nuevo, seguridad-datos) | `custodia.py` | H4 paso 9, H6 y H7 |
+| pedir y aprobar una revelación | `analista_hse` del sitio, dos personas distintas (ADR 0026); nunca el Administrador | `confidencial.py` (nuevo, seguridad-datos) | `custodia.py` (nuevo, seguridad-datos) | `custodia.py` | H4 paso 9, H6 y H7 |
 
 Los módulos nuevos (`servicios/rondas.py`, `estados_equipo.py`, `planos.py`, `mapa.py` y `custodia.py`, con sus pares en `bd/`)
 entran a la tabla de dueños en el paso 9 de H4: `rondas`, `estados_equipo`, `planos` y `mapa` para backend-ia; `custodia` para
@@ -509,10 +550,10 @@ seguridad-datos. `tests/prueba_rutas.py` suma cada ruta nueva a su lista fija en
 | Regla | Cómo la cumple este diseño |
 |---|---|
 | 1. Nada simulado como real | El estado crítico y la ronda no pasan por la IA: no hay contenido simulado. Una positiva propuesta en modo de prueba lleva el rótulo como cualquier ficha. El mapa excluye lo simulado y dice cuánto excluyó. Los `con_novedad` son registros comunes, con su rótulo. |
-| 2. La IA propone, decide una persona | `estados_equipo.rol` solo admite dos roles de personas y el contrato exige `origen = "persona"`. `positiva_por` no admite `ia`; lo que propone el modelo queda en `datos_ia`. Los ítems sin relato no pasan por la IA y los marca vistos una persona, de a uno; las novedades se aprueban en la bandeja, de a una. |
-| 3. No inventar datos | Una positiva no se deduce: la declara el operario o la dice el relato. En una positiva, la prioridad y el potencial de daño quedan nulos, sin rellenar. El mapa no pone en el plano lo que no tiene ubicación. Un hueco de la ronda se muestra como hueco. |
-| 4. Sin señal primero | La ronda se acepta sin sesión (`declarado`); la secuencia se asigna en el celular; el lote devuelve un resultado por ítem y la cola no se traba; el estado crítico viaja en la lista guardada, con su `copia_en`; el QR se lee con la cámara y abre la aplicación sin red (`static/sw.js:28`). El estado crítico nunca bloquea capturar. |
-| 5. Peligro inmediato | La leyenda fija del estado crítico dice que no reemplaza el bloqueo y etiquetado, como la aplicación no reemplaza el aviso por radio. Una positiva no puede ser urgente. Nunca se dice "liberado". En la ronda, "Contar una novedad" lleva a la captura de siempre, con su aviso de radio o teléfono. |
+| 2. La IA propone, decide una persona | `estados_equipo.rol` solo admite dos roles de personas y el contrato exige `actor.tipo = "usuario"`. `positiva_por` no admite `ia`; lo que propone el modelo queda en `datos_ia`. Los ítems sin relato no pasan por la IA y los marca vistos una persona, de a uno; las novedades se aprueban en la bandeja, de a una. |
+| 3. No inventar datos | Una positiva no se deduce: la declara el operario o la dice el relato. En una positiva, la prioridad y el potencial de daño quedan nulos, sin rellenar. El mapa no pone en el plano lo que no tiene ubicación. Un hueco de la ronda se muestra como hueco, y un ítem no se corrige después. |
+| 4. Sin señal primero | La ronda se acepta sin sesión (`declarado`); la secuencia se asigna en el celular; el lote devuelve un resultado por ítem y la cola no se traba; el estado crítico viaja en la lista guardada, con su `copia_en`; el QR se lee con la cámara y abre la aplicación sin red (`static/sw.js:28`). El estado crítico nunca bloquea capturar. Un 404 o 405 de un servidor sin las rutas nuevas, o un portal de Wi-Fi, no pierden nada ni marcan nada como entregado (sección 5). |
+| 5. Peligro inmediato | La leyenda fija del estado crítico dice que no reemplaza el bloqueo y etiquetado, como la aplicación no reemplaza el aviso por radio. Una positiva no puede ser urgente. Ninguna pantalla muestra un equipo como liberado. En la ronda, "Contar una novedad" lleva a la captura de siempre, con su aviso de radio o teléfono. |
 | 8. Pocas dependencias | Ningún paquete nuevo: sin lector de QR propio (cámara del teléfono); el plano es una imagen y el mapa se dibuja con SVG o canvas del navegador. |
 | 9. `tool_choice` | `positiva` es un campo opcional de la salida, no un parámetro del pedido; un modelo que lo omite da una ficha válida. Lo demás no usa la IA. |
 | 12. Service worker | La pantalla de la ronda vive en `index.html` y `app.js`; si se suma un archivo (por ejemplo `ronda.js`, o `plano.html` en H36), va a la lista de `static/sw.js` y sube `obsex-vN`. La lectura del QR sin red depende de la respuesta de navegación de `static/sw.js:28`, y una prueba la cubre. |
@@ -528,27 +569,27 @@ seguridad-datos. `tests/prueba_rutas.py` suma cada ruta nueva a su lista fija en
 - **Riesgos:** `equipos.codigo` es global: dos sitios no pueden repetir un código. Si el multi-sitio de la Etapa 2 lo cambia a
   `(sitio, codigo)`, `estados_equipo` y `ronda_items` ya guardan `sitio`. La lista de equipos con su estado crítico es pública:
   el texto del aviso no puede llevar nombres (lo avisa la pantalla de carga y lo revisa seguridad-datos).
-- **Pendiente:** los ADR 0020 a 0022 todavía citan sus migraciones como 0015 a 0019. Manda la tabla del ADR 0013; se corrigen en
-  un cambio de arquitectura aparte.
+- **Corregido en la alineación:** los ADR 0020 a 0022 citan sus migraciones como 0020 a 0024, y la del ADR 0024 (`uso_ia`)
+  tiene su fila, la 0025, en la tabla del ADR 0013.
 
 ## Qué necesita de otros
 
-- **seguridad-datos:** permisos y eventos nuevos en `matriz_permisos.json` y en `evento_auditoria.schema.json` (nombres
-  propuestos: `equipo_estado.poner`, `equipo_estado.levantar`, `equipo_estado.historial`, `ronda.enviar` (todos, como
-  `registro.crear`), `ronda.ver` y `ronda.marcar_visto`; eventos `equipo_estado.puesto`, `equipo_estado.levantado`,
-  `ronda.item_visto` y `observacion.positiva_cambiada`); el ADR y la migración 0018; qué pasa con la foto en el confidencial.
+- **seguridad-datos:** los nombres de acciones, roles y eventos son los del ADR 0026 y la matriz (`equipo_estado.poner`,
+  `equipo_estado.levantar`, `ronda.registrar`, `ronda.ver`, `ronda.marcar_visto`, `identidad.revelar`); faltan
+  `equipo_estado.historial` y los eventos por ítem de ronda visto y `observacion.positiva_cambiada` (alineación, sección
+  seguridad-datos). En `seguridad/qr_estado_equipo.schema.json`: la fecha con el nombre `en` y `copia_en`. El ADR y la
+  migración 0018; qué pasa con la foto en el confidencial.
 - **backend-ia:** `positiva` en `prompts/esquema_respuesta.json` y en `prompts/sistema_estructurar.md` (proponerla solo si el
-  relato lo dice, nunca deducirla); el chip "positiva" pasa a la ficha con `fuente = "declarado"`; los módulos `m0015` a `m0017`,
+  relato lo dice, nunca deducirla); el chip "Buena práctica" (`chips: ["positiva"]`) pasa a la ficha con `fuente = "declarado"`; los módulos `m0015` a `m0017`,
   y los servicios y las rutas de la sección 8 cuando llegue su paso.
 - **frontend-campo:** la subida a IndexedDB v2, junto con H5; la pantalla de la ronda; el estado crítico en el QR y en la lista,
-  con "Estado al …"; el chip "positiva".
+  con "Estado al …"; el chip "Buena práctica"; los códigos de la sección 5.
 - **diseno-ux:** la leyenda y el color del estado crítico (variables de `:root`, regla 11; nada verde que sugiera "liberado"); el
-  chip positiva; los colores del mapa.
+  chip "Buena práctica"; los colores del mapa.
 - **producto-docs:** textos de pantalla y glosario (positiva, ronda, parte, visto, estado crítico); dejar escrito en
   `docs/producto/metricas.md` que las positivas no se miden por persona.
 - **calidad-pruebas:** las pruebas de "Cómo se verifica".
-- **El dueño, por el director:** dónde entra el Bloque C3 en el calendario (antes del piloto, corriéndolo, o durante el piloto);
-  permiso para corregir los números de migración en los ADR 0020 a 0022.
+- **El dueño, por el director:** dónde entra el Bloque C3 en el calendario (antes del piloto, corriéndolo, o durante el piloto).
 
 ## Qué la haría cambiar
 
@@ -572,15 +613,18 @@ Todavía en ningún lado: es diseño. Cuando se haga: `app/bd/migraciones/m0015_
   borrar el historial, una positiva puesta por la IA, una positiva con serie o con CAPA, un ítem sin secuencia o con la secuencia
   repetida, un `no_accesible` sin motivo, un ítem de otro sitio, marcar visto dos veces), y las baja dejando el esquema igual.
   Los contratos `estado_equipo`, `ronda`, `cola`, `ficha_v2` y `observacion_v1` tienen ejemplos válidos e inválidos (un estado
-  puesto por la IA, una ronda sin secuencia, una positiva con prioridad).
+  puesto por la IA, un texto de más de 200 caracteres, una vista pública con id o sitio, una ronda sin secuencia, una positiva
+  con prioridad); `comprobar.py` también compara la leyenda, los tipos y el tope del texto con el contrato del QR de
+  seguridad-datos.
 - **Cuando se haga** (lo arma calidad-pruebas):
   - `prueba_api.py`: registrar sobre un equipo con etiqueta roja da la misma respuesta que sin ella; `GET /api/equipos` y el
-    informe del QR traen tipo, texto y fecha y ningún nombre; un lote con un ítem inválido guarda los otros y da 400 solo para
+    informe del QR traen tipo, texto, fecha y `copia_en` y ningún nombre, id ni sitio; un lote con un ítem inválido guarda los otros y da 400 solo para
     ese; reenviar el mismo lote da 200 en cada ítem sin duplicar; un `sin_novedad` sin texto se acepta; el parte muestra `faltan`
     con un hueco; marcar visto un `con_novedad` da 409; poner un estado sin sesión da 401 y con rol `operario`, 403; una acción de
     CAPA sobre una positiva da 409; `abiertas` del QR no cuenta positivas.
   - `prueba_navegador.py`: una base v1 con `pendiente`, `enviando` y `error` abre como v2 sin perder nada; una ronda de 5 ítems sin
     red numera de 1 a 5 aunque el reloj del celular retroceda; con el servidor rechazando el ítem 3, llegan 1, 2, 4 y 5 y el 3
     queda en "Requiere atención"; `/e/P-101` sin red abre la pantalla del equipo con la ronda en curso; la leyenda fija se ve en
-    el QR.
+    el QR; con el servidor contestando 405 a `/api/v1/**`, los registros salen por la ruta vieja y los ítems de ronda quedan
+    en el celular; un 200 con HTML (portal de Wi-Fi) no marca nada como entregado.
   - Una prueba de código verifica que ninguna ruta agrupe positivas por `reportante`, `revisor` ni `usuario_id`.

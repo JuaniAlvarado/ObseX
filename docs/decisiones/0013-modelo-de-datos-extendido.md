@@ -20,7 +20,7 @@
 - **Capacidades de campo (10/12/2026, Propuesta en el [ADR 0025](0025-capacidades-de-campo.md)):** la tabla del orden único
   reserva 0015 a 0019 para el estado crítico de equipo, las observaciones positivas, la ronda, la identidad por sitio y los
   planos, y corre las de la IA proactiva (ADR 0020 a 0022, en Propuesta) a 0020-0024, para que las de campo no dependan de
-  ellas. Las migraciones 0001 a 0014 no cambian.
+  ellas. Las migraciones 0001 a 0014 no cambian. La alineación del mismo día suma la 0025 (`uso_ia`, ADR 0024).
 
 ## Contexto
 
@@ -85,14 +85,16 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0022 | `sugerencias_capa` | H29 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `sugerencias_capa`; columnas de CAPA | 0021 |
 | 0023 | `patrones` | H30 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `alertas_patron`, `resumenes_semanales` | 0021 |
 | 0024 | `copiloto` | H31 | arquitectura ([ADR 0021](0021-copiloto-preguntale-a-obsex.md)) | `consultas_copiloto` | 0020 |
+| 0025 | `uso_ia` | H9 y H20b | **backend-ia** ([ADR 0024](0024-costo-y-latencia-de-la-ia.md), Propuesta) | `pedidos_ia`, `topes_ia`, `alertas_ia` | 0002, 0004, 0007, 0008 (H9) |
 
 Las filas 0015 a 0019 son las capacidades de campo ([ADR 0025](0025-capacidades-de-campo.md)) y las 0020 a 0024, la IA
-proactiva (ADR 0020 a 0022); su SQL está en esos ADR, no acá, y `docs/contratos/comprobar.py` sube y baja las que tienen SQL
-escrito (0015 a 0017 y 0020 a 0024) después de estas, en este mismo orden. Las de campo van antes porque ninguna depende de
+proactiva (ADR 0020 a 0022); la 0025, el uso de la IA (ADR 0024, Propuesta), con SQL de backend-ia. El SQL de cada una
+está en su ADR, no acá, y `docs/contratos/comprobar.py` sube y baja las que tienen SQL
+escrito (0015 a 0017 y 0020 a 0024) después de estas, en este mismo orden; la 0025 tiene un borrador en el ADR 0024, que entra
+a `comprobar.py` cuando backend-ia lo pase al formato del ADR 0010. Las de campo van antes porque ninguna depende de
 la IA proactiva, que sigue en Propuesta: si no se acepta, las de campo se fusionan igual. El SQL de ninguna de las dos tandas
 usa 0005, 0008, 0010, 0013 ni 0014 (las escriben otros dueños; `comprobar.py` sube todo sin ellas): si alguna de esas se atrasa,
-vale el intercambio de la regla que sigue, mirando también la dependencia de hitos (H9, H14) que dice cada ADR. Los ADR 0020 a 0022 todavía citan sus migraciones como 0015 a 0019; manda esta tabla, y se corrigen en un cambio de
-arquitectura aparte. La regla que sigue vale igual para todas.
+vale el intercambio de la regla que sigue, mirando también la dependencia de hitos (H9, H14) que dice cada ADR. Los ADR 0020 a 0022 y 0024 citan ya estos números (alineación del 10/12/2026). La regla que sigue vale igual para todas.
 
 **Regla para no pisarse:** el número de cada migración es el de esta tabla, no el del orden de fusión (esto ajusta ADR 0010
 para la Ola 2). Una migración se fusiona solo cuando todas las de número menor ya están en `equipo-y-propuestas` (la prueba de
