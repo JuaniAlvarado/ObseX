@@ -1,0 +1,329 @@
+# Guía técnica de ObseX
+
+Esta guía cubre la instalación, la configuración, el uso de cada pantalla, el funcionamiento interno y los límites conocidos de ObseX. Para una presentación general del proyecto, ver el [README](../README.md).
+
+## Contenido
+
+1. [Requisitos e instalación](#1-requisitos-e-instalación)
+2. [Configuración](#2-configuración)
+3. [Uso desde el celular (https)](#3-uso-desde-el-celular-https)
+4. [Códigos QR por equipo](#4-códigos-qr-por-equipo)
+5. [Pantallas](#5-pantallas)
+6. [Funcionamiento del servidor](#6-funcionamiento-del-servidor)
+7. [Personalización](#7-personalización)
+8. [Pruebas y estado de validación](#8-pruebas-y-estado-de-validación)
+9. [Datos y privacidad](#9-datos-y-privacidad)
+10. [Límites conocidos](#10-límites-conocidos)
+11. [Solución de problemas](#11-solución-de-problemas)
+12. [Aplicación de escritorio para Windows](#12-aplicación-de-escritorio-para-windows)
+13. [Integración con interfaces externas (v0)](#13-integración-con-interfaces-externas-v0)
+14. [Inicio de sesión](#14-inicio-de-sesión)
+15. [Foto de fondo](#15-foto-de-fondo)
+
+---
+
+## 1. Requisitos e instalación
+
+- Python 3.10 o superior.
+- Navegador moderno en el celular (Chrome en Android, Safari en iPhone).
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env        # en Windows: copy .env.example .env
+python iniciar.py
+```
+
+| Pantalla | Dirección |
+|---|---|
+| Registro (celular) | `http://localhost:8000` |
+| Revisor | `http://localhost:8000/revisor.html` |
+| Equipos y hoja de QR | `http://localhost:8000/equipos.html` |
+
+Opciones de `iniciar.py`:
+
+| Opción | Efecto |
+|---|---|
+| `--puerto N` | Puerto del servidor (por defecto, 8000). |
+| `--limpiar` | Borra los datos guardados (registros, audios, fotos y equipos agregados) antes de arrancar. Útil para empezar una presentación desde cero. |
+
+### Modo de prueba
+
+Si no hay claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla (aviso amarillo y etiqueta "simulado" en cada registro). En este modo:
+
+- La estructuración del relato se hace con reglas por palabras clave, no con un modelo de lenguaje.
+- El audio no se transcribe: el relato se carga escribiendo.
+
+Sirve para recorrer el flujo completo sin depender de servicios externos.
+
+## 2. Configuración
+
+La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.env.example`).
+
+| Variable | Obligatoria | Descripción |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Para IA real | Clave de la API de Anthropic (consola de Anthropic). Se factura aparte de Claude.ai. |
+| `ANTHROPIC_MODEL` | No | Modelo a usar. Por defecto `claude-sonnet-5-5`. Si la latencia es alta, `claude-haiku-5-5` es más rápido. |
+| `ELEVENLABS_API_KEY` | Para voz | Clave de ElevenLabs para transcripción de audio. |
+| `ELEVENLABS_STT_MODEL` | No | Modelo de transcripción. Por defecto `scribe_v3`. |
+| `ELEVENLABS_STT_LANG` | No | Idioma de transcripción. Por defecto `spa`. |
+| `USUARIOS` | No | Correos habilitados para iniciar sesión, con el formato `correo\|Nombre\|rol` separados por coma. Roles: `operador` o `revisor`. Vacío: valen los dos de ejemplo (`martin@obsex.demo`, operador, y `hse@obsex.demo`, revisor). Ver sección 14. |
+| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Si queda vacío, el panel está abierto. |
+| `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
+| `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
+| `ORIGENES_PERMITIDOS` | No | Direcciones autorizadas a llamar a la API desde otra página (CORS), separadas por coma. Vacío permite cualquiera; para un despliegue real conviene limitarlo. |
+
+Las claves se guardan solo en el servidor. El celular nunca tiene acceso a ellas.
+
+Para verificar las claves:
+
+```bash
+python tests/prueba_claves.py                    # prueba ambas claves e informa la latencia
+python tests/prueba_claves.py grabacion.webm     # además transcribe un audio de ejemplo
+```
+
+## 3. Uso desde el celular (https)
+
+Para grabar con el micrófono y funcionar sin conexión, el navegador exige que la página se abra por **https**.
+
+**Túnel con `cloudflared` (recomendado; funciona en iPhone y Android).**
+
+```bash
+# Instalación: Windows → winget install --id Cloudflare.cloudflared · Mac → brew install cloudflared
+cloudflared tunnel --url http://localhost:8000
+```
+
+Abrir en el celular la dirección `https://….trycloudflare.com` que muestra el comando.
+
+**Android en la misma red, sin túnel.** En Chrome del celular, abrir `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, agregar `http://IP-DE-LA-COMPUTADORA:8000` (la IP la muestra `iniciar.py`), activar la opción y reiniciar Chrome.
+
+Para un despliegue estable conviene un servidor con dominio propio y certificado https.
+
+## 4. Códigos QR por equipo
+
+1. Abrir `/equipos.html` desde la dirección pública (o completar el campo de dirección de esa página, o `URL_PUBLICA` en `.env`). La página avisa si la dirección no es accesible desde un celular.
+2. Usar **Imprimir hoja de QR**. Cada etiqueta lleva el código QR y el nombre del equipo.
+3. Al escanear el QR con la cámara del celular se abre ObseX con el equipo ya seleccionado. No hace falta una aplicación lectora de QR.
+
+> **Importante:** cada QR contiene la dirección pública de la aplicación. Con `cloudflared` en modo rápido, la dirección cambia cada vez que se reinicia el túnel y los QR impresos dejan de funcionar. Imprimir los QR una vez fijada la dirección definitiva.
+
+**Uso sin señal.** Basta con abrir la aplicación una vez con conexión en cada celular: se guarda la lista de equipos y se instala el service worker. Desde ese momento, sin conexión, el QR abre la aplicación, reconoce el equipo y permite registrar.
+
+**iPhone.** La aplicación instalada en la pantalla de inicio y Safari guardan sus datos por separado. Para escanear QR, usar siempre Safari.
+
+Los equipos incluidos son datos de ejemplo. Se agregan o corrigen desde la misma página (pide el PIN si está configurado).
+
+## 5. Pantallas
+
+### Registro (`/` y `/e/CÓDIGO`)
+
+- Grabación de voz (hasta 90 s), con alternativa de escritura si el micrófono no está disponible.
+- Foto opcional, reducida a 1280 px antes de enviarse.
+- Equipo y nombre de quien registra, ambos opcionales.
+- Todo se guarda primero en el celular (IndexedDB) y se envía cuando hay conexión. Cada registro tiene un identificador único, por lo que los reintentos nunca generan duplicados. Se reintenta al volver la conexión, al abrir la aplicación, con el botón de envío y periódicamente.
+- Tras el envío se muestra el estado, la prioridad sugerida, el aviso **Avisar ya** si hay peligro inmediato y la repregunta, que se responde por voz o por escrito.
+
+Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
+
+| Pestaña | Contenido |
+|---|---|
+| **Registrar** | El registro queda asociado al equipo, y la ubicación se toma del equipo. Si el modelo deja el lugar vacío, el servidor lo completa. |
+| **Informe** | Condiciones registradas en el equipo (abiertas, en revisión y resueltas), sin nombres de personas. Sin conexión, muestra la última versión consultada. |
+| **Instructivo** | Modelo 3D tipo holograma de una bomba, con cinco puntos de inspección numerados y una explicación de su funcionamiento. Al tocar un punto se resalta la parte correspondiente. Los equipos que no son bombas muestran solo la lista de puntos de inspección. |
+
+### Revisor (`/revisor.html`)
+
+- Bandeja ordenada por urgencia y prioridad (urgentes, alta, media, baja), con el equipo de cada registro.
+- Todos los campos son editables. Los marcados **inferido por la IA** no fueron dichos explícitamente sino deducidos; los faltantes se muestran en rojo.
+- Aprobar sin cambios deja el registro como "aprobada"; con cambios, como "corregida". Un registro aprobado se puede **marcar como resuelto** y reabrir.
+- Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF").
+
+### Equipos (`/equipos.html`)
+
+Alta y edición de equipos, y generación de la hoja de QR imprimible.
+
+## 6. Funcionamiento del servidor
+
+1. Recibe el registro y guarda audio y foto en `datos/`.
+2. Transcribe el audio con ElevenLabs.
+3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
+4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
+5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado.
+
+Componentes en `app/`:
+
+| Archivo | Responsabilidad |
+|---|---|
+| `main.py` | Rutas de la API, exportación CSV y servicio de archivos estáticos. |
+| `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
+| `db.py` | Esquema SQLite y equipos de ejemplo. |
+| `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
+| `config.py` | Lectura de `.env` y carpetas de datos. |
+
+## 7. Personalización
+
+- **Diseño:** tema oscuro con tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en el bloque `:root` de `static/estilos.css` (marca `--acento`, fondo `--papel`, texto `--tinta`). El rojo se reserva para peligro. Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se muestra automáticamente con un velo oscuro encima.
+- **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
+- **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
+- **Comportamiento de la IA:** `prompts/sistema_estructurar.md` y `prompts/esquema_respuesta.json`. Si cambia el esquema, actualizar también `CAMPOS` en `static/revisor.js`, `COLUMNAS` y el armado del CSV en `app/main.py`, y `observacion_manual` en `app/ia.py`.
+
+Los criterios de prioridad y el contenido del instructivo son ejemplos definidos por el equipo de ObseX. No constituyen una norma ni un procedimiento; en una implementación real los define cada operadora.
+
+## 8. Pruebas y estado de validación
+
+El proyecto incluye siete conjuntos de pruebas automáticas (186 chequeos), que se ejecutan en GitHub Actions con cada cambio. Todas corren en modo de prueba, sin llamar a los servicios reales.
+
+```bash
+python iniciar.py                                          # en otra terminal
+python tests/prueba_api.py http://localhost:8000           # API (41 chequeos)
+python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (18 chequeos)
+python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (52 chequeos)
+```
+
+La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
+
+```bash
+python obsex_pc.py --sin-tunel                             # en otra terminal, con una carpeta de datos vacía
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (35 chequeos)
+```
+
+La ventana de la aplicación de escritorio y el cliente para interfaces externas tienen cada uno su prueba, con su propia instancia (los comandos completos están en la cabecera de cada archivo):
+
+```bash
+python tests/prueba_escritorio.py http://127.0.0.1:8040                          # aplicación de escritorio (19 chequeos)
+python tests/prueba_cliente_v0.py http://127.0.0.1:8050 http://127.0.0.1:8000    # cliente desde otro origen (13 chequeos)
+```
+
+Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwright install chromium`.
+
+| Conjunto | Qué cubre |
+|---|---|
+| API | Alta sin duplicados, urgencias, audio sin clave, bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
+| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos y pase a "a mano". |
+| Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
+| Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |
+| Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
+| Cliente externo | `integraciones/v0/obsex-cliente.js` desde otro origen: CORS, cola sin conexión, envío único y repregunta. |
+| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque) y hoja de QR verificada con un lector de QR real. |
+
+**Pendiente de validar en condiciones reales:**
+
+- La ficha ordenada por Claude con claves reales. El 9/12/2026, en una instalación real, ElevenLabs devolvió la transcripción, pero Claude rechazó el pedido con herramienta obligatoria; la corrección (2.4.1) solo se probó contra un servidor simulado. Ver `docs/ESTADO.md`.
+- Cumplimiento por parte del modelo de la regla del equipo leído por QR (si no la cumple, el servidor completa la ubicación igualmente).
+- Dispositivos físicos (iPhone/Safari y Android), escaneo de QR impresos, `cloudflared`, redes inestables y uso concurrente.
+- Rendimiento del holograma en celulares de gama baja.
+- Aplicación de escritorio: el 9/12/2026 se verificó en un Windows real el arranque de `ObseX.exe`, la ventana y el túnel de `cloudflared`. Falta repetirlo con la versión 2.4.1 y revisar el aviso de Windows al abrir un programa sin firma.
+- Interfaz de v0 dentro de un proyecto real de Next.js o publicada en Vercel (el cliente se probó desde otro origen contra el servidor).
+
+## 9. Datos y privacidad
+
+- **Datos que ingresan:** audio, foto, texto del relato, código del equipo y nombre opcional de quien registra.
+- **Terceros:** el audio se envía a ElevenLabs para su transcripción; el texto y la foto, a la API de Anthropic (Claude). Las condiciones de retención y uso de datos de cada proveedor deben revisarse y acordarse con la organización antes de un piloto.
+- **Almacenamiento:** `datos/` (base SQLite, audios y fotos), sin cifrar.
+- **Acceso:** con el inicio de sesión activado (sección 14), la bandeja, los audios, las fotos, la exportación y el alta de equipos piden una sesión de revisor; sin activarlo, el panel se protege con `PIN_REVISOR`. La captura no requiere inicio de sesión, y el informe de un equipo es visible para quien tenga su QR o su dirección (muestra resumen, prioridad, estado y fecha; no muestra nombres, audio ni fotos).
+
+Para un piloto en una organización se recomienda agregar autenticación por usuario o por dispositivo y cifrado de los datos almacenados.
+
+## 10. Límites conocidos
+
+- Se admite una sola respuesta a la repregunta por registro, y solo antes de que el revisor lo modifique.
+- Un relato con más de 4 condiciones se limita a las primeras 4.
+- El envío ocurre con la aplicación abierta (Safari no admite envío en segundo plano).
+- Un QR con un código que no figura en la lista permite registrar igual; el revisor lo ve como "no figura en la lista de equipos".
+- El escaneo se hace con la cámara del celular; la aplicación no incluye un lector de QR propio.
+- El inicio de sesión usa una sola contraseña para todos los correos habilitados y no exige sesión para enviar un registro. El bloqueo por intentos fallidos se cuenta por origen y, con `--red`, un equipo de la misma red podría eludirlo. Para un piloto se recomienda la credencial corporativa de la organización.
+
+## 11. Solución de problemas
+
+| Síntoma | Causa probable y solución |
+|---|---|
+| El celular no permite grabar | La página no se abrió por https. Usar un túnel o la opción de Chrome (sección 3). Mientras tanto, usar "Prefiero escribir". |
+| El QR no abre la aplicación | La dirección del QR es antigua (el túnel cambió) o es `localhost`. Volver a imprimir desde `/equipos.html`. |
+| El QR abre pero indica "sin datos en este celular" | Ese celular nunca abrió la aplicación con conexión. Abrirla una vez con señal. |
+| "Sin clave de transcripción" en un registro de voz | Falta `ELEVENLABS_API_KEY`. Escribir el relato, o configurar la clave y reiniciar. |
+| Registros "a mano" con HTTP 401 | La clave de Anthropic es incorrecta o no tiene crédito. |
+| Registros "a mano" con HTTP 404 o 400 | Revisar `ANTHROPIC_MODEL`. |
+| Respuesta lenta | Probar `ANTHROPIC_MODEL=claude-haiku-5-5`. El tiempo de proceso de cada registro figura al pie del detalle en el revisor. |
+| Se ve una versión anterior de la página | Recargar una vez con conexión. |
+
+## 12. Aplicación de escritorio para Windows
+
+En la computadora del responsable, ObseX se usa como una aplicación de escritorio: se descomprime el paquete `ObseX-Windows.zip` (publicado en **Releases**) y se abre **`ObseX.exe`**. El paquete incluye su propio Python, por lo que no hace falta instalar nada. En el celular, ObseX sigue siendo una página web.
+
+Al abrirse:
+
+1. Arranca el servidor en la computadora.
+2. Si está instalado `cloudflared`, abre un túnel https y muestra la dirección en la pestaña **Celular**, junto con un QR para abrirla desde el teléfono. Si no está instalado, la misma pestaña indica cómo hacerlo (`winget install --id Cloudflare.cloudflared`).
+3. Abre la ventana de la aplicación (con Chrome o, si no está, con Edge), con las secciones **Bandeja**, **Equipos y QR** y **Celular**.
+
+Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
+
+**Claves.** Se cargan desde la pestaña Celular: "Abrir el archivo de claves", completar cada valor, guardar y "Ya las guardé: recargar". No hace falta reiniciar.
+
+**Seguridad con el túnel abierto.** Con el túnel activo la aplicación es accesible desde internet. Por eso el panel del revisor abre sin PIN solo en la propia computadora; desde cualquier otro equipo pide un PIN. Si `PIN_REVISOR` no está configurado, se genera uno al arrancar y se muestra en la pestaña Celular. Registrar, ver equipos y ver el informe de un equipo no requieren PIN. La información de estado de la aplicación (incluido el PIN) solo se entrega a pedidos de la misma computadora.
+
+**Dirección para el celular.** Con un túnel rápido de `cloudflared`, la dirección cambia en cada apertura. Imprimir los QR de los equipos después de la última apertura.
+
+**Archivos del paquete.**
+
+| Archivo | Uso |
+|---|---|
+| `ObseX.exe` | Lanzador sin ventana de consola. Abre `obsex_pc.py` con el Python de `runtime/`. |
+| `Abrir ObseX.bat` | Hace lo mismo mostrando el registro en una consola. Sirve para diagnosticar errores. Si no existe `runtime/`, usa el Python instalado e instala las dependencias la primera vez. |
+| `Crear acceso directo en el escritorio.bat` | Crea un acceso directo "ObseX" en el escritorio. |
+| `runtime/` | Python 3.12 (python-build-standalone) con FastAPI, Uvicorn y sus dependencias. No se versiona en el repositorio. |
+| `datos/obsex.log` | Registro de la aplicación cuando se abre desde `ObseX.exe`. |
+
+**Notas.**
+
+- Hay que descomprimir la carpeta completa antes de abrir. Si se abre `ObseX.exe` desde adentro del `.zip`, avisa que faltan archivos.
+- La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**.
+- En macOS o Linux: `pip install -r requirements.txt` y `python3 obsex_pc.py`. Opciones: `--puerto`, `--sin-tunel`, `--red` (acepta conexiones de la red local) y `--limpiar`.
+
+**Compilar el lanzador.** El código fuente está en `fuentes_lanzador/` (`lanzador.c` y `lanzador.rc`). Desde Linux o macOS, con Zig instalado (`pip install ziglang`):
+
+```bash
+cd fuentes_lanzador
+sh construir.sh        # genera ObseX.exe
+```
+
+**Armar el paquete.** Carpeta del repositorio + `ObseX.exe` + `runtime/` (Python 3.12 embebible para Windows x64 con las dependencias de `requirements.txt` instaladas en `runtime/Lib/site-packages`), comprimida como `ObseX-Windows.zip`.
+
+## 13. Integración con interfaces externas (v0)
+
+El servidor puede atender a una interfaz construida por separado, por ejemplo con v0 de Vercel, sin reprogramar la lógica: la interfaz se ocupa de la presentación y el servidor de ObseX, del procesamiento.
+
+```
+celular ──> interfaz externa (Vercel) ──> servidor ObseX (https) ──> ElevenLabs y Claude
+```
+
+En `integraciones/v0/`:
+
+| Archivo | Contenido |
+|---|---|
+| `obsex-cliente.js` | Cliente JavaScript con la cola sin conexión (IndexedDB), los reintentos y todas las llamadas a la API. |
+| `PROMPT_V0.md` | Instrucciones para generar la interfaz en v0 usando el cliente. |
+| `ejemplo.html` | Interfaz mínima de prueba: `ejemplo.html?api=https://DIRECCION-DEL-SERVIDOR`. |
+| `README.md` | Pasos de configuración y publicación. |
+
+El servidor acepta pedidos desde otros orígenes (CORS); `ORIGENES_PERMITIDOS` limita cuáles. Las claves de los servicios quedan siempre en el servidor.
+
+Frente a la interfaz propia, una interfaz externa sin service worker no abre sin conexión si no estaba abierta antes, y no incluye el instructivo 3D (se puede sumar cargando `static/holograma.js`).
+
+## 14. Inicio de sesión
+
+ObseX puede pedir **correo habilitado y contraseña**, con una pantalla de ingreso propia.
+
+- **Activación:** la primera vez que se abre la aplicación de escritorio ofrece definir la contraseña (o más tarde, con "Activar inicio de sesión"). Solo se puede definir desde la propia computadora. Con "Ahora no", todo funciona como antes, con el PIN del revisor.
+- **Quiénes entran:** los correos de `USUARIOS` en el archivo `.env`, con el formato `correo|Nombre|rol` separados por coma. El rol es `operador` o `revisor`. Si la variable está vacía, valen los dos correos de ejemplo: `martin@obsex.demo` (operador) y `hse@obsex.demo` (revisor).
+- **Almacenamiento:** la contraseña nunca se guarda en texto. Se guarda un resumen PBKDF2-SHA256 con sal y 200.000 iteraciones en `datos/acceso.json`. Para empezar de nuevo, borrar ese archivo con ObseX cerrado.
+- **Qué protege:** con el ingreso activado, la bandeja, los audios y fotos, la exportación y el alta de equipos requieren una sesión de revisor, incluso desde la propia computadora. La sesión dura 12 horas y termina al cerrar ObseX. Tras 5 intentos fallidos, ese origen queda bloqueado 30 segundos. El mensaje de error no indica si falló el correo o la contraseña.
+- **Qué no protege en esta versión:** el envío de un registro no exige sesión, para que la cola sin conexión nunca quede trabada. Si hay sesión, el registro queda firmado con el nombre de esa persona y no con el que envía el celular.
+- **Uso rápido:** el correo queda recordado; basta con escribir la contraseña y Enter. "Cerrar sesión" vuelve a la pantalla de ingreso.
+
+## 15. Foto de fondo
+
+En la aplicación de escritorio: **Celular → Foto de fondo → "Elegir foto"**. Acepta JPG, PNG o WebP, la reduce a 1920 px y la guarda en `datos/portada.img`; se ve en la computadora y en el celular. "Volver al dibujo" la quita. Solo se puede cambiar desde la propia computadora.
+
+También se puede guardar la imagen como `static/portada.jpg`. Si no hay ninguna foto, se usa la ilustración `static/portada.svg`. Usar una foto propia o con licencia que permita su uso.

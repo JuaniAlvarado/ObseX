@@ -1,0 +1,38 @@
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+
+# Datos generados por la aplicación
+datos/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Paquete de Windows (se distribuye como Release, no se versiona)
+/runtime/
+/ObseX.exe
+/fuentes_lanzador/*.ico
+/fuentes_lanzador/*.pdb
+/fuentes_lanzador/*.exe
+*.log
+
+# Capturas temporales de las pruebas
+/capturas/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Preferencias personales de Claude Code (no se comparten)
+CLAUDE.local.md
+.claude/settings.local.json

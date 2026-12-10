@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Observaciones de campo estructuradas",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["transcripcion_limpia", "observaciones"],
+  "properties": {
+    "transcripcion_limpia": {
+      "type": "string",
+      "description": "El relato sin muletillas ni repeticiones, respetando lo que la persona dijo."
+    },
+    "observaciones": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Una por cada condición distinta. Vacía si no hay ninguna condición observada.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resumen",
+          "tipo_condicion",
+          "lugar",
+          "tarea_en_curso",
+          "descripcion",
+          "potencial_dano",
+          "exposicion_personas",
+          "control_afectado",
+          "accion_inmediata",
+          "casi_accidente_o_evento",
+          "urgente_ahora",
+          "prioridad_sugerida",
+          "motivo_prioridad",
+          "faltantes",
+          "repregunta",
+          "inferido"
+        ],
+        "properties": {
+          "resumen": {
+            "type": "string",
+            "maxLength": 90,
+            "description": "Una línea con verbo para la bandeja del revisor."
+          },
+          "tipo_condicion": {
+            "type": "string",
+            "enum": [
+              "equipo_rotativo_o_maquinaria",
+              "electrico",
+              "izaje",
+              "derrame_o_fuga",
+              "gas_o_incendio",
+              "epp",
+              "orden_y_limpieza",
+              "transito_y_vial",
+              "quimicos_y_residuos",
+              "senalizacion",
+              "otra"
+            ]
+          },
+          "lugar": { "type": ["string", "null"], "description": "Donde está la condición, tal como la persona lo dijo. null si no lo dijo." },
+          "tarea_en_curso": { "type": ["string", "null"], "description": "Qué se estaba haciendo. null si no se dijo." },
+          "descripcion": { "type": "string", "description": "Qué se ve, en una o dos frases." },
+          "potencial_dano": { "type": ["string", "null"], "description": "Qué podría pasar. null si no se puede decir sin inventar." },
+          "exposicion_personas": { "type": "string", "enum": ["si", "no", "no_se"] },
+          "control_afectado": { "type": ["string", "null"], "description": "La barrera o control que falta o está degradado (guarda, contención, comunicación, protección). null si no aplica o no se dijo." },
+          "accion_inmediata": { "type": ["string", "null"], "description": "Lo que la persona hizo en el momento. null si no hizo nada o no lo dijo." },
+          "casi_accidente_o_evento": { "type": "boolean", "description": "true si la persona cuenta un casi accidente o un hecho que ya ocurrió." },
+          "urgente_ahora": { "type": "boolean", "description": "true solo con peligro inmediato para personas." },
+          "prioridad_sugerida": { "type": "string", "enum": ["alta", "media", "baja"] },
+          "motivo_prioridad": { "type": "string", "description": "Una o dos frases que nombran lo que la persona dijo." },
+          "faltantes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Nombres de los datos que no se dijeron y harían falta."
+          },
+          "repregunta": { "type": ["string", "null"], "description": "Una sola pregunta corta. null si no falta nada importante." },
+          "inferido": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Nombres de los campos cuyo valor se dedujo y no fue dicho."
+          }
+        }
+      }
+    }
+  }
+}

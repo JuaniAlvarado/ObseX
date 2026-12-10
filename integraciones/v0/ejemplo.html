@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ObseX, ejemplo mínimo del cliente</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; }
+  button, textarea, select, input { font: inherit; padding: 10px 12px; margin: 4px 4px 4px 0; }
+  textarea { width: 100%; box-sizing: border-box; }
+  .reg { border: 1px solid #8886; border-radius: 10px; padding: 10px; margin: 8px 0; }
+  .alta { color: #c92a2a; } .media { color: #b45f06; } .baja { color: #2f6f9f; }
+  #red { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>ObseX, ejemplo mínimo</h1>
+<p>Esta página no es la aplicación. Muestra, sin diseño, cómo se usa <code>obsex-cliente.js</code>. Se abre así:
+<code>ejemplo.html?api=https://DIRECCION-DEL-SERVIDOR</code></p>
+<p id="red">…</p>
+<p id="modo"></p>
+<label>Equipo <select id="equipo"><option value="">Sin equipo</option></select></label>
+<p><button id="grabar">Grabar</button> <span id="tiempo"></span> <input id="foto" type="file" accept="image/*" capture="environment"></p>
+<textarea id="texto" rows="3" placeholder="O escribí qué viste"></textarea>
+<p><button id="guardar">Guardar y enviar</button> <button id="ahora">Enviar ahora</button> <button id="verinforme">Ver informe del equipo</button></p>
+<pre id="informe"></pre>
+<h2>Mis registros <span id="pend"></span></h2>
+<div id="lista"></div>
+
+<script type="module">
+import { crearObsex, crearGrabador, reducirFoto } from './obsex-cliente.js';
+const $ = (id) => document.getElementById(id);
+const api = new URLSearchParams(location.search).get('api') || '';
+const obsex = crearObsex({ api });
+const grabador = crearGrabador();
+let audio = null, foto = null;
+window.obsex = obsex;   // para probar desde la consola
+
+obsex.suscribir((e) => {
+  $('red').textContent = e.conectado ? 'Con conexión' : 'Sin conexión: se guarda en el celular';
+  $('modo').textContent = e.modo.estructura === 'simulado' ? 'Modo de prueba: la IA está simulada.' : '';
+  $('pend').textContent = e.pendientes ? '(' + e.pendientes + ' sin enviar)' : '';
+  $('lista').replaceChildren(...e.registros.map((r) => {
+    const d = document.createElement('div'); d.className = 'reg';
+    const p = document.createElement('p'); p.textContent = new Date(r.creado).toLocaleTimeString() + (r.equipo ? ' · ' + r.equipo : '') + ' · ' + r.texto; d.append(p);
+    ((r.servidor && r.servidor.observaciones) || []).forEach((o) => {
+      const q = document.createElement('p'); q.className = o.prioridad;
+      q.textContent = (o.urgente ? 'AVISAR YA · ' : '') + 'Prioridad ' + o.prioridad + ': ' + o.resumen + (o.lugar ? ' (' + o.lugar + ')' : ''); d.append(q);
+    });
+    if (r.servidor && r.servidor.puede_responder && !r.respuesta) {
+      const b = document.createElement('button'); b.textContent = 'Responder: ' + r.servidor.preguntas[0];
+      b.onclick = () => { const t = prompt(r.servidor.preguntas[0]); if (t) obsex.responder(r.uuid, { texto: t }); }; d.append(b);
+    }
+    return d;
+  }));
+});
+obsex.iniciar();
+obsex.equipos().then((lista) => lista.forEach((e) => { const o = document.createElement('option'); o.value = e.codigo; o.textContent = e.codigo + ' · ' + e.nombre; $('equipo').append(o); }));
+
+$('grabar').onclick = async () => {
+  if (!grabador.activo()) {
+    try { await grabador.iniciar((s) => { $('tiempo').textContent = s.toFixed(0) + ' s'; }); $('grabar').textContent = 'Terminar'; }
+    catch (e) { $('tiempo').textContent = e.message; }
+  } else { audio = await grabador.detener(); $('grabar').textContent = 'Grabar'; $('tiempo').textContent = audio ? 'Audio listo' : 'No se escuchó nada'; }
+};
+$('foto').onchange = async () => { const f = $('foto').files[0]; foto = f ? await reducirFoto(f) : null; };
+$('guardar').onclick = async () => {
+  try {
+    await obsex.guardar({ audio: audio && audio.blob, duracion: audio && audio.seg, foto, texto: $('texto').value, equipo: $('equipo').value });
+    audio = null; foto = null; $('texto').value = ''; $('foto').value = ''; $('tiempo').textContent = '';
+  } catch (e) { $('tiempo').textContent = e.message; }
+};
+$('ahora').onclick = () => obsex.sincronizar();
+$('verinforme').onclick = async () => { $('informe').textContent = JSON.stringify(await obsex.informe($('equipo').value), null, 1); };
+</script>
+</body>
+</html>

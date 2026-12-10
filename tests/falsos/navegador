@@ -1,0 +1,4 @@
+#!/bin/bash
+# Navegador de mentira para las pruebas: en vez de abrir la ventana de la aplicación, queda corriendo.
+# Se usa con OBSEX_NAVEGADOR=tests/falsos/navegador.
+exec sleep 600

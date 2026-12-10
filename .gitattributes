@@ -1,0 +1,5 @@
+# Los .bat de Windows necesitan fin de línea CRLF
+*.bat text eol=crlf
+*.png binary
+*.ico binary
+*.woff2 binary
