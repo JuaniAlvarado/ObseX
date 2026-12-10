@@ -1,6 +1,6 @@
 """Corre las pruebas automáticas de ObseX con un solo comando, en Windows, Linux o Mac.
 
-    python -m tests                          # todas (las siete), cada una con su instancia recién creada
+    python -m tests                          # todas (las ocho), como en .github/workflows/pruebas.yml
     python -m tests api navegador            # solo esas
     python -m tests --registros salida/      # deja ahí la salida de cada prueba y de cada servidor
     python -m tests --conservar              # no borra las carpetas de datos temporales (para mirar qué pasó)
@@ -12,7 +12,8 @@ Se corre desde la raíz del proyecto. Solo usa la biblioteca estándar (regla 8)
 Por cada prueba: busca puertos libres (desde 8600), crea una carpeta de datos temporal, arranca la instancia que pide la
 cabecera del archivo con `MODO=simulado`, sin claves y sin las variables de `.env` que cambian el resultado, espera a que
 responda, corre la prueba, cuenta los chequeos bien y con falla, y apaga todo aunque algo falle o se corte con Ctrl+C.
-Los archivos `prueba_*.py` no cambian. `tests/prueba_claves.py` llama a los servicios reales: este orquestador nunca la corre.
+Como en el flujo de Actions, api, navegador y cliente_v0 comparten un mismo servidor recién creado, en ese orden;
+acceso y escritorio tienen cada una el suyo. Los archivos `prueba_*.py` no cambian. `tests/prueba_claves.py` llama a los servicios reales: este orquestador nunca la corre.
 """
 import argparse
 import os
@@ -46,14 +47,14 @@ PUERTO_OCUPADO = ("Address already in use", "address already in use", "10048", "
 
 
 # --- Túnel y navegador de mentira --------------------------------------------------------------------------------------
-# ÚNICO lugar donde se decide qué falsos usan prueba_acceso y prueba_escritorio. Cuando se fusione lo de plataforma-entrega
-# (tests/falsos/cloudflared.py y navegador.py, y el enganche en obsex_pc.py), se ajusta solo esta función.
+# ÚNICO lugar donde se decide qué falsos usan prueba_acceso y prueba_escritorio. Si cambia cómo obsex_pc.py corre los
+# falsos (hoy: un OBSEX_CLOUDFLARED u OBSEX_NAVEGADOR que termina en .py se corre con sys.executable), se ajusta solo acá.
 
 def variables_falsos(carpeta_forzada=None):
     """Devuelve (variables, None) con OBSEX_CLOUDFLARED y OBSEX_NAVEGADOR, o (None, motivo) si no hay falsos utilizables.
 
     Orden: 1) --falsos CARPETA (ejecutables `cloudflared`/`navegador`, o `.cmd`/`.bat` en Windows);
-    2) los falsos en Python de tests/falsos/*.py, si existen (se supone que obsex_pc.py los corre con el mismo Python);
+    2) los falsos en Python de tests/falsos/*.py, si existen (obsex_pc.py los corre con el mismo Python);
     3) fuera de Windows, los scripts de bash de hoy (tests/falsos/cloudflared y navegador);
     4) en Windows, sin ninguno de los anteriores: la prueba queda omitida (nunca se cuenta como bien)."""
     if carpeta_forzada:
@@ -186,7 +187,10 @@ class Contexto:
     def __init__(self, args):
         self.args = args
         self.puertos = Puertos(args.puerto_inicial)
-        self.procesos = Procesos()
+        self.procesos = Procesos()          # lo de cada prueba: se apaga al terminar esa prueba
+        self.procesos_comun = Procesos()    # el servidor común de api, navegador y cliente_v0
+        self.comun = None                   # (dirección, carpeta de datos) del servidor común, cuando ya arrancó
+        self.datos_prueba = None            # carpeta de datos del servidor de la prueba en curso (va en OBSEX_DATOS)
         self.registros = Path(args.registros).resolve()
         self.registros.mkdir(parents=True, exist_ok=True)
         self.carpetas = []
@@ -199,18 +203,35 @@ class Contexto:
     def log(self, nombre):
         return self.registros / f"{nombre}.log"
 
-    def instancia(self, nombre, script, extra_args=(), extra_env=None):
-        """Arranca iniciar.py u obsex_pc.py con datos nuevos en un puerto libre. Reintenta si otro le ganó el puerto."""
+    def instancia(self, nombre, script, extra_args=(), extra_env=None, procesos=None):
+        """Arranca iniciar.py u obsex_pc.py con datos nuevos en un puerto libre. Reintenta si otro le ganó el puerto.
+        La prueba recibe la misma carpeta de datos en OBSEX_DATOS (prueba_api la usa para revisar el disco y la base)."""
         for _ in range(3):
             puerto = self.puertos.uno()
-            env = entorno_base(self.datos(nombre), extra_env)
+            datos = self.datos(nombre)
+            env = entorno_base(datos, extra_env)
             cmd = [sys.executable, script, "--puerto", str(puerto), *extra_args]
-            p = self.procesos.arrancar(cmd, env, self.log(f"{nombre}.servidor"))
+            p = (procesos or self.procesos).arrancar(cmd, env, self.log(f"{nombre}.servidor"))
             base = f"http://127.0.0.1:{puerto}"
             if responde(base + "/", proceso=p):
+                self.datos_prueba = datos
                 return base
             Procesos._apagar(p)
         raise Falla(f"la instancia no arrancó (ver {self.log(nombre + '.servidor').name})")
+
+    def servidor_comun(self):
+        """Un solo iniciar.py, con datos nuevos, para api, navegador y cliente_v0, en ese orden: así lo hacen
+        .github/workflows/pruebas.yml y CLAUDE.md, y prueba_navegador cuenta con lo que dejó prueba_api (un registro
+        con foto que sigue en "Pendientes"). Una prueba elegida sola también lo usa, recién creado."""
+        if self.comun is None:
+            base = self.instancia("comun", "iniciar.py", procesos=self.procesos_comun)
+            self.comun = (base, self.datos_prueba)
+        self.datos_prueba = self.comun[1]
+        return self.comun[0]
+
+    def apagar_comun(self):
+        self.procesos_comun.apagar_todo()
+        self.comun = None
 
 
 class Falla(Exception):
@@ -242,18 +263,22 @@ def preparar_modelo_sin_forzar(ctx):
     return [], (8961,)
 
 
+def preparar_ia_simulada(ctx):
+    return [], ()                    # sin servidor: prueba app/ia.py en modo de prueba
+
+
 def preparar_api(ctx):
-    return [ctx.instancia("api", "iniciar.py")], ()
+    return [ctx.servidor_comun()], ()
 
 
 def preparar_navegador(ctx):
     con_navegador()
-    return [ctx.instancia("navegador", "iniciar.py"), str(ctx.registros / "capturas-navegador")], ()
+    return [ctx.servidor_comun(), str(ctx.registros / "capturas-navegador")], ()
 
 
 def preparar_cliente_v0(ctx):
     con_navegador()
-    api = ctx.instancia("cliente_v0", "iniciar.py")
+    api = ctx.servidor_comun()
     puerto = ctx.puertos.uno()
     p = ctx.procesos.arrancar([sys.executable, "-m", "http.server", str(puerto), "--bind", "127.0.0.1",
                                "--directory", str(RAIZ / "integraciones" / "v0")], entorno_base(),
@@ -283,10 +308,13 @@ def preparar_escritorio(ctx):
     return [base, str(ctx.registros / "capturas-escritorio")], ()
 
 
+COMUN = ("api", "navegador", "cliente_v0")   # comparten el servidor de Contexto.servidor_comun
+
 # nombre → (archivo, preparación). El orden es el de .github/workflows/pruebas.yml.
 PRUEBAS = {
     "llamadas_externas": ("prueba_llamadas_externas.py", preparar_llamadas_externas),
     "modelo_sin_forzar": ("prueba_modelo_sin_forzar.py", preparar_modelo_sin_forzar),
+    "ia_simulada": ("prueba_ia_simulada.py", preparar_ia_simulada),
     "api": ("prueba_api.py", preparar_api),
     "navegador": ("prueba_navegador.py", preparar_navegador),
     "cliente_v0": ("prueba_cliente_v0.py", preparar_cliente_v0),
@@ -301,13 +329,14 @@ def correr_una(ctx, nombre):
     res = {"nombre": nombre, "bien": None, "falla": None, "estado": "", "detalle": "", "segundos": 0.0}
     try:
         for intento in range(3):
+            ctx.datos_prueba = None
             argumentos, fijos = preparar(ctx)
             if fijos and not esperar_puertos_libres(fijos):
                 raise Falla(f"los puertos fijos {fijos} siguen ocupados por otro proceso")
             log = ctx.log(nombre)
             with open(log, "w", encoding="utf-8", errors="replace") as arch:
                 r = subprocess.run([sys.executable, str(TESTS / archivo), *argumentos], cwd=str(RAIZ),
-                                   env=entorno_base(ctx.datos(nombre)), stdout=arch, stderr=subprocess.STDOUT,
+                                   env=entorno_base(ctx.datos_prueba or ctx.datos(nombre)), stdout=arch, stderr=subprocess.STDOUT,
                                    stdin=subprocess.DEVNULL, timeout=ctx.args.limite)
             salida = log.read_text(encoding="utf-8", errors="replace")
             if fijos and r.returncode != 0 and any(t in salida for t in PUERTO_OCUPADO) and intento < 2:
@@ -398,16 +427,20 @@ def main(argv=None):
     resultados = []
     print(f"Pruebas de ObseX en modo de prueba ({len(args.elegidas)}): {', '.join(args.elegidas)}")
     try:
+        ultima_comun = ([n for n in args.elegidas if n in COMUN] or [None])[-1]
         for nombre in args.elegidas:
             print(f" > {nombre}", flush=True)
             r = correr_una(ctx, nombre)
             resultados.append(r)
+            if nombre == ultima_comun:
+                ctx.apagar_comun()
             cuenta = "" if r["bien"] is None else f" ({r['bien']} bien, {r['falla']} con falla)"
             print(f"   {nombre}: {r['estado']}{cuenta}{' - ' + r['detalle'] if r['detalle'] else ''}", flush=True)
     except KeyboardInterrupt:
         print("\nCortado con Ctrl+C: apago lo que quedó corriendo.")
     finally:
         ctx.procesos.apagar_todo()
+        ctx.apagar_comun()
         if args.conservar:
             print("Carpetas de datos conservadas:", *ctx.carpetas, sep="\n  ")
         else:
