@@ -161,7 +161,7 @@ a { color: var(--marca-texto); }
   margin: 0 0 var(--e-3); border-radius: var(--r-control); background: var(--superficie-2); color: var(--texto);
   border: var(--borde-ancho) solid var(--borde-control); font-size: var(--tx-s); line-height: 1.4;
 }
-.aviso-datos summary { min-height: var(--toque); display: flex; align-items: center; padding: 0 var(--e-4); cursor: pointer; font-weight: 700; }
+.aviso-datos summary { display: list-item; list-style-position: inside; line-height: var(--toque); padding: 0 var(--e-4); cursor: pointer; font-weight: 700; }
 .aviso-datos ul { margin: 0; padding: 0 var(--e-4) var(--e-3) calc(var(--e-4) + 1em); }
 .aviso-datos li + li { margin-top: var(--e-1); }
 
