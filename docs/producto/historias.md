@@ -666,127 +666,142 @@ Como operario, quiero que lo que cuento sirva para prevenir y no para que me con
 Pedido y decisiones del dueño del 10/12/2026. **Nada de esto existe en el código: todo está en `no`.** El orden aprobado es:
 estado crítico y positivas; después la ronda; después el confidencial, con abogado; el plano, después del piloto.
 
-- **Hito:** son los del bloque C3 del roadmap, que arquitectura escribe en paralelo. Hasta que tengan número se nombran
-  "C3 · tema".
+- **Hito:** H32 a H36, el bloque C3 del [roadmap](../propuestas/enterprise/roadmap.md). Rutas, datos y contratos están en el
+  [ADR 0025](../decisiones/0025-capacidades-de-campo.md); roles, eventos y qué es público, en el
+  [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md).
 - **Dueño técnico:** el rol que lo construye; el primero que se nombra responde por la historia.
 - **Roles:** `supervisor_turno` y `analista_hse` son los del [ADR 0016](../decisiones/0016-roles-permisos-y-aislamiento-por-sitio.md);
   hoy el código solo tiene `operador` y `revisor`.
-- **`[auto, C3]`:** lo tiene que comprobar una prueba automática que entrega ese hito.
+- **`[auto, H3x]`:** lo tiene que comprobar una prueba automática que entrega ese hito.
 
 ### Estado crítico del equipo
 
 #### HU-130 · Supervisor de turno · Pongo y levanto la etiqueta roja
-**Hito:** C3 · estado crítico. **Dueño técnico:** backend-ia, con seguridad-datos y frontend-campo. **Estado hoy:** no.
+**Hito:** H32. **Dueño técnico:** backend-ia, con seguridad-datos y frontend-campo. **Estado hoy:** no.
 Como supervisor de turno, quiero marcar un equipo como crítico (etiqueta roja, restricción o verificar bloqueo) y levantar la
 marca, para que quien lo escanee se entere.
 1. Dado un `supervisor_turno` o un `analista_hse` con sesión, cuando pone uno de los tres estados en un equipo, entonces queda
-   vigente con quién, cuándo y por qué en la auditoría. `[auto, C3]`
+   vigente con quién, cuándo y por qué en la auditoría. `[auto, H32]`
 2. Dado un operario, un pedido sin sesión o un `administrador` sin uno de esos dos roles, cuando intenta ponerlo o levantarlo,
-   entonces se rechaza y el estado no cambia. `[auto, C3]`
+   entonces se rechaza y el estado no cambia. `[auto, H32]`
 3. Dado cualquier respuesta del modelo, cuando se procesa un registro, entonces ningún estado de equipo se pone, se levanta ni
-   cambia: la IA nunca. `[auto, C3]` (servidor falso).
+   cambia: la IA nunca. `[auto, H32]` (servidor falso).
 4. Dado un estado vigente, cuando lo levanto, entonces deja de mostrarse como vigente y la historia conserva las dos
-   operaciones. `[auto, C3]`
-5. Dado la pantalla donde se pone o se levanta, cuando la veo, entonces dice que **no reemplaza el bloqueo y etiquetado**.
-   `[auto, C3]`
+   operaciones. `[auto, H32]`
+5. Dado la pantalla donde se pone o se levanta, cuando la veo, entonces dice "Solo informativo: no reemplaza el bloqueo y etiquetado."
+   `[auto, H32]`
 
 #### HU-131 · Operario · Escaneo el QR y veo que el equipo está restringido
-**Hito:** C3 · estado crítico. **Dueño técnico:** frontend-campo, con diseno-ux. **Estado hoy:** no (hoy el informe del QR muestra
+**Hito:** H32. **Dueño técnico:** frontend-campo, con diseno-ux. **Estado hoy:** no (hoy el informe del QR muestra
 las condiciones del equipo, sin estado).
-1. Dado un equipo con estado vigente, cuando abro su QR, entonces veo el estado, desde cuándo y la leyenda fija "no reemplaza el
-   bloqueo y etiquetado", y **no veo ningún nombre**. `[auto, C3]`
-2. Dado el celular sin conexión, cuando abro el QR, entonces el estado se muestra como "última consulta" con su fecha y hora.
-   `[auto, C3]`
-3. Dado un equipo sin estado vigente, o un celular que nunca lo consultó, cuando abro el QR, entonces **no aparece ningún texto
-   que diga que el equipo está habilitado, libre o seguro**. `[auto, C3]`
-4. Dado un equipo crítico, cuando registro algo sobre él, entonces puedo registrar igual: el estado informa, no bloquea.
-   `[auto, C3]`
+1. Dado un equipo con estado vigente, cuando abro su QR, entonces veo el tipo, el texto, la fecha y la leyenda fija
+   "Solo informativo: no reemplaza el bloqueo y etiquetado." y **no veo ningún nombre**; solo se muestran los vigentes. `[auto, H32]`
+2. Dado el celular sin conexión y con la lista guardada, cuando abro el QR, entonces junto a cada aviso dice **"Estado al
+   {copia_en}"**, con la hora del servidor de esa copia.
+   `[auto, H32]`
+3. Dado un equipo sin estado vigente en la lista, cuando abro el QR, entonces dice "Sin estado crítico cargado" (con "Estado al
+   {copia_en}" si no hay conexión) y **nunca** "liberado", "habilitado" ni "seguro". `[auto, H32]`
+4. Dado un celular sin conexión y **sin copia** de la lista, cuando abro el QR, entonces dice: **"Sin señal: no se sabe si este
+   equipo tiene un estado crítico. Verificá en el equipo antes de intervenir."** `[auto, H32]`
+5. Dado un equipo crítico, cuando registro algo sobre él, entonces puedo registrar igual: el estado informa, no bloquea.
+   `[auto, H32]`
 
 ### Observaciones positivas
 
 #### HU-140 · Operario · Reporto una buena práctica
-**Hito:** C3 · positivas. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
+**Hito:** H33. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
 Como operario, quiero contar algo que se hizo bien, para que se sepa y se repita.
-1. Dado la captura, cuando toco el chip de buena práctica, entonces el registro sale marcado como positivo, **sin conexión y sin
-   sesión** igual que cualquier otro. `[auto, C3]`
+1. Dado la captura, cuando toco el chip **"Buena práctica"** (campo `positiva`), entonces el registro sale marcado como positivo, **sin conexión y sin
+   sesión** igual que cualquier otro. `[auto, H33]`
 2. Dado un relato sin el chip, cuando el modelo propone que es una positiva, entonces queda como **propuesta** hasta que una
-   persona la acepte (regla 2). `[auto, C3]`
-3. Dado una positiva, cuando se muestra, entonces no tiene prioridad ni se pide una. `[auto, C3]`
+   persona la acepte (regla 2). `[auto, H33]`
+3. Dado una positiva, cuando se muestra, entonces no tiene prioridad ni se pide una. `[auto, H33]`
 4. Dado un relato marcado como positivo que cuenta un peligro, cuando llega la ficha, entonces se muestra el aviso de radio o
-   teléfono y quien revisa puede pasarlo a condición insegura. `[auto, C3]`
+   teléfono y quien revisa puede pasarlo a condición insegura. `[auto, H33]`
 
 #### HU-141 · Analista HSE · Las positivas no se mezclan con el riesgo
-**Hito:** C3 · positivas. **Dueño técnico:** backend-ia. **Estado hoy:** no.
+**Hito:** H33. **Dueño técnico:** backend-ia. **Estado hoy:** no.
 1. Dado positivas aprobadas, cuando veo los indicadores de riesgo, el mapa, la recurrencia o los patrones, entonces no entran y
-   los valores son los mismos que sin ellas. `[auto, C3]`
-2. Dado una positiva, cuando intento crearle una acción (CAPA), entonces no se puede. `[auto, C3]`
+   los valores son los mismos que sin ellas. `[auto, H33]`
+2. Dado una positiva, cuando intento crearle una acción (CAPA), entonces no se puede. `[auto, H33]`
 3. Dado cualquier vista o exporte, cuando se agregan positivas, entonces **no hay ningún ranking ni conteo por persona**.
-   `[auto, C3]`
-4. Dado la bandeja, cuando la abro, entonces las positivas se distinguen con texto, no solo con color. `[auto, C3]`
+   `[auto, H33]`
+4. Dado la bandeja, cuando la abro, entonces las positivas se distinguen con texto, no solo con color. `[auto, H33]`
 
 ### Ronda de inspección sin señal
 
 #### HU-150 · Operario · Hago la ronda sin señal
-**Hito:** C3 · ronda. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
+**Hito:** H34. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
 Como operario, quiero recorrer los equipos y dejar anotado qué pasó con cada uno aunque no haya señal.
-1. Dado el celular sin conexión y con la ronda ya descargada, cuando escaneo con la cámara del teléfono el QR de un equipo,
-   entonces puedo registrar una condición, **"Sin novedad"** o **"No accesible"**. `[auto, C3]` y `[manual]` (cámara real).
-2. Dado "No accesible", cuando no cargo el motivo, entonces no se guarda como completo. `[auto, C3]`
+La ronda es **libre**: no hay una lista de equipos planificada, y el orden es el de guardado.
+
+1. Dado el celular sin conexión y una ronda empezada, cuando identifico un equipo con la cámara del teléfono (o con el selector
+   si el QR no se lee), entonces puedo dejar **"Sin novedad"**, **"No accesible"** o **"Contar una novedad"**. `[auto, H34]` y `[manual]` (cámara real).
+2. Dado "No accesible", cuando no cargo el motivo, entonces no se guarda como completo. `[auto, H34]`
 3. Dado "Sin novedad" o "No accesible", cuando llega al servidor, entonces **no se hace ningún pedido a la IA ni a la
-   transcripción**. `[auto, C3]` (servidor falso).
-4. Dado un equipo que no visité, cuando termino la ronda, entonces queda "sin dato": nunca se completa como "Sin novedad"
-   (regla 3). `[auto, C3]`
+   transcripción**. `[auto, H34]` (servidor falso).
+4. Dado una ronda de N ítems guardados, cuando la cierro, entonces declara `items_declarados` = N y no se completa ningún ítem
+   que yo no haya guardado (regla 3). `[auto, H34]`
 5. Dado ítems sin enviar, cuando abro la aplicación, entonces veo cuántos son; al volver la conexión cada uno llega **una sola
-   vez**, y uno que falla no traba a los demás (regla 4). `[auto, C3]`
-6. Dado nadie con sesión en el celular, cuando hago la ronda, entonces se acepta y queda como **"declarado"**. `[auto, C3]`
+   vez**, y uno que falla no traba a los demás (regla 4). `[auto, H34]`
+6. Dado nadie con sesión en el celular, cuando hago la ronda, entonces se acepta. Su firma es una de tres: `sesion`,
+   `dispositivo` (credencial del dispositivo) o `declarado`, que se muestra como "Declarado: sin sesión". `[auto, H34]`
+7. Dado un ítem de ronda que llega marcado como confidencial, cuando el servidor lo recibe, entonces lo acepta e ignora la
+   marca: una ronda nunca es confidencial (regla 4). `[auto, H34]`
 
 #### HU-151 · Analista HSE · Reviso un parte
-**Hito:** C3 · ronda. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
-1. Dado un parte recibido, cuando lo abro, entonces veo cada equipo de la ronda con su resultado (condición, "Sin novedad",
-   "No accesible" con motivo, o sin dato) y si quien la hizo es una sesión o un nombre declarado. `[auto, C3]`
-2. Dado un parte, cuando lo marco **"visto"**, entonces queda quién y cuándo, y **ninguna ficha cambia de estado**. `[auto, C3]`
+**Hito:** H34. **Dueño técnico:** frontend-campo, con backend-ia. **Estado hoy:** no.
+El Supervisor de turno también puede hacerlo.
+
+1. Dado un parte recibido, cuando lo abro, entonces veo sus ítems en orden con su resultado (con novedad, "Sin novedad" o "No
+   accesible" con motivo) y la firma: sesión, dispositivo o declarado. `[auto, H34]`
+2. Dado un ítem "Sin novedad" o "No accesible", cuando lo marco **"visto"**, entonces queda quién y cuándo en **ese ítem**; no
+   se puede marcar la ronda entera ni varios a la vez, y un ítem con novedad no se marca visto: se revisa en la bandeja.
+   `[auto, H34]`
 3. Dado un parte con varias condiciones, cuando las reviso, entonces cada ficha se aprueba, corrige o descarta de a una: no hay
-   "aprobar todo". `[auto, C3]`
-4. Dado ítems que llegaron después de que marqué "visto", cuando abro la bandeja, entonces el parte avisa que tiene novedades.
-   `[auto, C3]`
-5. Dado un parte hecho en modo de prueba, cuando lo veo o lo exporto, entonces dice "simulado" (regla 1). `[auto, C3]`
+   "aprobar todo". `[auto, H34]`
+4. Dado una ronda con ítems que todavía no llegaron, cuando abro el parte, entonces los muestra como faltantes ("Ítem 4:
+   todavía no llegó"), sin saltearlos.
+   `[auto, H34]`
+5. Dado un parte hecho en modo de prueba, cuando lo veo o lo exporto, entonces dice "simulado" (regla 1). `[auto, H34]`
 
 ### Reporte confidencial custodiado
 
-Va después de la ronda y **no se habilita sin la revisión de un abogado**. Se habilita por planta.
+Va después de la ronda y **no se habilita sin la revisión de un abogado**. Se habilita por planta (sitio) y viene apagado.
 
 #### HU-160 · Operario · Reporto en forma confidencial
-**Hito:** C3 · confidencial. **Dueño técnico:** seguridad-datos, con backend-ia y frontend-campo. **Estado hoy:** no.
+**Hito:** H35. **Dueño técnico:** seguridad-datos, con backend-ia y frontend-campo. **Estado hoy:** no.
 1. Dado una planta con el confidencial habilitado, cuando marco el registro como confidencial, entonces mi identidad no aparece
-   en la bandeja, el CSV, el informe del QR, los patrones ni las respuestas del copiloto. `[auto, C3]`
-2. Dado una planta sin habilitar, cuando abro la captura, entonces la opción no está. `[auto, C3]`
-3. Dado la opción, cuando la elijo, entonces leo antes de enviar que es **confidencial y no anónimo**, quién custodia, que la
-   identidad se puede revelar con dos personas, y que el audio, el texto y la foto siguen el camino de "Qué se envía y a quién".
-   `[auto, C3]`; el texto lo revisa un abogado `[manual]`.
+   en la bandeja, el CSV, el informe del QR, los patrones ni las respuestas del copiloto. `[auto, H35]`
+2. Dado una planta sin habilitar, cuando abro la captura, entonces la opción no está. `[auto, H35]`
+3. Dado la opción, cuando la elijo, entonces leo antes de enviar que es **confidencial y no anónimo**, que la identidad queda
+   custodiada y un Analista HSE la puede revelar solo con la aprobación de otro, y que el audio, el texto y la foto siguen el camino de "Qué se envía y a quién".
+   `[auto, H35]`; el texto lo revisa un abogado `[manual]`.
 4. Dado el celular sin conexión, cuando guardo un confidencial, entonces se envía después como cualquier otro (regla 4).
-   `[auto, C3]`
+   `[auto, H35]`
 
-#### HU-161 · Persona custodia · La identidad se revela solo entre dos personas
-**Hito:** C3 · confidencial. **Dueño técnico:** seguridad-datos. **Estado hoy:** no.
-1. Dado un reporte confidencial, cuando una sola persona pide la identidad, entonces no se muestra. `[auto, C3]`
-2. Dado un pedido con motivo, cuando una **segunda persona distinta** y autorizada lo confirma, entonces recién ahí se revela,
-   y solo a quienes lo pidieron y confirmaron. `[auto, C3]`
+#### HU-161 · Analista HSE · La identidad se revela solo entre dos personas
+**Hito:** H35. **Dueño técnico:** seguridad-datos. **Estado hoy:** no.
+1. Dado un reporte confidencial, cuando una sola persona pide la identidad, entonces no se muestra. `[auto, H35]`
+2. Dado un pedido de un `analista_hse` del sitio, con motivo de la lista cerrada y texto, cuando **otro** `analista_hse` del
+   mismo sitio lo aprueba, entonces la identidad se muestra **una vez, solo a quien pidió**, sin exportación; si nadie responde
+   en 72 horas (valor de ejemplo), el pedido vence. `[auto, H35]`
 3. Dado cualquier pedido, confirmado o no, cuando se consulta la auditoría, entonces figuran quiénes, cuándo y el motivo, sin
-   la identidad revelada. `[auto, C3]`
-4. Dado la misma persona dos veces, un rol no autorizado o alguien de otra planta, cuando intenta confirmar, entonces se
-   rechaza. `[auto, C3]`
+   la identidad revelada. `[auto, H35]`
+4. Dado la misma persona dos veces, un rol que no sea `analista_hse` (el Administrador incluido) o alguien de otra planta, cuando intenta confirmar, entonces se
+   rechaza. `[auto, H35]`
 
 ### Mapa de calor
 
 #### HU-170 · Analista HSE · Veo el mapa de calor en la PC
-**Hito:** C3 · plano, **después del piloto.** **Dueño técnico:** frontend-campo, con backend-ia y diseno-ux. **Estado hoy:** no.
+**Hito:** H36, **después del piloto.** **Dueño técnico:** frontend-campo, con backend-ia y diseno-ux. **Estado hoy:** no.
 Planta = sitio; sector = ubicación técnica del equipo.
 1. Dado un plano cargado, cuando abro el mapa en la PC, entonces cada sector muestra cuántas condiciones **aprobadas y abiertas**
-   tiene, y cuántas son **críticas** (urgentes o de prioridad alta), con número además de color. `[auto, C3]`
-2. Dado un grupo de reportes, cuando se cuenta, entonces cuenta una vez; pendientes, descartadas, resueltas, positivas y
-   simuladas no entran, y las simuladas excluidas se informan. `[auto, C3]`
+   tiene, y cuántas son **críticas** (urgentes o de prioridad alta), con número además de color. `[auto, H36]`
+2. Dado un grupo de reportes, cuando se cuenta, entonces cuenta una vez; descartadas, resueltas, positivas y simuladas no
+   entran, las pendientes van en una capa aparte y las simuladas excluidas se informan. `[auto, H36]`
 3. Dado una condición sin ubicación, cuando veo el mapa, entonces figura en "sin ubicar" con su número: no se le inventa un
-   sector (regla 3). `[auto, C3]`
+   sector (regla 3). `[auto, H36]`
 4. Dado un reporte con QR, cuando se ubica, entonces sale del equipo escaneado; tocar el plano para ubicar se hace solo en la
-   PC. `[auto, C3]`
-5. Dado el mapa, cuando lo veo, entonces no muestra ni filtra personas. `[auto, C3]`
+   PC. `[auto, H36]`
+5. Dado el mapa, cuando lo veo, entonces no muestra ni filtra personas. `[auto, H36]`

@@ -143,41 +143,43 @@ En una respuesta del copiloto o en un borrador con IA, el identificador de una c
 - **Propuesto** (H31; la misma regla ya está en el borrador del traspaso, H13).
 
 ### Ronda
-Recorrida de inspección sobre una lista de equipos, que se hace con o sin señal. En cada equipo se escanea el QR con la cámara
-del teléfono y se deja un resultado: una condición, "Sin novedad" o "No accesible". Sin sesión se acepta como **declarado**.
-- **Propuesto** (C3). Quién arma la lista de equipos lo fija arquitectura.
+Recorrida de inspección libre, sin una lista de equipos planificada, que se hace con o sin señal. En cada equipo (QR con la
+cámara del teléfono, o el selector) se deja un ítem: con novedad, "Sin novedad" o "No accesible". Su firma es `sesion`,
+`dispositivo` o `declarado`. Nunca es confidencial.
+- **Propuesto** (H34).
 
 ### Parte
-Lo que queda de una ronda hecha por una persona: cada equipo con su resultado. Una persona lo marca **"visto"**; eso no aprueba
-ninguna ficha, que se revisan de a una.
-- **Propuesto** (C3). **No confundir con** el traspaso (de turno).
+La vista consolidada de una ronda: sus ítems en el orden en que se guardaron y los que todavía faltan. Cada ítem "Sin novedad"
+o "No accesible" se marca **"visto"** de a uno; las novedades se revisan en la bandeja. "Visto" no aprueba nada.
+- **Propuesto** (H34). **No confundir con** el traspaso (de turno).
 
 ### Sin novedad
 Resultado de un equipo de la ronda: alguien lo miró y no tiene nada para contar. Se declara tocándolo, sin IA. No significa que
-el equipo esté seguro ni habilitado, y **nunca** se completa solo: un equipo no visitado queda sin dato (regla 3).
-- **Propuesto** (C3).
+el equipo esté seguro ni habilitado, y **nunca** se completa solo (regla 3).
+- **Propuesto** (H34).
 
 ### No accesible
 Resultado de un equipo de la ronda al que no se pudo llegar o ver. Lleva **motivo** obligatorio, sin IA. No es "Sin novedad".
-- **Propuesto** (C3).
+- **Propuesto** (H34).
 
 ### Positiva
-Observación de algo que se hizo bien (buena práctica). La marca el operario con un chip; la IA solo puede proponerlo. No tiene
+Observación de algo que se hizo bien. En la interfaz dice **"Buena práctica"**; el campo se llama `positiva`. La marca el
+operario con un chip; la IA solo puede proponerlo. No tiene
 prioridad y queda fuera de los indicadores de riesgo, del mapa de calor, de las acciones (CAPA) y de la recurrencia. Nunca se
 ordena ni se cuenta por persona.
-- **Propuesto** (C3). No es una condición insegura.
+- **Propuesto** (H33). No es una condición insegura.
 
 ### Estado crítico (de un equipo)
 Marca **informativa** sobre un equipo: etiqueta roja, restricción o verificar bloqueo. La ponen y la levantan el supervisor de
-turno o el Analista HSE; la IA nunca. Se ve en el QR, sin nombres y con la leyenda fija de que **no reemplaza el bloqueo y
-etiquetado**. Que un equipo no tenga marca no dice que esté seguro.
-- **Propuesto** (C3). **No confundir con** el peligro inmediato (que se avisa por radio o teléfono) ni con la prioridad "crítica"
+turno o el Analista HSE; la IA nunca. Se ve en el QR, sin nombres y con la leyenda fija "Solo informativo: no reemplaza el bloqueo y etiquetado." Que un equipo no tenga marca no dice que esté seguro.
+- **Propuesto** (H32). **No confundir con** el peligro inmediato (que se avisa por radio o teléfono) ni con la prioridad "crítica"
   del mapa (condiciones urgentes o de prioridad alta).
 
 ### Confidencial custodiado
 Reporte cuya identidad no se muestra en las pantallas, exportes ni respuestas, pero queda **guardada bajo custodia** en la planta
-y se puede revelar solo con la intervención de **dos personas**, con motivo y registro. **No es anónimo.** Se habilita por planta.
-- **Propuesto** (C3), con revisión de un abogado antes de habilitarlo.
+y solo un Analista HSE la puede revelar, con la aprobación de **otro**, con motivo y registro. **No es anónimo.** Se habilita por
+planta.
+- **Propuesto** (H35), con revisión de un abogado antes de habilitarlo.
 
 ## Personas
 

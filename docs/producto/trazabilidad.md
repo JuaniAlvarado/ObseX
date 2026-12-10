@@ -76,15 +76,15 @@ contrato o la decisión que la sostiene y la prueba que la verifica.
 | HU-121 Si no hay datos, me lo dice | Analista HSE | H31 | reglas 1 y 3; **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo) | prueba de H31 (equipo sin datos, fuera de lo registrado, simulados, pendientes rotulados) | **prevista** (4) |
 | HU-122 Pregunto qué tengo que mirar en mi turno | Supervisor de turno | H31 | regla 5; [ADR 0016](../decisiones/0016-roles-permisos-y-aislamiento-por-sitio.md); **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo) | prueba de H31 (citas dentro del traspaso del sitio; peligro en curso remite a la radio y no registra) | **prevista** (2) |
 | HU-123 Nadie puede preguntarle a ObseX por mí | Operario | H31 | normativa, punto 6; **sin contrato:** ADR de arquitectura (0020 a 0022, en paralelo); **sin contrato:** quién ve las preguntas y cuánto se guardan (ADR 0023, seguridad-datos, en paralelo) | prueba de H31 (pregunta sobre personas rechazada; pedido sin nombres); la tercera depende del ADR 0023 | **prevista** (3) |
-| HU-130 Pongo y levanto la etiqueta roja | Supervisor de turno | C3 · estado crítico | ADR 0016 (roles y sitio); ADR 0017 (auditoría); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (estado por rol, IA sin efecto, historia, leyenda) | **prevista** (5) |
-| HU-131 Veo en el QR que el equipo está restringido | Operario | C3 · estado crítico | regla 5; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (QR con y sin estado, sin conexión, sin nombres) | **prevista** (4) |
-| HU-140 Reporto una buena práctica | Operario | C3 · positivas | reglas 2 y 4; ADR 0002 y 0003; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (chip sin conexión, propuesta de la IA, sin prioridad, aviso de radio) | **prevista** (4) |
-| HU-141 Las positivas no se mezclan con el riesgo | Analista HSE | C3 · positivas | [metricas.md](metricas.md), sección 9; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (indicadores iguales con y sin positivas, sin CAPA, sin ejes por persona) | **prevista** (4) |
-| HU-150 Hago la ronda sin señal | Operario | C3 · ronda | reglas 3 y 4; ADR 0003 y 0012; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (ronda sin conexión, tres resultados, sin pedido a la IA, envío único; cámara real `manual`) | **prevista** (6) |
-| HU-151 Reviso un parte | Analista HSE | C3 · ronda | reglas 1 y 2; **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (visto sin aprobar, sin lote, llegadas tardías, simulado) | **prevista** (5) |
-| HU-160 Reporto en forma confidencial | Operario | C3 · confidencial | regla 4; texto legal `manual` (abogado); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (identidad ausente en toda salida, por planta, aviso, sin conexión) | **prevista** (4) |
-| HU-161 La identidad se revela solo entre dos personas | Persona custodia | C3 · confidencial | ADR 0017 (auditoría); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (una sola no alcanza, segunda distinta, auditoría, rechazos) | **prevista** (4) |
-| HU-170 Veo el mapa de calor en la PC | Analista HSE | C3 · plano, después del piloto | regla 3; ADR 0013 (ubicación técnica); **sin contrato:** diseño de C3 (arquitectura, en paralelo) | prueba de C3 (conteos, exclusiones, sin ubicar, sin personas) | **prevista** (5) |
+| HU-130 Pongo y levanto la etiqueta roja | Supervisor de turno | H32 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §2 y [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md); [estado_equipo](../contratos/estado_equipo.schema.json), [matriz de permisos](../contratos/seguridad/matriz_permisos.json) | prueba de H32 (estado por rol, IA sin efecto, historia, leyenda) | **prevista** (5) |
+| HU-131 Veo en el QR que el equipo está restringido | Operario | H32 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §2; [estado_equipo](../contratos/estado_equipo.schema.json), [qr_estado_equipo](../contratos/seguridad/qr_estado_equipo.schema.json) | prueba de H32 (QR con y sin estado, "Estado al", sin copia, sin nombres) | **prevista** (5) |
+| HU-140 Reporto una buena práctica | Operario | H33 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §3; [ficha_v2](../contratos/ficha_v2.schema.json), [cola](../contratos/cola.schema.json) | prueba de H33 (chip sin conexión, propuesta de la IA, sin prioridad, aviso de radio) | **prevista** (4) |
+| HU-141 Las positivas no se mezclan con el riesgo | Analista HSE | H33 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §3; [observacion_v1](../contratos/observacion_v1.schema.json); [metricas.md](metricas.md), sección 9 | prueba de H33 (indicadores iguales con y sin positivas, sin CAPA, sin ejes por persona) | **prevista** (4) |
+| HU-150 Hago la ronda sin señal | Operario | H34 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §4 y §5; [ronda](../contratos/ronda.schema.json), [cola](../contratos/cola.schema.json) | prueba de H34 (ronda sin conexión, tres resultados, cierre con `items_declarados`, sin pedido a la IA, envío único; cámara real `manual`) | **prevista** (7) |
+| HU-151 Reviso un parte | Analista HSE | H34 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §4; [ronda](../contratos/ronda.schema.json), [matriz de permisos](../contratos/seguridad/matriz_permisos.json) | prueba de H34 (visto de a un ítem, sin lote, faltantes, simulado) | **prevista** (5) |
+| HU-160 Reporto en forma confidencial | Operario | H35 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §6 y [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md); texto legal `manual` (abogado) | prueba de H35 (identidad ausente en toda salida, por planta, aviso, sin conexión) | **prevista** (4) |
+| HU-161 La identidad se revela solo entre dos personas | Analista HSE | H35 | [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md); [evento de auditoría](../contratos/seguridad/evento_auditoria.schema.json), [casos negativos](../contratos/seguridad/casos-negativos.md) | prueba de H35 (una sola no alcanza, segunda distinta, auditoría, rechazos) | **prevista** (4) |
+| HU-170 Veo el mapa de calor en la PC | Analista HSE | H36 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §7; **sin contrato** de la API del mapa | prueba de H36 (conteos, exclusiones, sin ubicar, sin personas) | **prevista** (5) |
 
 ## 2. Cobertura por hito
 
@@ -118,13 +118,11 @@ paralelo con estas historias.
 | H29 Sugerencia de CAPA | HU-100, HU-101, HU-102 |
 | H30 Patrones de riesgo emergente | HU-110, HU-111, HU-112, HU-113 |
 | H31 "Preguntale a ObseX" | HU-120, HU-121, HU-122, HU-123 |
-| C3 · estado crítico | HU-130, HU-131 |
-| C3 · positivas | HU-140, HU-141 |
-| C3 · ronda | HU-150, HU-151 |
-| C3 · confidencial | HU-160, HU-161 |
-| C3 · plano (después del piloto) | HU-170 |
-
-Los hitos de C3 todavía no tienen número: lo pone arquitectura en el roadmap.
+| H32 Estado crítico de equipo | HU-130, HU-131 |
+| H33 Observaciones positivas | HU-140, HU-141 |
+| H34 Ronda sin señal | HU-150, HU-151 |
+| H35 Reporte confidencial | HU-160, HU-161 |
+| H36 Plano y mapa de calor (después del piloto) | HU-170 |
 
 Sin historia todavía: H22 (instalador y firma) y H24 a H27 (Bloque D, a pedido de un cliente). Ninguna historia queda sin hito.
 

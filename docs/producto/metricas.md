@@ -173,9 +173,9 @@ Cada una con la recomendación de producto. Ninguna está tomada.
 
 | Métrica | Cómo se calcula | Datos |
 |---|---|---|
-| Rondas completas | Partes donde **todos** los equipos de la lista tienen resultado (condición, "Sin novedad" o "No accesible"), sobre los partes recibidos. | F1 |
-| Equipos no accesibles | Resultados "No accesible" sobre los resultados recibidos, con los motivos. Una ronda completa con muchos no accesibles no es una ronda hecha: se muestran juntas. | F1 |
-| Ítems sin enviar | De los partes que llegaron en parte: equipos de la lista de los que no llegó resultado. **No distingue** "quedó en el teléfono" de "no se visitó", y de un parte que no mandó nada el servidor no sabe (sección 8). En el teléfono, el operario sí ve cuántos tiene sin enviar (HU-150). | F1 |
+| Rondas cerradas | Rondas de las que llegó el cierre, sobre las rondas de las que llegó algo. | F1 |
+| Ítems no accesibles | Ítems "No accesible" sobre los ítems recibidos, con los motivos. | F1 |
+| Ítems faltantes | En las rondas cerradas, `items_declarados` menos los ítems recibidos. De una ronda sin cierre solo se ven los huecos hasta el último ítem recibido, y de una que no mandó nada el servidor no sabe (sección 8). En el teléfono, el operario sí ve cuántos tiene sin enviar (HU-150). | F1 |
 | Demora de los ítems | Mediana y P90 de `recibido − hora del celular`, como la demora de llegada de H16a (misma salvedad sobre la hora del teléfono). | F1 |
 | Positivas por semana y por sitio | Observaciones positivas aceptadas por una persona. Es una serie **aparte**, sin meta ni cuota. | F2 |
 
@@ -189,5 +189,5 @@ Cada una con la recomendación de producto. Ninguna está tomada.
 
 | Dato | Qué tiene que guardar | Lo usan |
 |---|---|---|
-| F1. Rondas y partes | La lista de equipos que tenía la ronda **al momento de hacerla**, y por equipo: resultado, motivo, hora del celular, `recibido`, `modo`; en el parte, si la identidad es de sesión o declarada, y quién y cuándo marcó "visto". | Rondas completas, no accesibles, ítems, demora |
-| F2. Clasificación de la observación | Positiva o condición insegura, quién lo propuso (operario o IA) y quién lo confirmó, con la historia de cambios. | Positivas y exclusión del riesgo |
+| F1. Rondas e ítems | De la ronda: `firma` (`sesion`, `dispositivo` o `declarado`), cierre e `items_declarados`. De cada ítem: secuencia, resultado, motivo, hora del celular, `recibido`, `modo`, y quién y cuándo lo marcó "visto" ([ADR 0025](../decisiones/0025-capacidades-de-campo.md)). | Cerradas, no accesibles, faltantes, demora |
+| F2. Clasificación de la observación | `positiva` y `positiva_por` (operario o revisor), con la propuesta de la IA en la ficha y la historia de cambios. | Positivas y exclusión del riesgo |
