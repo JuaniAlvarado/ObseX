@@ -100,8 +100,8 @@ En una computadora con Windows del equipo:
   modo de prueba (`tests/prueba_config.py`), no como servicio ni con carpetas sin permiso de escritura. **Falta la parte b:**
   `/api/salud` y el servidor sin ventana.
 - **H4, primeros pasos:** migraciones numeradas con copia previa (`app/bd/`, `tests/prueba_migraciones.py`) y la prueba de rutas
-  que protege la partición (pasos 0 a 2: `app/db.py` ya no existe y `main.py` usa `app/bd/`). **`app/main.py` todavía no
-  está partido en módulos.**
+  que protege la partición (pasos 0 a 6 de 8, ADR 0009: la base en `app/bd/` y la lógica en `app/servicios/`). **El paso 7
+  (rutas en su propio paquete) está en curso, sin fusionar.**
 - **H19, avisos de campo:** en el celular, sin sesión y sin conexión, no usar el celular en áreas clasificadas salvo equipo
   certificado, no grabar manejando, y que ObseX no reemplaza los avisos obligatorios.
 - **T5, "Qué se envía y a quién":** aviso plegado en el celular, redactado contra el código a pedido del dueño. **Falta la
@@ -116,7 +116,7 @@ En una computadora con Windows del equipo:
 ## Base con versión y partición del servidor (hito H4, 10/12/2026, sin publicar todavía)
 
 - **Qué pasaba:** la base no tenía número de versión; al arrancar se agregaban columnas "si faltaban", sin copia previa y sin forma de deshacer un cambio a medias. Todo el servidor estaba en un solo archivo, `app/main.py`.
-- **Cómo quedó:** migraciones numeradas en `app/bd/` (ADR 0010): `PRAGMA user_version`, la tabla `migraciones`, una copia comprobada en `datos/copias/` antes de migrar una base con datos, cada migración entera o ninguna, y una base migrada por una versión más nueva que se abre solo si lo nuevo únicamente agrega. `app/db.py` ya no existe: `app/main.py` usa `app/bd/` directamente. La partición de `app/main.py` sigue el plan del ADR 0009; hechos los pasos 0 (prueba de rutas), 1 (`ia.esquema()`) y 2 (`app/bd/` y migraciones).
+- **Cómo quedó:** migraciones numeradas en `app/bd/` (ADR 0010): `PRAGMA user_version`, la tabla `migraciones`, una copia comprobada en `datos/copias/` antes de migrar una base con datos, cada migración entera o ninguna, y una base migrada por una versión más nueva que se abre solo si lo nuevo únicamente agrega. `app/db.py` ya no existe: `app/main.py` usa `app/bd/` directamente. La partición de `app/main.py` sigue el plan del ADR 0009; fusionados los pasos 0 (prueba de rutas), 1 (`ia.esquema()`), 2 (`app/bd/` y migraciones), 3 (el SQL a `app/bd/`), 4 (errores y archivos), 5 (procesamiento) y 6 (registros, equipos, revisión y CSV en `app/servicios/`). El 7 (rutas) está en curso, sin fusionar.
 - **Cómo se probó:** `tests/prueba_migraciones.py` (bases ficticias 2.4.1, anterior a 2.4 y vacía, segundo arranque, migración que falla, `bajar()`, base más nueva) y `tests/prueba_rutas.py` (las rutas no cambian), en modo de prueba, con Python 3.14 en Windows. Una base creada con la rama anterior pasó a la versión 1 con su copia y sus equipos.
 - **Sin verificar:** con Python 3.10 y con el `runtime/` del paquete de Windows (`bajar()` usa `DROP COLUMN`, que pide SQLite 3.35 o más), y sobre una base real con datos de uso.
 

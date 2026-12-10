@@ -805,3 +805,80 @@ Planta = sitio; sector = ubicación técnica del equipo.
 4. Dado un reporte con QR, cuando se ubica, entonces sale del equipo escaneado; tocar el plano para ubicar se hace solo en la
    PC. `[auto, H36]`
 5. Dado el mapa, cuando lo veo, entonces no muestra ni filtra personas. `[auto, H36]`
+
+---
+
+## 12. Integraciones y avisos: escalamiento, equipos en lote y webhooks
+
+Pedido y decisiones del dueño del 10/12/2026. **Nada de esto existe en el código: todo está en `no`.**
+
+Lo decidido, que ningún criterio puede contradecir:
+
+- **Ningún aviso antes de la revisión** (decisión 14, no se reabre). Lo pendiente y urgente se ordena primero en la bandeja.
+- **El escalamiento va solo sobre lo revisado** (ficha crítica sin acción y CAPA crítica vencida) y **solo avisa**.
+- **Crítico:** `urgente_ahora` revisado, o CAPA crítica. La prioridad alta va al resumen por turno.
+- **SMTP y Teams apagados en el piloto**, sin Slack y sin notificaciones push. En el piloto el aviso se ve dentro de ObseX.
+- **Valores de ejemplo,** rotulados en pantalla: turnos 06-14, 14-22 y 22-06; escalamiento de CAPA crítica a +0, +4 y +24 horas;
+  silencio de 4 horas; tope de 10.
+
+### HU-180 · Analista HSE · Configuro las reglas de aviso
+**Hito:** H12. **Dueño técnico:** backend-ia, con frontend-campo. **Estado hoy:** no.
+Como analista, quiero decidir a quién se avisa y cada cuánto, para que llegue lo importante y nada más.
+1. Dado las reglas, cuando las abro, entonces veo la cadena (`analista_hse`, `supervisor_turno` y "jefe de sitio"), los plazos,
+   el silencio y el tope, **rotulados como valores de ejemplo**. `[auto, H12]`
+2. Dado "jefe de sitio", cuando lo configuro, entonces es un **destino** y no un rol ni una cuenta con permisos. `[auto, H12]`
+3. Dado una ficha pendiente, aunque el modelo la marque urgente, cuando se evalúan las reglas, entonces no sale ningún aviso;
+   en la bandeja aparece primera. `[auto, H12]`
+4. Dado un destino silenciado, cuando llega otro escalamiento de lo mismo dentro de la ventana, entonces no se avisa de nuevo y
+   queda registrado como silenciado. `[auto, H12]`
+5. Dado más avisos que el tope, cuando se alcanza, entonces los demás se agrupan y se dice **cuántos**: ninguno desaparece sin
+   rastro. `[auto, H12]`
+6. Dado la configuración, cuando la guardo, entonces queda quién y cuándo en la auditoría. `[auto, H12]`
+
+### HU-181 · Supervisor de turno · Recibo un escalamiento y sé qué es
+**Hito:** H12. **Dueño técnico:** backend-ia, con frontend-campo y diseno-ux. **Estado hoy:** no.
+1. Dado una ficha revisada con `urgente_ahora` y sin acción, cuando se evalúan los vencimientos, entonces veo un escalamiento
+   que dice qué es, desde cuándo y qué falta. `[auto, H12]`
+2. Dado una CAPA crítica vencida, cuando pasan +0, +4 y +24 horas (ejemplo), entonces sube un nivel cada vez, **una sola vez por
+   nivel** aunque se revise dos veces. `[auto, H12]` (reloj adelantado).
+3. Dado un escalamiento, cuando lo veo o lo marco visto, entonces **ni la ficha ni la acción cambian de estado**. `[auto, H12]`
+4. Dado el cambio de turno, cuando abro el resumen, entonces veo las fichas de prioridad alta revisadas del turno, que no se
+   escalan una por una. `[auto, H12]`
+5. Dado la pantalla del escalamiento, cuando la veo, entonces dice que no reemplaza el aviso por radio o teléfono (regla 5).
+   `[auto, H12]`
+6. Dado un escalamiento de algo simulado, cuando lo veo, entonces dice "simulado" y no sale hacia afuera (regla 1).
+   `[auto, H12]`
+
+### HU-182 · Analista HSE · Importo 300 equipos e imprimo las planchas de QR
+**Hito:** H14. **Dueño técnico:** backend-ia y frontend-campo. **Estado hoy:** no (los equipos se cargan de a uno). Amplía HU-62.
+1. Dado un CSV ficticio de 300 equipos, cuando lo subo, entonces veo la vista previa (cuántos se crean, cuántos se actualizan y
+   cuántos tienen error) y **nada cambia hasta que confirmo**. `[auto, H14]`
+2. Dado la confirmación, cuando termina, entonces los que no venían en el archivo siguen como estaban. `[auto, H14]`
+3. Dado filas con código inválido o repetido, cuando importo, entonces se informa cada una con su número de línea y las demás
+   entran. `[auto, H14]`
+4. Dado el mismo archivo dos veces, cuando lo importo, entonces no se duplica ningún equipo. `[auto, H14]`
+5. Dado los equipos importados, cuando imprimo la plancha, entonces elijo equipos y tamaño de etiqueta, y cada QR lleva el
+   código legible y abre `/e/{codigo}`. `[auto, H14]`; la lectura de la etiqueta impresa `[manual]`.
+
+### HU-183 · Integrador de TI · Conecto un CMMS
+**Hito:** H21 (guía y ejemplos, H23). **Dueño técnico:** backend-ia, con seguridad-datos y producto-docs. **Estado hoy:** no.
+Como integrador, quiero recibir lo que una persona ya revisó, para abrir órdenes de trabajo sin copiar a mano.
+1. Dado un destino configurado, cuando se aprueba una ficha o se crea o verifica una acción, entonces recibo
+   `observacion.aprobada`, `accion.creada` o `accion.verificada`; la urgencia viene como campo. `[auto, H21]`
+2. Dado cualquier envío, cuando lo miro, entonces no lleva el relato, citas textuales de él ni nombres de personas.
+   `[auto, H21]`
+3. Dado el ejemplo firmado de [integracion.md](integracion.md), cuando lo verifico con mi código, entonces la firma coincide.
+   `[auto, H23]`
+4. Dado el mismo `webhook-id` dos veces, cuando lo recibo, entonces puedo descartarlo: es el mismo evento. `[auto, H21]`
+5. Dado mi receptor caído, cuando vuelve, entonces las entregas pendientes llegan; las que agotaron los reintentos figuran como
+   **fallidas** y se pueden reenviar. `[auto, H21]`
+6. Dado una ficha pendiente o simulada hacia un destino de producción, entonces no recibo nada (reglas 1 y 2). `[auto, H21]`
+
+### HU-184 · Administrador · Roto el secreto de un destino
+**Hito:** H21. **Dueño técnico:** seguridad-datos, con backend-ia. **Estado hoy:** no.
+1. Dado un destino, cuando genero un secreto nuevo, entonces se muestra **una sola vez** y no queda en la configuración visible,
+   los registros ni la auditoría (regla 6). `[auto, H21]`
+2. Dado la rotación en curso, cuando sale un envío, entonces va firmado con el secreto nuevo y con el anterior, y mi receptor
+   valida con cualquiera de los dos. `[auto, H21]`
+3. Dado el fin de la convivencia, cuando retiro el anterior, entonces los envíos dejan de llevar su firma. `[auto, H21]`
+4. Dado cada rotación o retiro, cuando miro la auditoría, entonces figuran quién y cuándo, sin el secreto. `[auto, H21]`

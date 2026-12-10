@@ -29,7 +29,7 @@ Antes de empezar cualquiera, cerrá el punto 1 de Pendientes en `docs/ESTADO.md`
 - **Campos de la operadora:** la ficha como plantilla configurable (H02: "los campos que usa la operación"). Hoy el esquema es un archivo; falta poder cambiarlo sin tocar código y que la bandeja se arme sola.
 - **Diccionario de la planta:** lista de equipos y lugares para reconocer bien los códigos y la jerga en la transcripción y en la ficha.
 - **Manos libres:** leer en voz alta la pregunta que falta y aceptar la respuesta hablada (guantes, manos ocupadas).
-- **Aviso al supervisor** cuando una ficha sale con prioridad alta. No reemplaza el aviso por radio: la pantalla lo tiene que seguir diciendo.
+- **Aviso al supervisor** sobre la ficha revisada, nunca antes: lo crítico (urgente revisado o CAPA crítica) se escala y la prioridad alta va al resumen del turno. No reemplaza el aviso por radio: la pantalla lo tiene que seguir diciendo.
 - **Condiciones repetidas:** avisar cuando el mismo equipo o lugar acumula observaciones.
 - **QR con contenido propio del equipo:** secciones editables "Cómo hacerlo funcionar" y "Cuidados" además del instructivo 3D.
 

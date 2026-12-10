@@ -181,6 +181,37 @@ y solo un Analista HSE la puede revelar, con la aprobación de **otro**, con mot
 planta.
 - **Propuesto** (H35), con revisión de un abogado antes de habilitarlo.
 
+### Destino
+A quién se le manda algo. En un escalamiento, una persona o función de la cadena (`analista_hse`, `supervisor_turno`, "jefe de
+sitio", que es solo un destino y no un rol con permisos). En una integración, el sistema que recibe los eventos, con su
+dirección y su secreto.
+- **Propuesto** (H12 y H21).
+
+### Entrega
+El envío de **un** evento a **un** destino, con sus intentos y su resultado.
+- **Propuesto** (H21).
+
+### Entrega fallida
+Una entrega que agotó los reintentos sin respuesta de éxito. Queda a la vista y se puede reenviar con el mismo identificador;
+no se borra sola.
+- **Propuesto** (H21).
+
+### Escalamiento
+Un aviso que sube de nivel porque algo **ya revisado** sigue sin atenderse: una ficha crítica sin acción o una CAPA crítica
+vencida. **Solo avisa:** no cambia estados, no asigna y no reemplaza la radio. Crítico es `urgente_ahora` revisado, o CAPA
+crítica.
+- **Propuesto** (H12). **No confundir con** peligro inmediato, que no espera a ObseX.
+
+### Silencio
+Ventana en la que no se repite un aviso por lo mismo al mismo destino (4 horas, valor de ejemplo). Lo silenciado queda
+registrado.
+- **Propuesto** (H12).
+
+### Tope
+Máximo de avisos que recibe un destino antes de que los siguientes se agrupen (10, valor de ejemplo). Lo agrupado se cuenta:
+no se pierde.
+- **Propuesto** (H12). El período sobre el que se cuenta está **por fijar**.
+
 ## Personas
 
 Los cuatro roles propuestos en H6 y una persona externa. **Hoy el código tiene dos roles:** `operador` y `revisor`.
