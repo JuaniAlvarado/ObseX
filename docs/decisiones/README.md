@@ -32,6 +32,9 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0009](0009-estructura-de-app-por-modulos.md) | Estructura de `app/` por módulos: rutas, servicios y datos (con el mapa de `app/main.py` y el plan de H4) | Propuesta |
 | [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Propuesta |
 | [0011](0011-herramientas-de-entrega-y-de-integracion.md) | Herramientas de entrega y de integración: de construcción (instalador, SBOM) y de ejecución (servicio, contenedor, criptografía, IA local, SFTP, TWA) | Propuesta |
+| [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Propuesta |
+| [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Propuesta |
+| [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -39,6 +42,8 @@ el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisione
 0009 y 0010 preparan el hito H4 de `docs/propuestas/enterprise/roadmap.md`.
 0011 reúne las herramientas que la investigación de Vaca Muerta (`docs/investigacion/`) marca como excepción o como
 herramienta nueva; se decide herramienta por herramienta.
+0016 a 0018 son el diseño de seguridad de la Ola 1 (H6, H7, H8, H9 y H18); sus contratos y casos negativos están en
+`docs/contratos/seguridad/`. Los números 0012 a 0015 quedan para arquitectura y otras áreas.
 
 ## Plantilla
 

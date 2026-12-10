@@ -1,0 +1,26 @@
+{
+  "version_esquema": "1",
+  "secuencia": 5,
+  "id": "00000000-0000-4000-8000-000000000005",
+  "momento": "2026-12-10T12:05:00Z",
+  "tipo": "observacion.resuelta",
+  "actor": {
+    "tipo": "usuario",
+    "id": "u-2b9d",
+    "rol": "supervisor_turno",
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "observacion",
+    "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "estado_antes": "corregida",
+    "resuelta_en": "2026-12-11T09:15:00Z",
+    "motivo": "Se cambió el sello de la bomba."
+  },
+  "hash_anterior": "2682b22e172a4053f886ed3834ce7495de5ac665296321cc29d40e031d2abf3c",
+  "hash": "94e71cfab7db63cb58e15798d2575a5f7c29dbd0e42decfde7f71e0a911faf21",
+  "sello": null
+}

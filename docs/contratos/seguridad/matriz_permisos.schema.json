@@ -1,0 +1,1781 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.seguridad.matriz_permisos.v1",
+  "title": "Matriz de permisos de ObseX (ADR 0016)",
+  "description": "Qué alcance tiene cada rol en cada acción y qué acción declara cada ruta. Solo usa las palabras que entiende app/validar.py (type, enum, required, properties, additionalProperties=false, items, maxItems, maxLength). Las reglas fijas se escriben como enum: registro.crear es 'todos' para cualquier rol (regla 4) y el Administrador no aprueba ni descarta. No existe ninguna acción para editar o borrar la auditoría.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "variante_supervisor",
+    "alcances",
+    "roles",
+    "condiciones",
+    "rutas"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "variante_supervisor": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B"
+      ],
+      "description": "A: el Supervisor de turno no aprueba. B: aprueba baja y media de su sitio."
+    },
+    "alcances": {
+      "type": "object",
+      "description": "Glosario de los alcances (texto libre).",
+      "additionalProperties": false,
+      "properties": {
+        "no": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "por_id": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "propio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sitio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "todos": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "solo_local": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "no",
+        "por_id",
+        "propio",
+        "sitio",
+        "todos",
+        "solo_local"
+      ]
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anonimo",
+        "operario",
+        "supervisor_turno",
+        "analista_hse",
+        "administrador"
+      ],
+      "properties": {
+        "anonimo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "estado.ver",
+            "registro.crear",
+            "registro.ver_estado",
+            "registro.responder",
+            "equipo.listar",
+            "equipo.informe",
+            "equipo.editar",
+            "bandeja.ver",
+            "observacion.ver",
+            "observacion.aprobar",
+            "observacion.descartar",
+            "observacion.resolver",
+            "observacion.reabrir",
+            "registro.reintentar",
+            "evidencia.ver",
+            "exportar.csv",
+            "acceso.estado",
+            "acceso.entrar",
+            "acceso.salir",
+            "acceso.pin",
+            "acceso.definir",
+            "usuarios.gestionar",
+            "dispositivos.gestionar",
+            "auditoria.ver",
+            "auditoria.verificar",
+            "pc.estado",
+            "pc.apagar",
+            "pc.claves",
+            "pc.portada",
+            "api.documentacion",
+            "estaticos.ver"
+          ],
+          "properties": {
+            "estado.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.crear": {
+              "type": "string",
+              "enum": [
+                "todos"
+              ]
+            },
+            "registro.ver_estado": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "registro.responder": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "equipo.listar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.informe": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.editar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "bandeja.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.aprobar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.descartar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.resolver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.reabrir": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "registro.reintentar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "evidencia.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "exportar.csv": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "acceso.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.entrar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.salir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.pin": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.definir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "usuarios.gestionar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "dispositivos.gestionar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "auditoria.ver": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "auditoria.verificar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "pc.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "pc.apagar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "pc.claves": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "pc.portada": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local"
+              ]
+            },
+            "api.documentacion": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "estaticos.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            }
+          }
+        },
+        "operario": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "estado.ver",
+            "registro.crear",
+            "registro.ver_estado",
+            "registro.responder",
+            "equipo.listar",
+            "equipo.informe",
+            "equipo.editar",
+            "bandeja.ver",
+            "observacion.ver",
+            "observacion.aprobar",
+            "observacion.descartar",
+            "observacion.resolver",
+            "observacion.reabrir",
+            "registro.reintentar",
+            "evidencia.ver",
+            "exportar.csv",
+            "acceso.estado",
+            "acceso.entrar",
+            "acceso.salir",
+            "acceso.pin",
+            "acceso.definir",
+            "usuarios.gestionar",
+            "dispositivos.gestionar",
+            "auditoria.ver",
+            "auditoria.verificar",
+            "pc.estado",
+            "pc.apagar",
+            "pc.claves",
+            "pc.portada",
+            "api.documentacion",
+            "estaticos.ver"
+          ],
+          "properties": {
+            "estado.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.crear": {
+              "type": "string",
+              "enum": [
+                "todos"
+              ]
+            },
+            "registro.ver_estado": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "registro.responder": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "equipo.listar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.informe": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.editar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "bandeja.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.aprobar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.descartar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.resolver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.reabrir": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "registro.reintentar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "evidencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "exportar.csv": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.entrar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.salir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.pin": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.definir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "usuarios.gestionar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "dispositivos.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.verificar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "pc.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.apagar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.claves": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.portada": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "api.documentacion": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "estaticos.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            }
+          }
+        },
+        "supervisor_turno": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "estado.ver",
+            "registro.crear",
+            "registro.ver_estado",
+            "registro.responder",
+            "equipo.listar",
+            "equipo.informe",
+            "equipo.editar",
+            "bandeja.ver",
+            "observacion.ver",
+            "observacion.aprobar",
+            "observacion.descartar",
+            "observacion.resolver",
+            "observacion.reabrir",
+            "registro.reintentar",
+            "evidencia.ver",
+            "exportar.csv",
+            "acceso.estado",
+            "acceso.entrar",
+            "acceso.salir",
+            "acceso.pin",
+            "acceso.definir",
+            "usuarios.gestionar",
+            "dispositivos.gestionar",
+            "auditoria.ver",
+            "auditoria.verificar",
+            "pc.estado",
+            "pc.apagar",
+            "pc.claves",
+            "pc.portada",
+            "api.documentacion",
+            "estaticos.ver"
+          ],
+          "properties": {
+            "estado.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.crear": {
+              "type": "string",
+              "enum": [
+                "todos"
+              ]
+            },
+            "registro.ver_estado": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "registro.responder": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "equipo.listar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.informe": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.editar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "bandeja.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.aprobar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
+            },
+            "observacion.descartar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "sitio"
+              ]
+            },
+            "observacion.resolver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.reabrir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.reintentar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "evidencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "exportar.csv": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.entrar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.salir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.pin": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.definir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "usuarios.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "dispositivos.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.verificar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "pc.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.apagar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.claves": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.portada": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "api.documentacion": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "estaticos.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            }
+          }
+        },
+        "analista_hse": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "estado.ver",
+            "registro.crear",
+            "registro.ver_estado",
+            "registro.responder",
+            "equipo.listar",
+            "equipo.informe",
+            "equipo.editar",
+            "bandeja.ver",
+            "observacion.ver",
+            "observacion.aprobar",
+            "observacion.descartar",
+            "observacion.resolver",
+            "observacion.reabrir",
+            "registro.reintentar",
+            "evidencia.ver",
+            "exportar.csv",
+            "acceso.estado",
+            "acceso.entrar",
+            "acceso.salir",
+            "acceso.pin",
+            "acceso.definir",
+            "usuarios.gestionar",
+            "dispositivos.gestionar",
+            "auditoria.ver",
+            "auditoria.verificar",
+            "pc.estado",
+            "pc.apagar",
+            "pc.claves",
+            "pc.portada",
+            "api.documentacion",
+            "estaticos.ver"
+          ],
+          "properties": {
+            "estado.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.crear": {
+              "type": "string",
+              "enum": [
+                "todos"
+              ]
+            },
+            "registro.ver_estado": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "registro.responder": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "equipo.listar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.informe": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.editar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "bandeja.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.aprobar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.descartar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.resolver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.reabrir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.reintentar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "evidencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "exportar.csv": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.entrar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.salir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.pin": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.definir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "usuarios.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "dispositivos.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.verificar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "pc.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.apagar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.claves": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.portada": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "api.documentacion": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "estaticos.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            }
+          }
+        },
+        "administrador": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "estado.ver",
+            "registro.crear",
+            "registro.ver_estado",
+            "registro.responder",
+            "equipo.listar",
+            "equipo.informe",
+            "equipo.editar",
+            "bandeja.ver",
+            "observacion.ver",
+            "observacion.aprobar",
+            "observacion.descartar",
+            "observacion.resolver",
+            "observacion.reabrir",
+            "registro.reintentar",
+            "evidencia.ver",
+            "exportar.csv",
+            "acceso.estado",
+            "acceso.entrar",
+            "acceso.salir",
+            "acceso.pin",
+            "acceso.definir",
+            "usuarios.gestionar",
+            "dispositivos.gestionar",
+            "auditoria.ver",
+            "auditoria.verificar",
+            "pc.estado",
+            "pc.apagar",
+            "pc.claves",
+            "pc.portada",
+            "api.documentacion",
+            "estaticos.ver"
+          ],
+          "properties": {
+            "estado.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "registro.crear": {
+              "type": "string",
+              "enum": [
+                "todos"
+              ]
+            },
+            "registro.ver_estado": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "registro.responder": {
+              "type": "string",
+              "enum": [
+                "por_id",
+                "todos"
+              ]
+            },
+            "equipo.listar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.informe": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "equipo.editar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "bandeja.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.aprobar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.descartar": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "observacion.resolver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "observacion.reabrir": {
+              "type": "string",
+              "enum": [
+                "no"
+              ]
+            },
+            "registro.reintentar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "evidencia.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "exportar.csv": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.entrar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.salir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.pin": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "acceso.definir": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "usuarios.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "dispositivos.gestionar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "auditoria.verificar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "pc.estado": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.apagar": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.claves": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "pc.portada": {
+              "type": "string",
+              "enum": [
+                "no",
+                "solo_local",
+                "todos"
+              ]
+            },
+            "api.documentacion": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            },
+            "estaticos.ver": {
+              "type": "string",
+              "enum": [
+                "no",
+                "por_id",
+                "propio",
+                "sitio",
+                "todos"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "condiciones": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rol",
+          "accion",
+          "regla"
+        ],
+        "properties": {
+          "rol": {
+            "type": "string",
+            "enum": [
+              "anonimo",
+              "operario",
+              "supervisor_turno",
+              "analista_hse",
+              "administrador"
+            ]
+          },
+          "accion": {
+            "type": "string",
+            "enum": [
+              "estado.ver",
+              "registro.crear",
+              "registro.ver_estado",
+              "registro.responder",
+              "equipo.listar",
+              "equipo.informe",
+              "equipo.editar",
+              "bandeja.ver",
+              "observacion.ver",
+              "observacion.aprobar",
+              "observacion.descartar",
+              "observacion.resolver",
+              "observacion.reabrir",
+              "registro.reintentar",
+              "evidencia.ver",
+              "exportar.csv",
+              "acceso.estado",
+              "acceso.entrar",
+              "acceso.salir",
+              "acceso.pin",
+              "acceso.definir",
+              "usuarios.gestionar",
+              "dispositivos.gestionar",
+              "auditoria.ver",
+              "auditoria.verificar",
+              "pc.estado",
+              "pc.apagar",
+              "pc.claves",
+              "pc.portada",
+              "api.documentacion",
+              "estaticos.ver"
+            ]
+          },
+          "regla": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "rutas": {
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metodo",
+          "ruta",
+          "acciones",
+          "contexto",
+          "estado"
+        ],
+        "properties": {
+          "metodo": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "ruta": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "acciones": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "estado.ver",
+                "registro.crear",
+                "registro.ver_estado",
+                "registro.responder",
+                "equipo.listar",
+                "equipo.informe",
+                "equipo.editar",
+                "bandeja.ver",
+                "observacion.ver",
+                "observacion.aprobar",
+                "observacion.descartar",
+                "observacion.resolver",
+                "observacion.reabrir",
+                "registro.reintentar",
+                "evidencia.ver",
+                "exportar.csv",
+                "acceso.estado",
+                "acceso.entrar",
+                "acceso.salir",
+                "acceso.pin",
+                "acceso.definir",
+                "usuarios.gestionar",
+                "dispositivos.gestionar",
+                "auditoria.ver",
+                "auditoria.verificar",
+                "pc.estado",
+                "pc.apagar",
+                "pc.claves",
+                "pc.portada",
+                "api.documentacion",
+                "estaticos.ver"
+              ]
+            }
+          },
+          "contexto": {
+            "type": "string",
+            "enum": [
+              "cualquiera",
+              "solo_local"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "existe",
+              "prevista"
+            ],
+            "description": "existe: está en app/main.py de equipo-y-propuestas. prevista: H3 o una ADR."
+          },
+          "nota": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,537 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.seguridad.evento_auditoria.v1",
+  "title": "Evento de auditoría de ObseX (ADR 0017)",
+  "description": "Una fila de la tabla auditoria. El hash se calcula sobre todos los campos salvo 'hash' y 'sello', con json.dumps(ensure_ascii=False, sort_keys=True, separators=(',', ':')) en UTF-8. 'datos' no admite campos fuera de la lista: así no entran el relato, la transcripción, contraseñas ni claves (minimización y regla 6).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_esquema",
+    "secuencia",
+    "id",
+    "momento",
+    "tipo",
+    "actor",
+    "objeto",
+    "sitio",
+    "datos",
+    "hash_anterior",
+    "hash",
+    "sello"
+  ],
+  "properties": {
+    "version_esquema": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "secuencia": {
+      "type": "integer",
+      "description": "Desde 1, sin huecos."
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 36,
+      "description": "UUID del evento."
+    },
+    "momento": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "Hora del servidor, UTC, ISO 8601 con Z."
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "sistema.arranque",
+        "registro.recibido",
+        "ia.transcripcion",
+        "ia.propuesta",
+        "ia.pase_a_mano",
+        "registro.respuesta",
+        "observacion.editada",
+        "observacion.aprobada",
+        "observacion.corregida",
+        "observacion.descartada",
+        "observacion.resuelta",
+        "observacion.reabierta",
+        "registro.reintentado",
+        "evidencia.vista",
+        "exportacion.generada",
+        "acceso.ingreso",
+        "acceso.ingreso_fallido",
+        "acceso.bloqueo",
+        "acceso.salida",
+        "acceso.pin_fallido",
+        "usuario.creado",
+        "usuario.rol_cambiado",
+        "usuario.sitios_cambiados",
+        "usuario.desactivado",
+        "dispositivo.alta",
+        "dispositivo.revocado",
+        "equipo.guardado",
+        "config.cambiada",
+        "permiso.denegado",
+        "auditoria.verificada"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tipo",
+        "id",
+        "rol",
+        "origen"
+      ],
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "usuario",
+            "dispositivo",
+            "anonimo",
+            "sistema",
+            "ia",
+            "pin"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "Id del usuario o dispositivo; nunca el correo."
+        },
+        "rol": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "operario",
+            "supervisor_turno",
+            "analista_hse",
+            "administrador",
+            null
+          ]
+        },
+        "origen": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 45,
+          "description": "IP; solo en acceso.* y permiso.denegado."
+        }
+      }
+    },
+    "objeto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tipo",
+        "id"
+      ],
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "registro",
+            "observacion",
+            "usuario",
+            "dispositivo",
+            "equipo",
+            "exportacion",
+            "sistema",
+            "auditoria",
+            "config",
+            "sesion"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Para una observación: '{rid}/{idx}'."
+        }
+      }
+    },
+    "sitio": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "datos": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version_app": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "creado_cliente": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "recibido_servidor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "desfase_s": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "con_audio": {
+          "type": "boolean"
+        },
+        "con_foto": {
+          "type": "boolean"
+        },
+        "foto_descartada": {
+          "type": "boolean"
+        },
+        "hash_audio": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "hash_foto": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "hash_respuesta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "hash_ficha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "hash_archivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        },
+        "firma": {
+          "type": "string",
+          "enum": [
+            "sesion",
+            "dispositivo",
+            "declarado"
+          ]
+        },
+        "modo": {
+          "type": "string",
+          "enum": [
+            "real",
+            "simulado"
+          ]
+        },
+        "modelo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "resultado": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "error"
+          ]
+        },
+        "error_clase": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "duracion_ms": {
+          "type": "integer"
+        },
+        "version_ficha": {
+          "type": "integer"
+        },
+        "origen_version": {
+          "type": "string",
+          "enum": [
+            "ia",
+            "ia_repregunta",
+            "ia_reintento",
+            "manual",
+            "revisor"
+          ]
+        },
+        "faltantes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "inferido": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "con_repregunta": {
+          "type": "boolean"
+        },
+        "motivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Lo escribe una persona o el sistema; nunca se copia el relato."
+        },
+        "campos": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "campo",
+              "hash_antes",
+              "hash_despues"
+            ],
+            "properties": {
+              "campo": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "hash_antes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64,
+                "description": "SHA-256 en hexadecimal (64 caracteres)."
+              },
+              "hash_despues": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64,
+                "description": "SHA-256 en hexadecimal (64 caracteres)."
+              }
+            }
+          }
+        },
+        "estado_antes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "recibido",
+            "procesando",
+            "listo",
+            "a_mano",
+            "pendiente",
+            "aprobada",
+            "corregida",
+            "descartada",
+            null
+          ]
+        },
+        "estado_despues": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "recibido",
+            "procesando",
+            "listo",
+            "a_mano",
+            "pendiente",
+            "aprobada",
+            "corregida",
+            "descartada",
+            null
+          ]
+        },
+        "rol_firma": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "operario",
+            "supervisor_turno",
+            "analista_hse",
+            "administrador",
+            null
+          ]
+        },
+        "resuelta_en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "resuelta_en_anterior": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "evidencia": {
+          "type": "string",
+          "enum": [
+            "audio",
+            "foto",
+            "respuesta"
+          ]
+        },
+        "vence": {
+          "type": "integer"
+        },
+        "filtro": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "filas": {
+          "type": "integer"
+        },
+        "intentos": {
+          "type": "integer"
+        },
+        "rol_antes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "operario",
+            "supervisor_turno",
+            "analista_hse",
+            "administrador",
+            null
+          ]
+        },
+        "rol_despues": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "operario",
+            "supervisor_turno",
+            "analista_hse",
+            "administrador",
+            null
+          ]
+        },
+        "sitios_antes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "sitios_despues": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "claves_cambiadas": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "description": "Solo nombres de variables, nunca valores (regla 6)."
+        },
+        "accion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "primera_rota": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cabeza_secuencia": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cabeza_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 en hexadecimal (64 caracteres)."
+        }
+      }
+    },
+    "hash_anterior": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "hash": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "sello": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "HMAC opcional (ADR 0017, opción 3)."
+    }
+  }
+}
