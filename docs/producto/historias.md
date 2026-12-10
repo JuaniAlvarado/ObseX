@@ -688,18 +688,18 @@ marca, para que quien lo escanee se entere.
    cambia: la IA nunca. `[auto, H32]` (servidor falso).
 4. Dado un estado vigente, cuando lo levanto, entonces deja de mostrarse como vigente y la historia conserva las dos
    operaciones. `[auto, H32]`
-5. Dado la pantalla donde se pone o se levanta, cuando la veo, entonces dice "Solo informativo: no reemplaza el bloqueo y etiquetado."
+5. Dado la pantalla donde se pone o se levanta, cuando la veo, entonces dice "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
    `[auto, H32]`
 
 #### HU-131 · Operario · Escaneo el QR y veo que el equipo está restringido
 **Hito:** H32. **Dueño técnico:** frontend-campo, con diseno-ux. **Estado hoy:** no (hoy el informe del QR muestra
 las condiciones del equipo, sin estado).
 1. Dado un equipo con estado vigente, cuando abro su QR, entonces veo el tipo, el texto, la fecha y la leyenda fija
-   "Solo informativo: no reemplaza el bloqueo y etiquetado." y **no veo ningún nombre**; solo se muestran los vigentes. `[auto, H32]`
+   "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área." y **no veo ningún nombre**; solo se muestran los vigentes. `[auto, H32]`
 2. Dado el celular sin conexión y con la lista guardada, cuando abro el QR, entonces junto a cada aviso dice **"Estado al
    {copia_en}"**, con la hora del servidor de esa copia.
    `[auto, H32]`
-3. Dado un equipo sin estado vigente en la lista, cuando abro el QR, entonces dice "Sin estado crítico cargado" (con "Estado al
+3. Dado un equipo sin estado vigente en la lista, cuando abro el QR, entonces dice "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado." (con "Estado al
    {copia_en}" si no hay conexión) y **nunca** "liberado", "habilitado" ni "seguro". `[auto, H32]`
 4. Dado un celular sin conexión y **sin copia** de la lista, cuando abro el QR, entonces dice: **"Sin señal: no se sabe si este
    equipo tiene un estado crítico. Verificá en el equipo antes de intervenir."** `[auto, H32]`

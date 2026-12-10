@@ -137,7 +137,7 @@ Separar la clave (por ejemplo, en manos de un tercero) es una mejora para despu�
 | Se publica en el QR | No se publica nunca |
 |---|---|
 | `tipo`: `etiqueta_roja`, `restriccion` o `verificar_bloqueo` | Quién lo puso o lo levantó, su rol, su correo o su id |
-| `texto`: hasta 280 caracteres (contrato del ADR 0025), escrito por la persona (el formulario avisa "No escribas nombres") | El historial completo (solo los estados vigentes; el historial lo ven quienes tienen sesión) |
+| `texto`: hasta 200 caracteres (contrato del ADR 0025), escrito por la persona (el formulario avisa "No escribas nombres") | El historial completo (solo los estados vigentes; el historial lo ven quienes tienen sesión) |
 | `en`: fecha y hora en que se puso (mismo nombre que `estado_equipo.schema.json`) | Ids internos, sitio, dispositivo |
 | La leyenda fija (2.3) | Cualquier palabra que lo muestre "liberado", "seguro" u "OK" |
 

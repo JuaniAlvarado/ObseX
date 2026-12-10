@@ -21,7 +21,7 @@ Siete prototipos HTML estáticos con datos inventados. Se abren con doble clic, 
 1. **Las tres respuestas de un ítem pesan igual.** Resaltar "Sin novedad" invitaría a tocarlo sin mirar.
 2. **La ronda es libre.** No hay equipos previstos; un hueco de la secuencia es "todavía no llegó", nunca "sin novedad".
 3. **Un estado crítico se reconoce por palabra y forma** (octógono, triángulo, cuadrado), no solo por color. La falta de estado
-   nunca se presenta como buena noticia: "Sin estado crítico cargado" y la leyenda del contrato.
+   nunca se presenta como buena noticia: "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado." y la leyenda del contrato.
 4. **Positivas:** estrella y filete verde, sin prioridad ni rojo. Si el relato cuenta un peligro, el aviso gana.
 5. **Confidencial:** se elige por registro, nace apagado y se explica antes de grabar. Solo se ofrece si el servidor confirmó
    que la planta lo tiene.
@@ -64,9 +64,9 @@ Alineado con `docs/propuestas/campo/alineacion-ola1.md` (643ac4b). Queda sin uni
 
 | Tema | Dice una fuente | Dice otra | Dibujado |
 |---|---|---|---|
-| Leyenda del estado | "Solo informativo: no reemplaza el bloqueo y etiquetado." (ADR 0025 y contrato) | Texto largo (`qr_estado_equipo.schema.json`) | El del contrato `estado_equipo` |
-| Sin estado vigente | "Sin estado crítico cargado" (ADR 0025) | "Esto no indica que el equipo esté liberado" (contrato del QR) | El del ADR 0025 |
-| Largo del texto | 280 (ADR 0025 y contrato) | 200 (contrato del QR) | 280 |
+| Leyenda del estado | Texto largo, fijo (ADR 0025 y 0026, los dos contratos) | | Resuelto en la alineación del 10/12/2026 |
+| Sin estado vigente | "No hay estados críticos cargados… no indica que el equipo esté liberado." (ADR 0026, los dos contratos) | | Resuelto en la alineación del 10/12/2026 |
+| Largo del texto | 200 (los dos contratos y el CHECK del ADR 0025) | | Resuelto en la alineación del 10/12/2026 |
 | Sin señal y sin copia | Sin texto fijado | | "no se sabe si este equipo tiene un estado crítico" |
 | Pendientes en el mapa | Capa aparte (decisión del dueño) | Las pendientes no entran (HU-170) | Capa apagada al abrir, que no suma |
 | Confidencial | Aviso de la planta (pedido) | Se elige por registro (HU-160) | Aviso y elección por registro |
