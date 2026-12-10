@@ -7,8 +7,9 @@
   ADR 0016 (roles y sitios), 0017 (auditoría) y 0018 (entradas e inyección), los tres aceptados; ADR 0013 (modelo de datos) y
   0014 (pipeline de IA); `docs/investigacion/normativa.md` §3 (Ley 25.326, transferencia internacional, guía de IA de la AAIP);
   reglas 2, 4, 5, 6 y 8 de `CLAUDE.md`
-- **Se apoya en:** ADR 0020 a 0022 de arquitectura (en preparación al escribir esto: no estaban en ninguna rama). Este ADR fija
-  los controles; el diseño funcional y el nombre de las rutas son de esos ADR.
+- **Se apoya en:** ADR 0020 (agrupación), 0021 (copiloto) y 0022 (patrones y sugerencia de CAPA) de arquitectura. Este ADR
+  fija los controles; el diseño funcional y el nombre de las rutas son de esos ADR. Alineado con ellos el 10/12/2026: las
+  acciones, los eventos y las rutas de este ADR y de sus contratos usan los nombres de esos ADR.
 - **Contrato:** `docs/contratos/seguridad/matriz_permisos.json` (acciones nuevas), `evento_auditoria.schema.json` (eventos nuevos),
   `casos-negativos.md` (grupo 6)
 
@@ -60,17 +61,25 @@ evidencia (opción a); la auditoría guarda hashes y no contenido (ADR 0017).
 
 | Acción nueva | Para qué | Supervisor de turno | Analista HSE | Resto |
 |---|---|---|---|---|
-| `copiloto.preguntar` | "Preguntale a ObseX" sobre lo que ya puede leer | sitio | sitio | no |
-| `alerta.ver` | Patrones y alertas del sitio (recurrencia, aumento por equipo o tipo) | sitio | sitio | no |
-| `capa.sugerencia.ver` | Ver la acción correctiva que propone la IA para una ficha | sitio | sitio | no |
-| `grupo.vincular` | Juntar observaciones en un grupo (o aceptar una sugerencia de la IA) | no (variante A) | sitio | no |
-| `grupo.desvincular` | Sacar una observación de un grupo, con motivo | no (variante A) | sitio | no |
+| `copiloto.preguntar` | "Preguntale a ObseX" sobre lo que ya puede leer (ADR 0021) | sitio | sitio | no |
+| `grupo.ver` | Ver los grupos del sitio y las sugerencias de grupo (ADR 0020) | sitio | sitio | no |
+| `grupo.vincular` | Vincular un reporte a un grupo o aceptar una sugerencia; título y cierre del grupo (ADR 0020) | sitio | sitio | no |
+| `grupo.desvincular` | Rechazar una sugerencia o sacar un reporte de un grupo, con motivo (ADR 0020) | sitio | sitio | no |
+| `patron.ver` | Alertas de patrón y resumen semanal del sitio (ADR 0022) | sitio | sitio | no |
+| `patron.revisar` | Marcar una alerta como vista, descartada (con motivo) o convertida (ADR 0022) | no | sitio | no |
+| `capa.sugerir` | Pedir "Ver casos parecidos" al crear una acción CAPA (ADR 0022) | no | sitio | no |
 
-- **Reglas fijas** en `matriz_permisos.schema.json`: el anónimo, el Operario y el Administrador tienen `no` en las cinco (el
+- **Reglas fijas** en `matriz_permisos.schema.json`: el anónimo, el Operario y el Administrador tienen `no` en las siete (el
   Administrador no lee relatos, ADR 0016 opción a). Supervisor y Analista solo `no`, `sitio` o `todos`.
-- **Regla semántica** en `comprobar.py`: ninguna de las cinco puede tener más alcance que `observacion.ver` de ese rol (la IA lee
+- **Regla semántica** en `comprobar.py`: ninguna de las siete puede tener más alcance que `observacion.ver` de ese rol (la IA lee
   lo mismo que la persona, nunca más), y una ruta de la IA de lectura no puede llevar acciones de escritura.
-- En la variante B (que hoy no rige), el Supervisor también vincula y desvincula en su sitio.
+- **Nombres (alineados con los ADR 0020 a 0022):** quedan las siete de la tabla. `alerta.ver` y `capa.sugerencia.ver`, de la
+  primera versión de este ADR, ya no existen: las reemplazan `patron.ver` y `capa.sugerir`.
+- **El Supervisor vincula en su sitio**, como pide el ADR 0020, en las dos variantes: vincular junta reportes que hablan de lo
+  mismo y no aprueba ni cambia ninguna ficha, así que no choca con la variante A (el Supervisor no aprueba).
+- **`capa.sugerir` es de quien puede `accion.crear`** (ADR 0022). La matriz todavía no tiene `accion.crear` (pendiente del ADR
+  0013, punto 4): hasta que la sume, solo la tiene el Analista. Cuando exista, `comprobar.py` va a exigir que `capa.sugerir`
+  no la supere.
 - El Analista con alcance `todos` puede preguntar sobre todos los sitios; la respuesta **separa por sitio** y cada cita dice de qué
   sitio es.
 
@@ -86,7 +95,7 @@ Defensas en capas. Ninguna depende de que el modelo obedezca:
    modelo "quiera", no tiene con qué (regla 2).
 3. **Citas verificadas.** El modelo no ve los ids reales: ve alias por consulta (`O1`, `O2`...) que el servidor asigna a lo que
    devolvieron las herramientas **en esa misma consulta**. La respuesta trae su lista de citas; el servidor descarta toda cita que
-   no esté en ese conjunto, cuenta las descartadas (`citas_descartadas` en la auditoría) y, si una afirmación queda sin cita, la
+   no esté en ese conjunto, cuenta las quitadas (`citas_quitadas` en la auditoría) y, si una afirmación queda sin cita, la
    respuesta se muestra con el aviso "sin respaldo en los registros". Un id inventado nunca llega a la pantalla como enlace.
 4. **Límites de largo.** Pregunta: 500 caracteres. Por herramienta: 50 filas y 600 caracteres por campo de texto (se corta y se
    dice). Por consulta: 6 llamadas a herramientas y 200 filas leídas en total. Respuesta: 2000 caracteres.
@@ -135,36 +144,58 @@ la extracción de a poco: mil preguntas de una fila cada una chocan con él al l
 ### 6. Auditoría de cada pregunta
 
 - Un evento `copiloto.consulta` por pregunta, con `hash_pregunta` (SHA-256 del texto normalizado), `largo_pregunta`,
-  `herramientas` usadas, `filas_leidas`, `citas` (ids reales verificados: no son datos personales), `citas_descartadas`,
+  `herramientas` usadas, `filas_leidas`, `citas` (ids reales verificados: no son datos personales), `citas_quitadas`,
   `sitios_consultados`, `cupo_restante`, `modo`, `modelo`, `resultado` (`ok`, `rechazada`, `limite`, `error`) y
   `hash_respuesta`. El esquema rechaza `pregunta`, `respuesta`, `reportantes` y cualquier campo fuera de la lista.
 - **El texto de la pregunta no va a la auditoría** (que se conserva 5 años o más y no se puede borrar). Recomendación: guardar
-  pregunta y respuesta en una tabla aparte `consultas_copiloto`, con **90 días** de retención, visible para el Analista HSE y el
+  pregunta y respuesta en una tabla aparte `consultas_copiloto`, con **90 días** de retención (sección 9), visible para el Analista HSE y el
   Administrador del mismo sitio para investigar un abuso; el hash de la auditoría permite probar que lo guardado ahí es lo que se
   preguntó. Al vencer, se borra la fila y el evento queda.
-- `copiloto.limite` cuando se toca un tope, `alerta.generada` al crear una alerta, `capa.sugerida` cuando la IA propone una CAPA
-  (con `hash_ficha` de la sugerencia), y los de grupos (abajo).
+- `copiloto.limite` cuando se toca un tope.
+- Los demás eventos de la IA son los de los ADR 0020 y 0022, con solo ids, estados, conteos y hashes en `datos`:
+  `grupo.sugerido`, `grupo.vinculado`, `grupo.sugerencia_rechazada`, `grupo.desvinculado`, `grupo.estado_cambiado`
+  (`objeto.tipo` `grupo`); `patron.detectado`, `patron.revisado` (`patron`); `resumen.generado` (`resumen`); `capa.sugerida`
+  y `capa.sugerencia_usada` (`sugerencia_capa`). El copiloto usa `objeto.tipo` `consulta`. `alerta.generada` y
+  `grupo.creado`, de la primera versión, ya no existen: un grupo nace con `grupo.sugerido` o con el primer `grupo.vinculado`.
+- Un motivo escrito por una persona (desvincular, descartar un patrón) va a la auditoría como `hash_motivo`: el texto queda en
+  su tabla, que se borra con la retención, y no en una auditoría que no se puede borrar.
 
 ### 7. Agrupación
 
 - **Un grupo es de un solo sitio.** Al crear el grupo se fija su sitio; vincular exige que la observación sea del mismo sitio, en
   la misma transacción, y la base lo refuerza (la tabla de vínculos lleva `sitio` y un trigger o `CHECK` lo compara con el del
-  grupo; pedido a arquitectura, ADR 0020 a 0022). Las sugerencias de la IA se calculan dentro de un sitio: nunca proponen juntar
+  grupo). El ADR 0020 deja `grupos.sitio` pero `grupo_miembros` no tiene sitio: falta un trigger que, al insertar o al pasar a
+  `vinculado`, compare el sitio del registro con el del grupo y aborte si difieren (pedido a arquitectura y backend-ia para la
+  migración 0016). Las sugerencias de la IA se calculan dentro de un sitio: nunca proponen juntar
   observaciones de sitios distintos.
-- **La IA propone, una persona vincula** (regla 2): una sugerencia de grupo no vincula nada hasta que el Analista la acepta.
+- **La IA propone, una persona vincula** (regla 2): una sugerencia de grupo no vincula nada hasta que una persona con `grupo.vincular` la acepta.
   Rechazarla deja `grupo.sugerencia_rechazada`.
 - **Desvincular deja rastro:** no hay `DELETE` de vínculos. El vínculo pasa a `desvinculado` con fecha, usuario y motivo
-  obligatorio, y queda el evento `grupo.desvinculado` con `origen_sugerencia` (si el vínculo vino de la IA o de una persona).
-  La ruta `DELETE /api/v1/grupos/{gid}/vinculos/{vid}` marca, no borra.
+  obligatorio, y queda el evento `grupo.desvinculado` con `miembro`, `estado_antes`, `estado_despues`, `origen_sugerencia` (si el vínculo
+  vino de la IA o de una persona) y `hash_motivo`. La ruta `PUT /api/grupos/{id}/miembros/{rid}/{idx}` marca, no borra.
 - Un grupo nunca cambia la ficha de sus observaciones ni su estado: es una vista que junta.
 
 ### 8. Patrones y sugerencia de CAPA
 
-- Las alertas se calculan por sitio con lo que el rol puede ver; una alerta muestra conteos y citas verificadas, no relatos
+- Las alertas (`patron.ver`) se calculan por sitio con lo que el rol puede ver; una alerta muestra conteos y citas verificadas, no relatos
   enteros. Para un Analista con alcance `todos`, las comparaciones entre sitios son de conteos.
 - La sugerencia de CAPA es una propuesta (regla 2): no crea la acción, no fija responsable ni plazo real (los plazos de ejemplo
   siguen rotulados, decisión confirmada 7) y la acción la crea una persona por la ruta de CAPA de H11. En modo de prueba, la
   sugerencia sale rotulada "simulado" (regla 1).
+
+### 9. Retención de lo que guarda la IA
+
+| Tabla | Qué guarda | Cuánto dura | Qué queda en la auditoría |
+|---|---|---|---|
+| `consultas_copiloto` (ADR 0021, migración 0019) | Quién, sitio, cuándo, la pregunta, las consultas con sus parámetros, los ids devueltos, las citas, modo y modelo | **90 días** desde `momento` (`borrar_desde`); un trabajo diario borra las vencidas. El número lo confirma el dueño | Solo `hash_pregunta` y `hash_respuesta` en `copiloto.consulta`, con la retención de la auditoría (5 años o más, ADR 0017). Al borrar la fila el evento queda y el hash ya no apunta a ningún texto |
+| `fichas_texto` (ADR 0020, migración 0015, FTS5) | Copia del resumen y de campos de la ficha para buscar | **Lo mismo que la ficha, nunca más**: se borra en la misma transacción que la ficha (retención del ADR 0017, descarte o pedido de supresión del titular, Ley 25.326). Es un índice: se puede reconstruir desde las fichas | Nada propio: los eventos de la ficha ya están |
+
+- Ninguna de las dos se copia a la auditoría ni a un respaldo con otra retención. Un respaldo que las incluya se borra o
+  vence con el mismo plazo.
+- `consultas_copiloto` la leen el Analista HSE y el Administrador del mismo sitio, solo para investigar un abuso. No hay
+  exportación de esa tabla.
+- Los motivos escritos por personas (grupos y patrones) viven en sus tablas con la retención de la ficha; a la auditoría va su
+  hash.
 
 ## Consecuencias
 
@@ -191,6 +222,7 @@ rol compartida con la bandeja (`app/permisos.py`, H6), la conexión de solo lect
 
 - `python docs/contratos/seguridad/comprobar.py`: las acciones nuevas validan con sus reglas fijas (esquema) y semánticas (que no
   superen lo que el rol ya lee y que la ruta del copiloto no escriba); los eventos nuevos validan y los que traen la pregunta o
-  nombres no.
+  nombres no. Las acciones y los eventos son los de los ADR 0020 a 0022.
+- La retención de la sección 9, con los casos C25 y C26 del grupo 6.
 - Los casos del grupo 6 de `docs/contratos/seguridad/casos-negativos.md`, con un falso de Claude que obedece al relato inyectado
   (el peor caso), para comprobar que los controles alcanzan sin depender del modelo.

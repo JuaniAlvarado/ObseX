@@ -16,10 +16,11 @@
   },
   "sitio": "pad-07",
   "datos": {
-    "grupo": "g-0042",
-    "observacion": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+    "miembro": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
     "origen_sugerencia": "ia",
-    "motivo": "Es otra bomba: el código del QR no coincide."
+    "estado_antes": "vinculado",
+    "estado_despues": "desvinculado",
+    "hash_motivo": "5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a5c3a"
   },
   "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
   "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
