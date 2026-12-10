@@ -35,7 +35,8 @@ with sync_playwright() as pw:
     chequeo("la primera vez ofrece definir la contraseña", esperar(lambda: "Definí la contraseña" in pag.inner_text(".acc")) is not None)
     pag.click(".acc-suave")   # "Ahora no"
     chequeo("con 'Ahora no' la aplicación abre como antes", esperar(lambda: pag.locator(".acc").count() == 0 and pag.is_visible("#pc-activar")) is not None)
-    chequeo("la barra muestra el estado (IA, voz, celular)", esperar(lambda: "Celular: conectado" in pag.inner_text("#pc-estado") and "IA simulada" in pag.inner_text("#pc-estado")) is not None, pag.inner_text("#pc-estado"))
+    # text_content y no inner_text: el rótulo "simulado" se muestra en mayúsculas por CSS (H8b) y lo que importa es el texto.
+    chequeo("la barra muestra el estado (IA, voz, celular)", esperar(lambda: "Celular: conectado" in pag.text_content("#pc-estado") and "IA simulada" in pag.text_content("#pc-estado")) is not None, pag.text_content("#pc-estado"))
     marco = pag.frame_locator("#marco")
     chequeo("la bandeja se ve adentro de la ventana", esperar(lambda: marco.locator(".item").count() >= 1) is not None)
     chequeo("sin pedir PIN en esta computadora", marco.locator("#pin-caja").is_hidden())

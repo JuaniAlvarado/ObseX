@@ -22,7 +22,20 @@
   <p>No uses el celular en áreas clasificadas salvo que sea un equipo certificado.</p>
   <p>No grabes manejando: detenete o contalo después.</p>
 </div>
-<!-- Pendiente (tarea T5): aviso breve de qué se envía a quién. Lo redacta una persona con el abogado; no se escribe acá antes. -->
+<!-- Tarea T5: qué se envía a quién. Redactado el 10/12/2026 a pedido del dueño, contra lo que hace el código (app/ia.py y
+     app/main.py). Falta la revisión de un abogado: si cambia lo que se manda a un servicio, este texto cambia en el mismo commit. -->
+<details class="aviso-datos" id="aviso-datos">
+  <summary>Qué se envía y a quién</summary>
+  <ul>
+    <li>Lo que contás (voz o texto), la foto y el equipo del QR van al servidor de tu empresa, que es donde se guardan.</li>
+    <li>Para pasar la voz a texto, el servidor manda el audio a ElevenLabs.</li>
+    <li>Para ordenar el relato en una ficha, manda el texto, la foto y los datos del equipo a Anthropic (Claude).</li>
+    <li>Tu nombre, si lo cargás, queda en el servidor y no se manda a esos servicios. Lo que digas en el relato sí se manda: evitá nombrar a otras personas.</li>
+    <li>Si entrás por la dirección pública, la conexión pasa por Cloudflare.</li>
+    <li>En modo de prueba no se manda nada a ElevenLabs ni a Anthropic.</li>
+    <li>Quién ve tus registros y cuánto tiempo se guardan lo define tu empresa: preguntale a HSE.</li>
+  </ul>
+</details>
 
 <section id="equipo-cab" class="equipo-cab" aria-label="Equipo" hidden>
   <div class="eq-datos">

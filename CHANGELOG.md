@@ -57,6 +57,10 @@ la Ola 1 (b967726: tokens y prototipos, sin cambios en static/), docs/producto/ 
 
 ### Agregado
 
+- Aviso **"Qué se envía y a quién"** en el celular (tarea T5), visible sin sesión y sin conexión: el relato, la foto y el
+  equipo van al servidor de la empresa; el audio a ElevenLabs; el texto, la foto y los datos del equipo a Anthropic; el
+  nombre del reportante no sale del servidor; la dirección pública pasa por Cloudflare; en modo de prueba no sale nada.
+  Escrito contra el código; falta la revisión de un abogado (`static/index.html`, `obsex-v7`).
 - Botón **Reintentar** en la bandeja del revisor para un registro que quedó "a mano" por una falla del servicio: vuelve a
   procesar el relato y el audio guardados (`POST /api/registros/{id}/reintentar`, solo el revisor). Si una persona ya revisó
   la ficha responde 409 y no la pisa; dos clics lanzan un solo proceso; si sale, suma los intentos y deja escrito por qué

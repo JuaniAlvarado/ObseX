@@ -453,6 +453,15 @@ with sync_playwright() as pw:
             av.is_visible("#aviso-legal") and "ObseX no reemplaza los avisos obligatorios (ART, SRT, Secretaría de Energía, autoridad provincial)" in av.inner_text("#aviso-legal"),
             av.inner_text("#aviso-legal"))
     chequeo("la barra de peligro inmediato sigue visible y con su texto", av.is_visible(".peligro") and "Peligro inmediato" in av.inner_text(".peligro"))
+    # T5: qué se envía a quién, legible sin sesión y sin conexión, con lo que de verdad sale hacia cada servicio.
+    chequeo("aviso de qué se envía y a quién visible sin conexión",
+            av.is_visible("#aviso-datos summary") and "Qué se envía y a quién" in av.inner_text("#aviso-datos summary"))
+    av.click("#aviso-datos summary")
+    datos_txt = av.inner_text("#aviso-datos")
+    chequeo("el aviso nombra a ElevenLabs, Anthropic y Cloudflare y aclara el modo de prueba",
+            all(t in datos_txt for t in ("ElevenLabs", "Anthropic", "Cloudflare", "En modo de prueba no se manda nada")), datos_txt)
+    chequeo("el aviso no usa clases de riesgo", av.evaluate("!document.getElementById('aviso-datos').closest('.peligro, .avisar, .texto-riesgo')"))
+    av.click("#aviso-datos summary")
     chequeo("los avisos no usan clases de riesgo (nada en rojo que no sea riesgo a personas)",
             av.evaluate("['aviso-campo','aviso-legal'].every((id) => !document.getElementById(id).closest('.peligro, .avisar, .texto-riesgo'))"))
     if av.is_hidden("#btn-grabar") and av.is_visible("#btn-voz"):
@@ -463,7 +472,7 @@ with sync_playwright() as pw:
         return r.width && r.height && r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top; });
       const x = g.left + g.width / 2, y = g.top + g.height / 2;
       const arriba = y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
-      return { choca: choca('#aviso-campo, #aviso-legal, .peligro'), arriba: arriba ? !!arriba.closest('#btn-grabar') : null }; }"""
+      return { choca: choca('#aviso-campo, #aviso-legal, #aviso-datos, .peligro'), arriba: arriba ? !!arriba.closest('#btn-grabar') : null }; }"""
     m0 = av.evaluate(TAPA)
     av.locator("#btn-grabar").scroll_into_view_if_needed()
     m1 = av.evaluate(TAPA)

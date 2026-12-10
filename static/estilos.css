@@ -156,6 +156,15 @@ a { color: var(--marca-texto); }
 .aviso-campo strong { font-weight: 800; }
 .aviso-campo p { margin: 0; }
 
+/* Qué se envía y a quién (tarea T5): cerrado por defecto para no empujar la captura; neutro, no es riesgo. */
+.aviso-datos {
+  margin: 0 0 var(--e-3); border-radius: var(--r-control); background: var(--superficie-2); color: var(--texto);
+  border: var(--borde-ancho) solid var(--borde-control); font-size: var(--tx-s); line-height: 1.4;
+}
+.aviso-datos summary { min-height: var(--toque); display: flex; align-items: center; padding: 0 var(--e-4); cursor: pointer; font-weight: 700; }
+.aviso-datos ul { margin: 0; padding: 0 var(--e-4) var(--e-3) calc(var(--e-4) + 1em); }
+.aviso-datos li + li { margin-top: var(--e-1); }
+
 /* ================= cabecera del celular ================= */
 .cab {
   display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap;
