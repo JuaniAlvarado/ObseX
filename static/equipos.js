@@ -27,8 +27,8 @@ function svgQR(texto) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + lado + ' ' + lado); svg.setAttribute('role', 'img'); svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-label', 'Código QR de ' + texto);
-  const fondo = document.createElementNS(NS, 'rect'); fondo.setAttribute('width', lado); fondo.setAttribute('height', lado); fondo.setAttribute('fill', '#fff');
-  const camino = document.createElementNS(NS, 'path'); camino.setAttribute('d', d); camino.setAttribute('fill', '#000');
+  const fondo = document.createElementNS(NS, 'rect'); fondo.setAttribute('width', lado); fondo.setAttribute('height', lado); fondo.style.fill = 'var(--qr-papel)';   // la etiqueta se imprime: papel y tinta, igual en los dos temas
+  const camino = document.createElementNS(NS, 'path'); camino.setAttribute('d', d); camino.style.fill = 'var(--qr-tinta)';
   svg.append(fondo, camino);
   return svg;
 }

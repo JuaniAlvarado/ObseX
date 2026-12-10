@@ -223,6 +223,11 @@ with sync_playwright() as pw:
     pag.keyboard.press("Enter")
     chequeo("con la buena entra", esperar(lambda: pag.locator(".acc").count() == 0 and marco.locator("#tabs").is_visible()) is not None)
     print(f"         (desde escribir la contraseña hasta ver la bandeja: {time.time() - t0:.1f} s)")
+    tema_pc = "document.documentElement.dataset.tema || 'sol'"
+    marco.locator("[data-boton-tema]").click()
+    chequeo("al pasar la bandeja a noche, la ventana de PC acompaña", esperar(lambda: pag.evaluate(tema_pc) == "noche") is not None, pag.evaluate(tema_pc))
+    marco.locator("[data-boton-tema]").click()
+    chequeo("y vuelve a sol junto con ella", esperar(lambda: pag.evaluate(tema_pc) == "sol") is not None, pag.evaluate(tema_pc))
     pag.click('#pc-nav button[data-v="equipos"]')
     chequeo("la pantalla de equipos abre sin pedir nada más", esperar(lambda: marco.locator(".etiqueta-qr").count() >= 5) is not None)
 
@@ -257,6 +262,54 @@ with sync_playwright() as pw:
     pc2.fill('.acc-clave input', clave)
     pc2.keyboard.press("Enter")
     chequeo("y no lo deja pasar con la del operador", esperar(lambda: "correo de revisor" in pc2.inner_text(".acc-msj")) is not None, pc2.inner_text(".acc-msj"))
+
+    print("Registrar sin entrar (regla 4)")
+    se = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, extra_http_headers=REMOTO)
+    ps = se.new_page()
+    ps.on("pageerror", lambda er: errores.append(str(er)))
+    ps.goto(base + "/")
+    ps.evaluate("localStorage.setItem('obsex.nombre', 'Persona anterior')")   # quedó de otra sesión en este celular
+    ps.reload()
+    sin_entrar = ps.locator(".acc button", has_text="Registrar sin entrar")
+    chequeo("la pantalla de ingreso ofrece 'Registrar sin entrar'", esperar(lambda: sin_entrar.count() == 1) is not None)
+    chequeo("y la barra de peligro sigue visible encima del ingreso", ps.is_visible(".peligro"))
+    foto(ps, "acceso_6_registrar_sin_entrar.png")
+    rev_se = se.new_page()
+    rev_se.on("pageerror", lambda er: errores.append(str(er)))
+    rev_se.goto(base + "/revisor.html")
+    chequeo("el panel del revisor no ofrece registrar sin entrar",
+            esperar(lambda: rev_se.locator(".acc").count() == 1) is not None and rev_se.locator(".acc button", has_text="Registrar sin entrar").count() == 0)
+    rev_se.close()
+    sin_entrar.click()
+    chequeo("al elegirlo queda la pantalla de captura", esperar(lambda: ps.locator(".acc").count() == 0 and ps.is_visible("#captura")) is not None)
+    chequeo("no pide nombre y ofrece 'Entrar'", ps.is_hidden("#fila-nombre") and ps.is_visible("#btn-entrar") and ps.is_hidden("#btn-salir"))
+    chequeo("no usa el nombre que había quedado guardado", ps.inner_text("#saludo") == "Hola", ps.inner_text("#saludo"))
+    ps.reload()
+    chequeo("al recargar no vuelve a pedir el ingreso", esperar(lambda: ps.is_visible("#btn-entrar") and ps.locator(".acc").count() == 0) is not None)
+    foto(ps, "acceso_7_sin_entrar_captura.png")
+    # se guarda con el envío cortado, alguien entra en el mismo celular y recién ahí sale
+    ps.route("**/api/registros", lambda r: r.abort() if r.request.method == "POST" else r.continue_())
+    if ps.is_visible("#btn-escribir"):
+        ps.click("#btn-escribir")
+    ps.fill("#texto", "Registro sin entrar: pérdida de aceite en la bomba.")
+    ps.click("#btn-enviar")
+    chequeo("se guarda en el celular sin haber entrado", esperar(lambda: ps.locator(".reg").count() == 1) is not None)
+    ps.click("#btn-entrar")
+    chequeo("'Entrar' vuelve a mostrar el ingreso", esperar(lambda: ps.locator(".acc").count() == 1) is not None)
+    ps.fill(".acc-campo", "martin@obsex.demo")
+    ps.fill('.acc-clave input', clave)
+    ps.keyboard.press("Enter")
+    chequeo("después puede entrar", esperar(lambda: ps.locator(".acc").count() == 0 and ps.inner_text("#saludo") == "Hola, Martín") is not None, ps.inner_text("#saludo"))
+    ps.unroute("**/api/registros")
+    ps.click("#btn-sync")
+
+    def sin_firma():
+        _, b = pedir("/api/bandeja?filtro=todas", cab={"Authorization": "Bearer " + tok.get("token", "")})
+        return [i for i in b.get("items", []) if "Registro sin entrar" in (i.get("resumen") or "")]
+    llego = esperar(sin_firma, 25)
+    chequeo("lo registrado sin entrar llega al servidor", bool(llego))
+    chequeo("y queda sin firma, aunque después se haya entrado en el celular", bool(llego) and not llego[0].get("reportante"), llego and llego[0].get("reportante"))
+    se.close()
 
     print("Sin conexión")
     pc3 = cel.new_page()

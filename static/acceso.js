@@ -4,9 +4,10 @@
    - Se entra con un correo habilitado y la contraseña de acceso. El servidor es quien verifica.
    - Recuerda el último correo, así en la demo solo se escribe la contraseña y Enter.
    - La primera vez, en la propia computadora, ofrece definir la contraseña.
+   - En el celular (permitirSinEntrar) se puede "Registrar sin entrar": capturar no depende de la sesión (regla 4).
    Uso: const sesion = await ObsexAcceso.exigir({ rol: 'revisor', ofrecerConfigurar: true }); */
 (function () {
-  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff7a1a"/><path d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" stroke="#0b0f14" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>';
+  const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" style="fill:var(--marca)"/><path d="M16 7.5v17M7.5 16h17M10 10l12 12M22 10L10 22" style="stroke:var(--marca-sobre)" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg>';
   function el(tag, props, ...hijos) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -21,6 +22,9 @@
   const recordado = () => { try { return JSON.parse(localStorage.getItem('obsex.acceso') || 'null'); } catch (e) { return null; } };
   const recordar = (s) => { try { localStorage.setItem('obsex.acceso', JSON.stringify({ email: s.email, nombre: s.nombre, rol: s.rol })); } catch (e) { /* sin almacenamiento */ } };
   const inicial = (t) => ((t || '?').trim()[0] || '?').toUpperCase();
+  const SIN_ENTRAR = 'obsex.acceso.sinEntrar';   // la elección vale mientras la aplicación esté abierta
+  const eligioSinEntrar = () => { try { return sessionStorage.getItem(SIN_ENTRAR) === '1'; } catch (e) { return false; } };
+  const fijarSinEntrar = (si) => { try { if (si) sessionStorage.setItem(SIN_ENTRAR, '1'); else sessionStorage.removeItem(SIN_ENTRAR); } catch (e) { /* sin almacenamiento: se vuelve a preguntar */ } };
 
   async function estado() {
     try { const r = await fetch('/api/acceso/estado', { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; }
@@ -109,7 +113,10 @@
           el('button', { class: 'acc-boton', type: 'submit' }, 'Guardar y entrar'),
           el('button', { class: 'acc-boton acc-suave', type: 'button', onclick: () => { try { sessionStorage.setItem('obsex.acceso.omitir', '1'); } catch (e) { /* ignorar */ } cerrar(null); } }, 'Ahora no')) : null,
         msj,
-        op.modo === 'definir' ? null : el('p', { class: 'acc-nota' }, 'Acceso solo para correos habilitados.'));
+        op.modo === 'definir' ? null : el('p', { class: 'acc-nota' }, 'Acceso solo para correos habilitados.'),
+        op.permitirSinEntrar ? el('div', { class: 'acc-botones' },
+          el('button', { class: 'acc-boton acc-suave', type: 'button', onclick: () => { fijarSinEntrar(true); cerrar({ sinEntrar: true }); } }, 'Registrar sin entrar')) : null,
+        op.permitirSinEntrar ? el('p', { class: 'acc-nota' }, 'Lo que registres sin entrar se envía igual y queda sin firma.') : null);
 
       // en la propia computadora se pueden elegir los otros usuarios habilitados, como en Windows
       const lista = op.rol ? porRol : usuarios;
@@ -130,19 +137,23 @@
   }
 
   window.ObsexAcceso = {
-    /** Devuelve la sesión ({email, nombre, rol}) o null si el ingreso no está configurado o no hay conexión. */
+    /** Devuelve la sesión ({email, nombre, rol}), null si el ingreso no está configurado o no hay conexión, o
+        { sinEntrar: true } si la persona eligió registrar sin entrar (solo con permitirSinEntrar). */
     async exigir(op) {
       op = op || {};
       const e = await estado();
-      if (!e) return null;                                   // sin conexión: no se puede verificar; la captura sigue
+      const sinEntrar = () => (op.permitirSinEntrar && eligioSinEntrar() ? { sinEntrar: true } : null);
+      if (!e) return sinEntrar();                             // sin conexión: no se puede verificar; la captura sigue
       if (!e.configurado) {
+        fijarSinEntrar(false);
         let omitir = false;
         try { omitir = sessionStorage.getItem('obsex.acceso.omitir') === '1'; } catch (er) { /* ignorar */ }
         if (op.ofrecerConfigurar && e.puede_configurar && !omitir) return pantalla({ modo: 'definir', usuarios: e.usuarios || [] });
         return null;
       }
-      if (e.sesion && (!op.rol || e.sesion.rol === op.rol)) { recordar(e.sesion); return e.sesion; }
-      return pantalla({ modo: 'entrar', rol: op.rol, usuarios: e.usuarios || [],
+      if (e.sesion && (!op.rol || e.sesion.rol === op.rol)) { recordar(e.sesion); fijarSinEntrar(false); return e.sesion; }
+      if (sinEntrar()) return sinEntrar();
+      return pantalla({ modo: 'entrar', rol: op.rol, usuarios: e.usuarios || [], permitirSinEntrar: !!op.permitirSinEntrar,
         mensaje: e.sesion && op.rol ? 'Esta sección es para el revisor.' : '' });
     },
     /** Pantalla para definir o cambiar la contraseña (solo en la propia computadora). */
@@ -152,7 +163,9 @@
       try { sessionStorage.removeItem('obsex.acceso.omitir'); } catch (er) { /* ignorar */ }
       return pantalla({ modo: 'definir', usuarios: e.usuarios || [] });
     },
-    async salir() { try { await pedir('/api/acceso/salir'); } catch (e) { /* igual se sale en pantalla */ } },
+    async salir() { fijarSinEntrar(false); try { await pedir('/api/acceso/salir'); } catch (e) { /* igual se sale en pantalla */ } },
+    /** Volver a pedir el ingreso después de "Registrar sin entrar". */
+    olvidarSinEntrar: () => fijarSinEntrar(false),
     recordado,
     estado,
   };
