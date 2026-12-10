@@ -9,7 +9,11 @@
    matriz, y cada fila "existe" está en app.routes. Las filas "prevista" pueden faltar.
 4. Reglas que el esquema no puede expresar (semántica): toda acción la usa alguna ruta o está prevista; lo de la IA
    (ADR 0020 a 0023) nunca tiene más alcance que observacion.ver para ese rol, y una ruta de la IA no lleva acciones de escritura.
-   Los ejemplos *.semantica-invalido.json validan contra el esquema y fallan acá.
+   Expansión de campo (ADR 0026): ronda.ver, plano.ver e identidad.revelar tampoco superan observacion.ver, y los eventos
+   cumplen reglas que el esquema no ve (estado de equipo solo por una persona con sesión, revelación entre dos personas y
+   nunca por el Administrador, ronda nunca confidencial, confidencial solo con actor custodiado).
+   Los ejemplos *.semantica-invalido.json validan contra el esquema y fallan acá. Los qr-*.json validan contra
+   qr_estado_equipo.schema.json (lo que publica el QR del estado crítico, sin nombres).
 Sale con 0 si todo está bien.
 """
 import json
@@ -49,12 +53,20 @@ IA = ("copiloto.preguntar", "grupo.ver", "grupo.vincular", "grupo.desvincular", 
 IA_LECTURA = ("copiloto.preguntar", "grupo.ver", "patron.ver", "capa.sugerir")
 LECTURA = {"estado.ver", "registro.ver_estado", "equipo.listar", "equipo.informe", "bandeja.ver", "observacion.ver",
            "evidencia.ver", "acceso.estado", "auditoria.ver", "auditoria.verificar", "api.documentacion", "estaticos.ver",
-           "grupo.ver", "patron.ver", "capa.sugerir", "copiloto.preguntar", "pc.estado"}
+           "grupo.ver", "patron.ver", "capa.sugerir", "copiloto.preguntar", "pc.estado", "ronda.ver", "plano.ver"}
+DERIVADAS = ("ronda.ver", "plano.ver", "identidad.revelar")  # ADR 0026: no leen más que observacion.ver
+CON_SESION = ("supervisor_turno", "analista_hse")
 
 
 def semantica(m):
-    """Errores que el esquema no puede ver. Lista vacía si la matriz cumple."""
+    """Errores que el esquema no puede ver. Lista vacía si la matriz (o el evento) cumple."""
+    if "roles" not in m:
+        return semantica_evento(m)
     errs = []
+    for rol, perm in m["roles"].items():
+        for acc in DERIVADAS:
+            if acc in perm and ORDEN[perm[acc]] > ORDEN[perm["observacion.ver"]]:
+                errs.append(f"{rol}.{acc}={perm[acc]} supera observacion.ver={perm['observacion.ver']} (ADR 0026)")
     for rol, perm in m["roles"].items():
         for acc in IA:
             if acc in perm and ORDEN[perm[acc]] > ORDEN[perm["observacion.ver"]]:
@@ -71,19 +83,40 @@ def semantica(m):
     return errs
 
 
-ESQ = {"matriz": cargar(AQUI / "matriz_permisos.schema.json"), "evento": cargar(AQUI / "evento_auditoria.schema.json")}
+def semantica_evento(ev):
+    """Reglas de los eventos del ADR 0026 que el esquema no puede expresar."""
+    errs, tipo, actor, datos = [], ev.get("tipo", ""), ev.get("actor", {}), ev.get("datos", {})
+    if tipo.startswith("equipo_estado.") and not (actor.get("tipo") == "usuario" and actor.get("rol") in CON_SESION):
+        errs.append(f"{tipo}: lo pone o lo levanta una persona con sesión (Supervisor o Analista), no {actor.get('tipo')}")
+    if tipo.startswith("identidad.revelac") or tipo == "identidad.revelada":
+        if actor.get("rol") == "administrador" or actor.get("tipo") != "usuario":
+            errs.append(f"{tipo}: el Administrador (y nadie sin sesión) no revela identidades")
+        if tipo != "identidad.revelacion_pedida" and (not datos.get("solicitante") or datos.get("solicitante") == actor.get("id")):
+            errs.append(f"{tipo}: la decide otra persona, distinta de quien la pidió")
+    if tipo == "ronda.registrada" and datos.get("confidencial"):
+        errs.append("ronda.registrada: una ronda nunca es confidencial")
+    if tipo == "ronda.registrada" and actor.get("tipo") in ("anonimo", None) and datos.get("firma") != "declarado":
+        errs.append("ronda.registrada sin sesión: la firma es 'declarado' (regla 4)")
+    if datos.get("confidencial") and tipo != "ronda.registrada" and (actor.get("tipo") != "custodiado" or actor.get("rol")):
+        errs.append(f"{tipo} confidencial: el actor es 'custodiado' (seudónimo), nunca el usuario ni el dispositivo")
+    return errs
+
+
+ESQ = {"matriz": cargar(AQUI / "matriz_permisos.schema.json"), "evento": cargar(AQUI / "evento_auditoria.schema.json"),
+       "qr": cargar(AQUI / "qr_estado_equipo.schema.json")}
 
 print("Esquemas y ejemplos")
 matriz = cargar(AQUI / "matriz_permisos.json")
 chequeo("matriz_permisos.json valida", not validar(ESQ["matriz"], matriz), validar(ESQ["matriz"], matriz)[:3])
 for p in sorted((AQUI / "ejemplos").glob("*.json")):
-    esq = ESQ["matriz"] if p.name.startswith("matriz-") else ESQ["evento"]
+    esq = ESQ["matriz"] if p.name.startswith("matriz-") else ESQ["qr"] if p.name.startswith("qr-") else ESQ["evento"]
     errs = validar(esq, cargar(p))
     if p.name.endswith(".semantica-invalido.json"):
         sem = semantica(cargar(p))
         chequeo(f"{p.name} valida el esquema pero falla la semántica ({sem[0] if sem else 'sin error'})", not errs and bool(sem), errs[:2])
     elif p.name.endswith(".valido.json"):
-        chequeo(f"{p.name} valida", not errs, errs[:3])
+        sem = [] if p.name.startswith("qr-") else semantica(cargar(p))
+        chequeo(f"{p.name} valida", not errs and not sem, (errs + sem)[:3])
     else:
         chequeo(f"{p.name} no valida ({errs[0] if errs else 'sin error'})", bool(errs))
 
@@ -127,7 +160,13 @@ for rol, acc in (("anonimo", "registro.crear"), ("anonimo", "registro.responder"
     chequeo(f"regla 4: {rol} puede {acc}", matriz["roles"][rol][acc] in ("todos", "por_id"))
 for nombre, m in (("matriz_permisos.json", matriz), ("variante B", cargar(AQUI / "ejemplos" / "matriz-variante-b.valido.json"))):
     sem = semantica(m)
-    chequeo(f"{nombre}: lo de la IA no supera lo que cada rol ya lee y no escribe (ADR 0023)", not sem, sem)
+    chequeo(f"{nombre}: lo de la IA y lo de campo no superan lo que cada rol ya lee; la IA no escribe (ADR 0023 y 0026)",
+            not sem, sem)
+for rol in ("anonimo", "operario", "administrador"):
+    chequeo(f"regla 4: {rol} puede ronda.registrar sin sesión (ADR 0026)", matriz["roles"][rol]["ronda.registrar"] == "todos")
+chequeo("el Administrador no revela identidades ni pone estados de equipo (ADR 0026)",
+        all(matriz["roles"]["administrador"][a] == "no" for a in ("identidad.revelar", "equipo_estado.poner",
+                                                                     "equipo_estado.levantar")))
 chequeo("el Administrador no aprueba ni descarta", matriz["roles"]["administrador"]["observacion.aprobar"] == "no"
         and matriz["roles"]["administrador"]["observacion.descartar"] == "no")
 

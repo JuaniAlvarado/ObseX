@@ -48,7 +48,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -88,7 +96,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "propio",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -128,7 +144,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "sitio",
       "patron.revisar": "no",
-      "capa.sugerir": "sitio"
+      "capa.sugerir": "sitio",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "sitio"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -168,7 +192,15 @@
       "grupo.desvincular": "sitio",
       "patron.ver": "sitio",
       "patron.revisar": "sitio",
-      "capa.sugerir": "sitio"
+      "capa.sugerir": "sitio",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "sitio",
+      "plano.cargar": "sitio",
+      "plano.ver": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -208,7 +240,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     }
   },
   "condiciones": [

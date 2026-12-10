@@ -1,18 +1,20 @@
 # Contratos de seguridad
 
-Dueño: seguridad-datos. Acompañan a los ADR 0016, 0017 y 0018 (aceptados el 10/12/2026) y al 0023 (Propuesta): lo que suma
-el 0023 (las acciones de la IA, sus eventos y el grupo 6 de casos negativos) está en Propuesta hasta que el dueño lo acepte.
+Dueño: seguridad-datos. Acompañan a los ADR 0016, 0017 y 0018 (aceptados el 10/12/2026) y a los 0023 y 0026 (Propuesta): lo que
+suman (las acciones de la IA y de campo, sus eventos, el contrato del QR y los grupos 6 y 7 de casos negativos) está en
+Propuesta hasta que el dueño lo acepte.
 El resto de `docs/contratos/` es de arquitectura.
 
 | Archivo | Qué fija |
 |---|---|
 | `matriz_permisos.schema.json` | Forma de la matriz de permisos. Las reglas fijas van como `enum`: `registro.crear` es `todos` para cualquier rol (regla 4), el Administrador y el Operario no aprueban ni descartan, el anónimo no ve nada protegido, y no existe ninguna acción para editar o borrar la auditoría. |
-| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 33 rutas que hoy tiene `app.routes` más las previstas (ADR 0017, 0018 y 0023, H6), y las siete acciones de la IA proactiva con los nombres de los ADR 0020 a 0022 (copiloto.preguntar, grupo.ver, grupo.vincular, grupo.desvincular, patron.ver, patron.revisar y capa.sugerir). |
+| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 33 rutas que hoy tiene `app.routes` más las previstas (ADR 0017, 0018 y 0023, H6), y las siete acciones de la IA proactiva con los nombres de los ADR 0020 a 0022 (copiloto.preguntar, grupo.ver, grupo.vincular, grupo.desvincular, patron.ver, patron.revisar y capa.sugerir) y las ocho de campo del ADR 0026 (equipo_estado.poner, equipo_estado.levantar, ronda.registrar, ronda.ver, ronda.marcar_visto, identidad.revelar, plano.cargar y plano.ver). |
 | `evento_auditoria.schema.json` | Forma de un evento de la auditoría (ADR 0017). `datos` admite solo una lista cerrada de campos: no entran el relato, la transcripción, contraseñas ni claves. |
+| `qr_estado_equipo.schema.json` | Lo único que el informe público del QR publica de un estado crítico (ADR 0026): tipo, texto y fecha, la leyenda fija y el aviso de que sin estados no está liberado. Sin quién lo puso. |
 | `verificar_auditoria.py` | Verificador de referencia de la cadena de hashes, paso a paso como en el ADR 0017. Lo puede correr un tercero sobre una exportación en JSON Lines. |
 | `comprobar.py` | Corre todo lo de abajo. |
-| `ejemplos/` | `*.valido.json` y `*.invalido.json` para cada esquema; `*.semantica-invalido.json`, que validan el esquema pero rompen una regla que solo ve `comprobar.py` (la IA no lee más que el rol, la ruta del copiloto no escribe); `cadena-valida.jsonl` y dos cadenas alteradas (una fila editada, una borrada). |
-| `casos-negativos.md` | Casos de prueba negativos para la Ola 3, con la prueba que verifica cada grupo; el grupo 6 es el del copiloto (ADR 0023). |
+| `ejemplos/` | `*.valido.json` y `*.invalido.json` para cada esquema; `*.semantica-invalido.json`, que validan el esquema pero rompen una regla que solo ve `comprobar.py` (la IA y lo de campo no leen más que el rol, la ruta del copiloto no escribe, el estado de equipo lo pone una persona con sesión, revelar pide dos personas y nunca el Administrador, la ronda no es confidencial); `qr-*.json` para el QR; `cadena-valida.jsonl` y dos cadenas alteradas (una fila editada, una borrada). |
+| `casos-negativos.md` | Casos de prueba negativos para la Ola 3, con la prueba que verifica cada grupo; el grupo 6 es el del copiloto (ADR 0023) y el 7 el de campo (ADR 0026). |
 
 Los esquemas usan solo las palabras que entiende `app/validar.py` (`type`, `enum`, `required`, `properties`,
 `additionalProperties: false`, `items`, `maxItems`, `maxLength`): no hace falta ninguna dependencia. Lo que esas palabras no

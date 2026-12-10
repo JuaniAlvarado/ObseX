@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.seguridad.qr_estado_equipo.v1",
+  "title": "Estado crítico de equipo en el QR público (ADR 0026)",
+  "description": "Lo único que el informe público del QR publica de los estados críticos. Sin quién lo puso, su rol ni su id: additionalProperties=false lo impide. Sin estados vigentes, 'estados' va vacío y el aviso dice que eso no indica que el equipo esté liberado. La leyenda es fija.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "estados",
+    "leyenda",
+    "aviso_sin_estados"
+  ],
+  "properties": {
+    "estados": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "texto",
+          "desde"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "etiqueta_roja",
+              "restriccion",
+              "verificar_bloqueo"
+            ]
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "desde": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "leyenda": {
+      "type": "string",
+      "enum": [
+        "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
+      ]
+    },
+    "aviso_sin_estados": {
+      "type": "string",
+      "enum": [
+        "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado."
+      ]
+    }
+  }
+}

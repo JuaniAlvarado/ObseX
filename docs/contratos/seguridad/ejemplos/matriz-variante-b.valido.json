@@ -48,7 +48,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -88,7 +96,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "propio",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -128,7 +144,15 @@
       "grupo.desvincular": "sitio",
       "patron.ver": "sitio",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "sitio"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -168,7 +192,15 @@
       "grupo.desvincular": "sitio",
       "patron.ver": "sitio",
       "patron.revisar": "sitio",
-      "capa.sugerir": "sitio"
+      "capa.sugerir": "sitio",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "sitio",
+      "plano.cargar": "sitio",
+      "plano.ver": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -208,7 +240,15 @@
       "grupo.desvincular": "no",
       "patron.ver": "no",
       "patron.revisar": "no",
-      "capa.sugerir": "no"
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no"
     }
   },
   "condiciones": [
@@ -251,6 +291,21 @@
       "rol": "analista_hse",
       "accion": "capa.sugerir",
       "regla": "Nunca más que accion.crear cuando la matriz la sume (ADR 0013, punto 4); la sugerencia no crea la acción."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "equipo_estado.poner",
+      "regla": "Solo con sesión; nunca la IA ni el dispositivo. Informativo: no bloquea ni libera; el QR no muestra quién lo puso."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "identidad.revelar",
+      "regla": "Dos personas distintas del mismo sitio (una pide con motivo, otra decide); nunca el Administrador; queda en la auditoría."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "ronda.marcar_visto",
+      "regla": "De a una ronda, sin lotes; marcar visto no aprueba ninguna ficha."
     }
   ],
   "rutas": [
@@ -724,6 +779,106 @@
       "contexto": "cualquiera",
       "estado": "prevista",
       "nota": "ADR 0022 y 0023: guarda la sugerencia; la acción CAPA la crea una persona con su propia acción."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/{codigo}/estados",
+      "acciones": [
+        "equipo_estado.poner"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: solo con sesión; nunca la IA ni el dispositivo. Nombre a confirmar con el ADR 0025."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/{codigo}/estados/{eid}/levantar",
+      "acciones": [
+        "equipo_estado.levantar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: historial de solo agregado; levantar es un evento nuevo, no un borrado."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/rondas",
+      "acciones": [
+        "ronda.registrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026 y regla 4: sin sesión entra como 'declarado'; nunca confidencial."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/rondas",
+      "acciones": [
+        "ronda.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/rondas/{id}/visto",
+      "acciones": [
+        "ronda.marcar_visto"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: de a una ronda; una lista responde 400. No aprueba fichas."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/confidenciales/{rid}/revelaciones",
+      "acciones": [
+        "identidad.revelar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: pide la revelación, con motivo de lista cerrada."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/confidenciales/{rid}/revelaciones/{sid}/decision",
+      "acciones": [
+        "identidad.revelar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: aprueba o rechaza otra persona del sitio, distinta de quien pidió; nunca el Administrador."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/planos/{sitio}",
+      "acciones": [
+        "plano.cargar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: en la PC, después del piloto; controles de entrada del ADR 0018."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/planos/{sitio}",
+      "acciones": [
+        "plano.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/planos/{sitio}/calor",
+      "acciones": [
+        "plano.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: celdas con pocas observaciones no se separan."
     }
   ]
 }

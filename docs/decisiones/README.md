@@ -45,6 +45,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0022](0022-patrones-y-sugerencia-de-capa.md) | Patrones de riesgo emergente calculados por el servidor y sugerencia de CAPA con casos previos citados | Propuesta |
 | [0023](0023-seguridad-de-la-ia-sobre-el-historial.md) | Seguridad de la IA sobre el historial: sitio y rol de la sesión, inyección directa e indirecta, datos hacia Claude, topes y agrupación | Propuesta |
 | [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
+| [0026](0026-identidad-confidencial-y-estado-critico.md) | Identidad confidencial custodiada y revelada entre dos, estado crítico de equipo en el QR sin nombres, rondas, positivas y plano: controles de seguridad | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -58,6 +59,8 @@ JSON Schema y ejemplos están en `docs/contratos/` y se comprueban con `python d
 `docs/contratos/seguridad/`.
 0023 fija los controles de seguridad de la IA proactiva (copiloto, agrupación, patrones y sugerencia de CAPA) sobre 0016 a
 0018; el diseño funcional es de 0020 a 0022 (arquitectura).
+0026 fija los controles de seguridad y privacidad de la expansión de campo (reporte confidencial, estado crítico
+en el QR, ronda, positivas y plano); el modelo de datos y los contratos funcionales son del 0025 (arquitectura).
 
 ## Plantilla
 
