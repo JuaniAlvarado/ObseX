@@ -2,6 +2,7 @@
   "version": "regla_aviso.v1",
   "id": "principal-ficha-critica",
   "sitio": "principal",
+  "desfase_min": -180,
   "disparo": "ficha_critica_sin_accion",
   "fuente": "datos_final",
   "nivel": "critico",

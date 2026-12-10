@@ -9,6 +9,7 @@
     "version",
     "id",
     "sitio",
+    "desfase_min",
     "disparo",
     "fuente",
     "nivel",
@@ -36,6 +37,10 @@
     "sitio": {
       "type": "string",
       "maxLength": 40
+    },
+    "desfase_min": {
+      "type": "integer",
+      "description": "Del sitio (sitios.desfase_min): las horas de los turnos son locales y la base guarda UTC. -180 de ejemplo (UTC-3). Un desfase fijo y no una zona horaria: zoneinfo pide tzdata en Windows (regla 8)."
     },
     "disparo": {
       "type": "string",
