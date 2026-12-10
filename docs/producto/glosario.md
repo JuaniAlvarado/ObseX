@@ -86,7 +86,11 @@ no está cuando se resuelve (`docs/investigacion/campo.md`, implicancia 6).
   persona confirma.
 
 ### Recurrencia
-Cuántas observaciones aprobadas tuvo el mismo equipo (o lugar) en una ventana de tiempo, con el número y la ventana a la vista.
+Una condición recurre cuando hay al menos 3 condiciones (umbral de ejemplo) con el **mismo sitio, objeto y falla** dentro de una
+ventana cerrada de 30 días (ejemplo), con el número y la ventana a la vista. El objeto es el equipo o, si no hay, el lugar; la
+falla la decide el comparador del [ADR 0020](../decisiones/0020-agrupacion-de-reportes.md). Un grupo de reportes
+cuenta **una vez** y el mismo equipo con otra falla no suma. Solo cuentan condiciones revisadas y no simuladas.
+- Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación** del dueño.
 - **Propuesto** (H14). Hoy el informe del QR muestra las condiciones del equipo, pero no calcula recurrencia.
 
 ### Informe del equipo (o del QR)
