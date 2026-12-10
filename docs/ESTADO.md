@@ -15,14 +15,17 @@ unificarlas antes de que se separen más.
 ## Versión
 
 **2.4.1.** Es la 2.4 (diseño de vidrio sobre foto, inicio de sesión, foto de fondo elegible) más la corrección de la
-llamada a Claude que se describe abajo.
+llamada a Claude que se describe abajo. El número sale del archivo `VERSION` de la raíz; `fuentes_lanzador/lanzador.rc` ya
+dice lo mismo y `fuentes_lanzador/comprobar_version.py` lo controla antes de compilar. Todo lo que cambió después de la 2.4.1
+está en `CHANGELOG.md`, sección "Sin publicar": no hay una versión nueva publicada.
 
 ## Lo que hay
 
-- **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D.
+- **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D. "Quitar de la lista" pide confirmación si algo no llegó al servidor, lo que quedó en error dice "Requiere atención" con su botón y un 404 al consultar el estado se reenvía una vez (hito H1, sin publicar; probado solo en Chromium con micrófono simulado).
 - **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla. Desde la bandeja, el revisor puede **Reintentar** un registro que quedó "a mano" por una falla del servicio (probado solo contra un servidor simulado y en modo de prueba; sin verificar con ElevenLabs ni Claude reales).
 - **Aplicación de PC:** bandeja del revisor (aprobar, corregir, descartar, resolver), equipos y hoja de QR, pestaña Celular (QR del túnel, claves, foto de fondo), apagado.
 - **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor.
+- **Servidor solo (`iniciar.py`):** escucha únicamente en esta computadora; `--red` lo abre a la red local.
 - **Paquete de Windows:** `ObseX.exe` con Python empaquetado (se publica como Release).
 
 ## Verificado con servicios y equipos reales (9/12/2026)
@@ -71,6 +74,16 @@ En una computadora con Windows del equipo:
 - **Pendiente:** que la pantalla del revisor muestre `sin_ordenar` (frontend-campo). Que retomar de a uno no sature la API
   real con muchos pendientes se razonó, no se midió.
 
+## Pruebas automáticas (10/12/2026)
+
+- `python -m tests` corre las ocho pruebas, cada una con su instancia, en modo de prueba y sin servicios reales.
+- El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `ecd53ec`), dieron 335 chequeos bien en las 8 pruebas, en
+  Windows 11 con Python 3.14 (corrida informada por la sesión de integración). Se repitió
+  esa misma tarde en otra copia de la rama, con el mismo resultado: 335 bien, 0 con falla (llamadas externas 49, modelo sin
+  forzar 8, modo de prueba 46, API 74, navegador 89, cliente v0 13, acceso 37, escritorio 19).
+- Pasar no cambia nada de "Sin verificar": nada de esto toca ElevenLabs, Claude ni un celular real. Los casos para probar a
+  mano están en `docs/PRUEBA_MANUAL.md`.
+
 ## Sin verificar
 
 - La ficha ordenada por Claude con claves reales, y cuánto tarda con un modelo que razona.
@@ -93,15 +106,35 @@ En una computadora con Windows del equipo:
 
 ## Pendientes, en orden
 
-1. **Confirmar la ficha de Claude con claves reales:** abrir la aplicación, grabar un relato por voz desde el celular y ver la ficha en la bandeja. Si cae en "completar a mano", el error completo queda en el registro (campo `error`). Medir el tiempo; si es mucho, probar `ANTHROPIC_MODEL=claude-haiku-5-5`.
+1. **Confirmar la ficha de Claude con claves reales** (sigue pendiente): abrir la aplicación, grabar un relato por voz desde el celular y ver la ficha en la bandeja. Si cae en "completar a mano", el error completo queda en el registro (campo `error`). Medir el tiempo; si es mucho, probar `ANTHROPIC_MODEL=claude-haiku-5-5`.
 2. **Botón "Reintentar":** hecho. Queda probarlo con claves reales cuando caiga un registro "a mano". El modelo alternativo automático va aparte (ítem 1.1 de `docs/propuestas/README.md`).
-3. **Video con registro real** para reemplazar el que se grabó en modo de prueba (`herramientas/video/README.md`).
-4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado.
-5. Lo que sigue está en `docs/HOJA_DE_RUTA.md`.
+3. **Video con registro real** (sigue pendiente) para reemplazar el que se grabó en modo de prueba (`herramientas/video/README.md`).
+4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado (sigue pendiente).
+5. Que la bandeja del revisor muestre los registros `sin_ordenar` que ya trae `/api/bandeja` (hito H0).
+6. Publicar una versión con lo de "Sin publicar" de `CHANGELOG.md`, incluida la corrección de seguridad, y avisar a quien
+   tenga la 2.4.x con el túnel abierto.
+7. Lo que sigue está en `docs/HOJA_DE_RUTA.md` y, para el salto a plataforma, en `docs/propuestas/enterprise/roadmap.md`.
+
+Hechos desde el 10/12/2026: Reintentar (ítem 2), la corrección de seguridad S1 y S2, la versión única (`VERSION`), `iniciar.py`
+solo local (S6), los hitos H0 (nada colgado en el servidor) y H1 (nada perdido en el celular) y el orquestador de pruebas.
 
 ## Organización (10/12/2026)
 
-- En la rama `equipo-y-propuestas` hay propuestas **sin aprobar** de un equipo de agentes (`.claude/agents/`): arquitectura, producto, diseño, seguridad y proceso, con un plan unificado y las decisiones pendientes en `docs/propuestas/README.md`. Entre ellas, una falla de seguridad crítica para corregir antes que nada (`docs/propuestas/plataforma-y-seguridad.md`, sección 0). Nada de eso cambió el código todavía.
+- Equipo de agentes, uno por área, en `.claude/agents/`. Las propuestas por área y el plan unificado están en
+  `docs/propuestas/` y siguen **sin aprobar**, salvo lo que diga cada decisión.
+- Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 y 0008 aceptadas (0004, 0005, 0007 y 0008 el 10/12/2026; en 0001 a 0003 falta que una persona confirme la redacción); 0006 y 0009
+  a 0011 en estado Propuesta.
+- La falla de seguridad crítica de `docs/propuestas/plataforma-y-seguridad.md`, sección 0, ya está corregida en el código
+  (ver "Falla de seguridad corregida"), pero no publicada.
+
+## Hacia una plataforma industrial (propuestas, 10/12/2026)
+
+- `docs/propuestas/enterprise/diagnostico.md`: diagnóstico del código actual contra lo que pide una plataforma industrial.
+- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H18 en sprints de 2 semanas. H0 y H1 ya están en el código (arriba);
+  el resto es propuesta del área de arquitectura, con las decisiones que confirmó el dueño anotadas en el mismo archivo.
+- `docs/investigacion/README.md`: investigación para llevar el producto a operadoras, plantas y yacimientos de Vaca Muerta
+  (mercado, normativa, campo, integración, instalación y comercial). Es una propuesta sin aprobar; lo que figura "sin
+  confirmar" ahí sigue sin confirmar.
 
 ## Material del hackathon
 

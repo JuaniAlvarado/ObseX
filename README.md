@@ -121,7 +121,7 @@ python iniciar.py
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
 
-Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
+`iniciar.py` escucha solo en esta computadora; para abrirlo a la red local, `python iniciar.py --red` (definí antes `PIN_REVISOR` o el inicio de sesión, o la bandeja queda abierta para esa red). Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
 
 Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
 
@@ -147,16 +147,11 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
-python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API
-python tests/prueba_llamadas_externas.py                   # integraciones
-python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria
-python tests/prueba_ia_simulada.py                         # resumen del modo de prueba, sin servidor
-python tests/prueba_navegador.py http://localhost:8000     # interfaz
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (ver la guía)
+python -m tests                                            # las ocho pruebas, cada una con su instancia
+python -m tests api navegador                              # solo esas
 ```
 
-La aplicación de escritorio y el cliente para interfaces externas tienen sus propias pruebas; cada una necesita su instancia y lo explica en la cabecera del archivo.
+Todas corren en modo de prueba, sin llamar a ElevenLabs ni a Claude. Cada prueba también se puede correr sola; el comando está en la cabecera de su archivo y en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
 El detalle de qué cubre cada conjunto y qué falta validar en condiciones reales está en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
