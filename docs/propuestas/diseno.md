@@ -11,6 +11,8 @@ Acompañan a este documento:
   ficticios. Son la evidencia de los problemas graves de la sección 1.
 - `docs/propuestas/diseno/ola1/`: Ola 1, con los tokens de los temas sol y noche, ocho prototipos de campo y de la bandeja
   con sus capturas, el contraste calculado y el traspaso a frontend-campo (empezar por su `README.md`).
+- `docs/propuestas/diseno/ia-proactiva/`: prototipos de agrupación, patrones, sugerencia de CAPA y "Preguntale a ObseX", en los
+  dos temas (empezar por su `README.md`).
 
 Cómo leer este documento:
 
