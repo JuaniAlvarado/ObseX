@@ -38,7 +38,7 @@ recién creada: el comando exacto está en la cabecera de cada archivo y en `.gi
 - `app/main.py`: API (FastAPI), sesión, rutas de la aplicación de PC (solo desde la propia computadora) y archivos estáticos.
 - `app/ia.py`: voz a texto y estructura del relato con `urllib`; modo de prueba; validación contra el esquema y pase a "a mano".
 - `app/acceso.py`: correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos.
-- `app/db.py`: SQLite (`registros`, `observaciones`, `equipos`) y migraciones. `app/config.py`: `.env` y modos. `app/validar.py`: validador del esquema. `app/pc.py`: estado que comparte el servidor con la aplicación de PC.
+- `app/bd/`: SQLite (`registros`, `observaciones`, `equipos`): conexión (`conexion.py`), migraciones numeradas con copia previa (`esquema.py`, `migraciones/`) y equipos de ejemplo. `app/config.py`: `.env` y modos. `app/validar.py`: validador del esquema. `app/pc.py`: estado que comparte el servidor con la aplicación de PC.
 - `prompts/`: instrucciones del modelo y `esquema_respuesta.json`, que es la fuente de verdad de los campos de la ficha.
 - `static/`: interfaz sin frameworks ni paso de compilación. `index.html` + `app.js` (celular), `revisor.*` (bandeja),
   `equipos.*` (equipos y QR), `pc.*` (aplicación de PC), `acceso.js` (ingreso), `holograma.js` (instructivo 3D), `sw.js`, `estilos.css`.

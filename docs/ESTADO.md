@@ -14,7 +14,7 @@ unificarlas antes de que se separen más.
 
 ## Versión
 
-**2.4.1.** Es la 2.4 (diseño de vidrio sobre foto, inicio de sesión, foto de fondo elegible) más la corrección de la
+**2.4.1.** Es la 2.4 (diseño de vidrio sobre foto, que en lo que está sin publicar se reemplazó por los temas sólidos, inicio de sesión, foto de fondo elegible) más la corrección de la
 llamada a Claude que se describe abajo. El número sale del archivo `VERSION` de la raíz; `fuentes_lanzador/lanzador.rc` ya
 dice lo mismo y `fuentes_lanzador/comprobar_version.py` lo controla antes de compilar. Todo lo que cambió después de la 2.4.1
 está en `CHANGELOG.md`, sección "Sin publicar": no hay una versión nueva publicada.
@@ -23,6 +23,7 @@ está en `CHANGELOG.md`, sección "Sin publicar": no hay una versión nueva publ
 
 - **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D. "Quitar de la lista" pide confirmación si algo no llegó al servidor, lo que quedó en error dice "Requiere atención" con su botón y un 404 al consultar el estado se reenvía una vez (hito H1, sin publicar; probado solo en Chromium con micrófono simulado).
 - **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla. Desde la bandeja, el revisor puede **Reintentar** un registro que quedó "a mano" por una falla del servicio (probado solo contra un servidor simulado y en modo de prueba; sin verificar con ElevenLabs ni Claude reales).
+- **Base de datos:** SQLite con migraciones numeradas y copia previa en `datos/copias/` (hito H4, sin publicar).
 - **Aplicación de PC:** bandeja del revisor (aprobar, corregir, descartar, resolver), equipos y hoja de QR, pestaña Celular (QR del túnel, claves, foto de fondo), apagado.
 - **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor. Sin inicio de sesión, el panel del revisor
   se protege con un PIN (en la cabecera `X-Pin`, con bloqueo por intentos; hito H3, sin publicar).
@@ -92,6 +93,26 @@ En una computadora con Windows del equipo:
   modo de prueba. **Sin verificar:** S9 con un túnel real de `cloudflared` (se admite `*.trycloudflare.com` porque el
   túnel reenvía el Host público).
 
+## Lo que entró después de H3 (10/12/2026, sin publicar todavía)
+
+- **H20a, configuración y datos fuera del programa:** `OBSEX_CONFIG` elige la carpeta del `.env`; `OBSEX_DATOS`, la de los
+  datos y `obsex.log`; `iniciar.py --host` escucha en una dirección dada. Sin las variables, todo queda como antes. Probado en
+  modo de prueba (`tests/prueba_config.py`), no como servicio ni con carpetas sin permiso de escritura. **Falta la parte b:**
+  `/api/salud` y el servidor sin ventana.
+- **H4, primeros pasos:** migraciones numeradas con copia previa (`app/bd/`, `tests/prueba_migraciones.py`) y la prueba de rutas
+  que protege la partición (pasos 0 a 2: `app/db.py` ya no existe y `main.py` usa `app/bd/`). **`app/main.py` todavía no
+  está partido en módulos.**
+- **H19, avisos de campo:** en el celular, sin sesión y sin conexión, no usar el celular en áreas clasificadas salvo equipo
+  certificado, no grabar manejando, y que ObseX no reemplaza los avisos obligatorios.
+- **T5, "Qué se envía y a quién":** aviso plegado en el celular, redactado contra el código a pedido del dueño. **Falta la
+  revisión de un abogado.**
+- **H8b, parte:** temas sol y noche en el CSS, marca petróleo, lo tocable a 56 px en el celular. Después entraron el control para
+  elegir noche (guardado en el teléfono) y "Registrar sin entrar". **Sin probar en un celular real.**
+- **H2b:** las pruebas ya no tienen puertos fijos. **ruff** en la CI, informativo: no frena.
+- `.gitignore`: `datos/` anclado a la raíz, para que `tests/datos/` se versione.
+- **IA proactiva (H28 a H31):** solo diseño. ADR 0020 a 0024, contratos, prototipos y conjunto de evaluación ficticio; las
+  historias y métricas están en `docs/producto/`. **Nada de eso existe en el código.**
+
 ## Base con versión y partición del servidor (hito H4, 10/12/2026, sin publicar todavía)
 
 - **Qué pasaba:** la base no tenía número de versión; al arrancar se agregaban columnas "si faltaban", sin copia previa y sin forma de deshacer un cambio a medias. Todo el servidor estaba en un solo archivo, `app/main.py`.
@@ -101,20 +122,16 @@ En una computadora con Windows del equipo:
 
 ## Pruebas automáticas (10/12/2026)
 
-- `python -m tests` corre las ocho pruebas, cada una con su instancia, en modo de prueba y sin servicios reales. Desde el
-  hito H2a comprueba que el servidor que contesta sea la instancia que levantó (si no, falla en claro), y lo repetido entre
-  pruebas está en `tests/comun.py`.
-- La integración continua está configurada para correr lo mismo, las ocho pruebas, en Linux y en Windows
-  (`.github/workflows/pruebas.yml`), y guardar la salida como artefacto si algo falla. No hay registro de una ejecución en
-  GitHub (el repositorio no se publicó), ni de las diez corridas seguidas en verde que pide el hito H2.
-- El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `41e489c`, con H2a y H3), dieron 375 chequeos bien en las 8
-  pruebas, dos veces seguidas (corrida informada por la sesión de integración): llamadas externas 49, modelo sin forzar 8,
-  modo de prueba 46, API 88, navegador 93, cliente v0 13, acceso 59, escritorio 19. Se repitió esa tarde en Windows 11 con
-  Python 3.14, sobre el mismo commit: 375 bien, 0 con falla, con el mismo desglose.
-- Chequeos estáticos (sin servidores ni navegador, en segundos): `python herramientas/ci/todos.py` en la PC y
-  `.github/workflows/estatico.yml` en Linux y Windows con Python 3.10 y 3.14. Compilación de Python, `node --check`, JSON de
-  `prompts/` y `docs/contratos/`, versión única, reglas 11 y 12, secretos, dependencias (regla 8) y peso de `static/`. El
-  10/12/2026, en Windows: 9 bien, 0 con falla.
+- `python -m tests` corre las doce pruebas, en modo de prueba y sin servicios reales. Comprueba que el servidor que contesta sea
+  la instancia que levantó; lo repetido entre pruebas está en `tests/comun.py`.
+- La integración continua está configurada para correr lo mismo en Linux y en Windows (`.github/workflows/pruebas.yml`) y guardar
+  la salida como artefacto si algo falla. No hay registro de una ejecución en GitHub (el repositorio no se publicó).
+- El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `b881cd6`), dieron 512 chequeos bien en las 12 pruebas, en
+  Windows 11 con Python 3.14: llamadas externas 49, modelo sin forzar 8, modo de prueba 46, configuración 8, migraciones 44,
+  rutas 7, conjunto de IA 66, API 88, navegador 104, cliente v0 13, acceso 59, escritorio 20. Es una corrida de
+  esta rama de documentación sobre ese commit.
+- Chequeos estáticos: `python herramientas/ci/todos.py` en la PC (el 10/12/2026: 9 bien, 0 con falla) y
+  `.github/workflows/estatico.yml` en Linux y Windows con Python 3.10 y 3.14.
 - Pasar no cambia nada de "Sin verificar": nada de esto toca ElevenLabs, Claude ni un celular real. Los casos para probar a
   mano están en `docs/PRUEBA_MANUAL.md`.
 
@@ -127,6 +144,9 @@ En una computadora con Windows del equipo:
 - La versión 2.4.1 del paquete de Windows en un emulador o en Windows (la 2.4 sí pasó por un emulador; el cambio es de un archivo de Python).
 - El aviso de "guardar contraseña" del navegador durante el ingreso.
 - Los nombres permitidos (S9) con un túnel real de `cloudflared` y con `URL_PUBLICA`.
+- Las migraciones sobre una base real de un usuario de la 2.4.1 (se probaron con una base ficticia armada con el mismo esquema).
+- Los temas nuevos y el tamaño de 56 px en celulares reales, con sol, guantes y un teléfono viejo.
+- El contenido de los avisos de campo, del límite legal y de "Qué se envía y a quién": no los revisó un abogado.
 - Uso con ruido, guantes, jerga y señal real de campo: nada de eso se probó.
 
 ## Límites conocidos (decididos, no olvidados)
@@ -137,7 +157,7 @@ En una computadora con Windows del equipo:
 - **La dirección del celular cambia** cada vez que se abre la aplicación (túnel rápido de `cloudflared`): hay que volver a escanear el QR y a imprimir las etiquetas.
 - **Los criterios de prioridad son ejemplos del equipo,** no una norma ni la matriz de riesgo de ninguna operadora.
 - **Datos sin cifrar** en la carpeta `datos/`. El audio va a ElevenLabs y el texto y la foto a la API de Claude.
-- **Marca:** la presentación del hackathon usa rojo y la aplicación naranja (el rojo quedó reservado para peligro). Falta unificar.
+- **Marca:** la aplicación usa petróleo desde H8b (el rojo quedó reservado para peligro); la presentación del hackathon usa rojo. Falta unificar el material.
 
 ## Pendientes, en orden
 
@@ -146,30 +166,38 @@ En una computadora con Windows del equipo:
 3. **Video con registro real** (sigue pendiente) para reemplazar el que se grabó en modo de prueba (`herramientas/video/README.md`).
 4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado (sigue pendiente).
 5. Que la bandeja del revisor muestre los registros `sin_ordenar` que ya trae `/api/bandeja` (hito H0).
+
+**Pendiente de personas** (no lo hace ningún agente):
+
+- La revisión legal del aviso "Qué se envía y a quién" (T5), de los avisos de campo y del texto del límite legal.
+- Las tareas T1 a T15 de `docs/propuestas/enterprise/roadmap.md` (sociedad, contratos con los proveedores, evaluación de impacto,
+  seguros, firma de código, preguntas al cliente, pruebas en equipos reales, Comisión Mixta y clave real). Ninguna figura como hecha.
+- Que el dueño decida los ADR 0020 a 0024 (en Propuesta) y las decisiones D1 a D9 de `docs/producto/metricas.md`.
 6. Publicar una versión con lo de "Sin publicar" de `CHANGELOG.md`, incluida la corrección de seguridad, y avisar a quien
    tenga la 2.4.x con el túnel abierto.
 7. Lo que sigue está en `docs/HOJA_DE_RUTA.md` y, para el salto a plataforma, en `docs/propuestas/enterprise/roadmap.md`.
 
 Hechos desde el 10/12/2026: Reintentar (ítem 2), la corrección de seguridad S1 y S2, la versión única (`VERSION`), `iniciar.py`
-solo local (S6), los hitos H0 (nada colgado en el servidor), H1 (nada perdido en el celular), H2a (el orquestador verifica su
-servidor; CI en Linux y Windows) y H3 (S3, S5, S9 y S11), el orquestador de pruebas y los chequeos estáticos.
+solo local (S6), los hitos H0 (nada colgado en el servidor), H1 (nada perdido en el celular), H2 (orquestador que verifica su
+servidor, sin puertos fijos, CI en Linux y Windows) y H3 (S3, S5, S9 y S11), H19 (avisos), la parte a de H20, parte de H4 y de
+H8b, el aviso de T5, el orquestador de pruebas y los chequeos estáticos.
 
 ## Organización (10/12/2026)
 
 - Equipo de agentes, uno por área, en `.claude/agents/`. Las propuestas por área y el plan unificado están en
   `docs/propuestas/` y siguen **sin aprobar**, salvo lo que diga cada decisión.
-- Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 y 0008 aceptadas (0004, 0005, 0007 y 0008 el 10/12/2026; en 0001 a
-  0003 falta que una persona confirme la redacción); 0006 y 0011 en estado Propuesta.
-- **Los ADR 0009, 0010 y 0012 a 0019 están en Propuesta, esperando al dueño.** Ninguno está implementado. Los contratos que
-  acompañan a 0012 a 0018 (`docs/contratos/` y `docs/contratos/seguridad/`) también están en Propuesta; qué historia de
-  usuario cubre cada uno está en `docs/producto/trazabilidad.md`.
+- Decisiones (`docs/decisiones/`): 0001 a 0005, 0007 a 0010 y 0012 a 0019 aceptadas (0004, 0005 y 0007 en adelante el
+  10/12/2026; en 0001 a 0003 falta que una persona confirme la redacción); 0006 y 0011 en Propuesta. De las aceptadas, 0009 y
+  0010 están implementadas en parte (H4) y 0012 a 0018 todavía no.
+- **Los ADR 0020 a 0024 (IA proactiva) están en Propuesta, esperando al dueño.** Qué historia de usuario cubre cada contrato
+  está en `docs/producto/trazabilidad.md`.
 - La falla de seguridad crítica de `docs/propuestas/plataforma-y-seguridad.md`, sección 0, ya está corregida en el código
   (ver "Falla de seguridad corregida"), pero no publicada.
 
 ## Hacia una plataforma industrial (propuestas, 10/12/2026)
 
 - `docs/propuestas/enterprise/diagnostico.md`: diagnóstico del código actual contra lo que pide una plataforma industrial.
-- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H27 en sprints de 2 semanas. H0, H1, H2a y H3 ya están en el código (arriba);
+- `docs/propuestas/enterprise/roadmap.md`: hitos H0 a H27 en sprints de 2 semanas. H0 a H3 y H19 ya están en el código, y H4, H8b y H20 en parte (arriba);
   el resto es propuesta del área de arquitectura, con las decisiones que confirmó el dueño anotadas en el mismo archivo.
 - `docs/investigacion/README.md`: investigación para llevar el producto a operadoras, plantas y yacimientos de Vaca Muerta
   (mercado, normativa, campo, integración, instalación y comercial). Es una propuesta sin aprobar; lo que figura "sin
