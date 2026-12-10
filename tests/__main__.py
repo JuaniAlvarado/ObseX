@@ -289,7 +289,7 @@ def preparar_ia_simulada(ctx):
 
 
 def preparar_conjunto_ia(ctx):
-    return [], ()                    # sin servidor: valida tests/datos/ia_proactiva/ (el conjunto de evaluación)
+    return []                        # sin servidor: valida tests/datos/ia_proactiva/ (el conjunto de evaluación)
 
 
 def preparar_api(ctx):
