@@ -211,8 +211,8 @@ Componentes en `app/`:
 
 ## 7. Personalización
 
-- **Temas:** dos, sólidos y sin foto detrás de las pantallas de trabajo. **Sol** (claro de alto contraste) es el que se ve. **Noche** (oscuro) está definido en el CSS (`<html data-tema="noche">`) pero **todavía no hay un control en pantalla para elegirlo** ni se guarda en el teléfono. Marca petróleo (`#0e5c68`; en noche, `#63b9c6`). En el celular, lo tocable mide 56 px; en la bandeja de escritorio, 48 px. El rojo se reserva para riesgo a personas y la prioridad tiene forma además de color.
-- **Diseño:** tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en las variables del bloque `:root` de `static/estilos.css` (marca `--marca`, fondo `--fondo`, texto `--texto`). Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma están al principio de la sección de dibujo de `static/holograma.js` (`CIAN`, `AMBAR`).
+- **Temas:** dos, sólidos y sin foto detrás de las pantallas de trabajo. **Sol** (claro de alto contraste) es el que abre por defecto. **Noche** (oscuro, `<html data-tema="noche">`) se elige con el botón de tema de la cabecera (celular, bandeja y equipos); la elección queda en ese equipo (`localStorage`, clave `obsex.tema`) y se aplica antes de pintar, también sin conexión (`static/tema.js`). La ventana de PC acompaña el tema elegido. Marca petróleo (`#0e5c68`; en noche, `#63b9c6`). En el celular, lo tocable mide 56 px; en la bandeja de escritorio, 48 px. El rojo se reserva para riesgo a personas y la prioridad tiene forma además de color.
+- **Diseño:** tipografía Plus Jakarta Sans, incluida en `static/fonts/` para funcionar sin conexión. Colores y medidas en las variables del bloque `:root` de `static/estilos.css` (marca `--marca`, fondo `--fondo`, texto `--texto`). Íconos en `static/icons/` (`icon-192.png`, `icon-512.png` y `obsex.ico` para Windows); nombre y colores de la aplicación instalable en `static/manifest.webmanifest`. Los colores del holograma también salen de esas variables (`--holo-fondo`, `--holo-rotulo`, `--ambar-400`, `--ambar-950`, `--gris-0`), que `static/holograma.js` lee al dibujar.
 - **Portada:** usa la ilustración `static/portada.svg`. Para usar una foto propia, guardarla como `static/portada.jpg` (con derechos de uso): se ve, apenas, en la pantalla de ingreso (sección 15).
 - **Textos:** `static/index.html`, `static/app.js`, `static/revisor.js`, `static/equipos.js`.
 - **Instructivo:** pasos, textos y modelo en `static/holograma.js` (`INSTRUCTIVOS`). El modelo se arma con cilindros, anillos y cajas; para otro tipo de equipo hay que escribir su función de modelo.
@@ -222,7 +222,7 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye doce conjuntos de pruebas automáticas (512 chequeos el 10/12/2026). Los doce se ejecutan en GitHub Actions con cada cambio, en Linux y en Windows (`.github/workflows/pruebas.yml`, con `python -m tests`); si algo falla, la salida de cada prueba queda guardada como artefacto de la ejecución. Todas corren en modo de prueba, sin llamar a los servicios reales.
+El proyecto incluye doce conjuntos de pruebas automáticas (540 chequeos el 10/12/2026). Los doce se ejecutan en GitHub Actions con cada cambio, en Linux y en Windows (`.github/workflows/pruebas.yml`, con `python -m tests`); si algo falla, la salida de cada prueba queda guardada como artefacto de la ejecución. Todas corren en modo de prueba, sin llamar a los servicios reales.
 
 La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Los servidores falsos y las instancias que arrancan las pruebas toman puertos que elige el sistema. Saltea los puertos ocupados y comprueba, con una huella en la carpeta de datos, que el servidor que contesta sea la instancia que levantó; si no, la prueba falla diciendo que ese puerto lo atiende otro servidor (`--puerto-inicial` cambia desde dónde busca). Si el orquestador falla con una prueba, esa queda como ERROR y siguen las demás. Lo que se repite entre pruebas (chequeo con contador, esperas por sondeo, resumen final) está en `tests/comun.py`. Nunca corre `tests/prueba_claves.py`.
 
@@ -240,9 +240,9 @@ python tests/prueba_api.py http://localhost:8000           # API (88 chequeos)
 python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (49 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
 python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
-python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (104 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (118 chequeos)
 python tests/prueba_config.py                              # dónde quedan .env, datos y registro, sin servidor (8 chequeos)
-python tests/prueba_migraciones.py                         # migraciones y copia previa, sin servidor (44 chequeos)
+python tests/prueba_migraciones.py                         # migraciones y copia previa, sin servidor (43 chequeos)
 python tests/prueba_rutas.py                               # las rutas de app/main.py, sin servidor (7 chequeos)
 python tests/datos/ia_proactiva/validar_conjunto.py        # conjunto de evaluación de la IA proactiva (66 chequeos)
 ```
@@ -251,19 +251,19 @@ La prueba de inicio de sesión necesita una instalación nueva, sin contraseña 
 
 ```bash
 python obsex_pc.py --sin-tunel                             # en otra terminal, con una carpeta de datos vacía
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión y PIN (59 chequeos)
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión y PIN (73 chequeos)
 ```
 
 La ventana de la aplicación de escritorio y el cliente para interfaces externas tienen cada uno su prueba, con su propia instancia (los comandos completos están en la cabecera de cada archivo):
 
 ```bash
-python tests/prueba_escritorio.py http://127.0.0.1:8040                          # aplicación de escritorio (20 chequeos)
+python tests/prueba_escritorio.py http://127.0.0.1:8040                          # aplicación de escritorio (21 chequeos)
 python tests/prueba_cliente_v0.py http://127.0.0.1:8050 http://127.0.0.1:8000    # cliente desde otro origen (13 chequeos)
 ```
 
 Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwright install chromium`.
 
-**Chequeos estáticos.** Antes de la suite hay chequeos que tardan segundos, sin servidores ni navegador: que el Python compile, que el JavaScript se pueda leer (`node --check`), que los JSON de `prompts/` y `docs/contratos/` sean válidos, que la versión sea una sola (`VERSION` y `lanzador.rc`), la regla 12 (lista y versión del service worker), la regla 11 (colores fuera de `:root`, con las excepciones que ya estaban anotadas), secretos versionados, dependencias de ejecución (regla 8) y el peso de `static/`. En la PC se corren todos con:
+**Chequeos estáticos.** Antes de la suite hay chequeos que tardan segundos, sin servidores ni navegador: que el Python compile, que el JavaScript se pueda leer (`node --check`), que los JSON de `prompts/` y `docs/contratos/` sean válidos, que la versión sea una sola (`VERSION` y `lanzador.rc`), la regla 12 (lista y versión del service worker), la regla 11 (colores fuera de `:root`; hoy no queda ninguna excepción en `herramientas/ci/excepciones_regla_11.py`), secretos versionados, dependencias de ejecución (regla 8) y el peso de `static/`. En la PC se corren todos con:
 
 ```bash
 python herramientas/ci/todos.py
