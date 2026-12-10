@@ -23,13 +23,17 @@ Cómo se carga esta sección:
 -->
 
 <!--
-Fuera de esta lista por ser internos (sin cambio para quien usa o instala): los ADR 0004 a 0008 en estado Propuesta
-(7d5dd40), la prueba sin servidor del resumen simulado (tests/prueba_ia_simulada.py, f69bfe8) y el ajuste de
-tests/prueba_acceso.py a la captura que abre en texto (a4c6060).
+Fuera de esta lista por ser internos (sin cambio para quien usa o instala): los ADR de docs/decisiones/ (7d5dd40 y
+siguientes), la prueba sin servidor del resumen simulado (tests/prueba_ia_simulada.py, f69bfe8), los ajustes de
+tests/prueba_acceso.py (a4c6060) y de tests/prueba_navegador.py (ffe9a2e), la clase .texto-riesgo en el revisor y el número
+del service worker (obsex-v5) de ed18886, y los documentos de docs/propuestas/enterprise/ y docs/investigacion/.
 -->
 
 ### Seguridad
 
+- `iniciar.py` escucha solo en esta computadora (127.0.0.1); `--red` lo abre a la red local (0.0.0.0), como ya hacía
+  `obsex_pc.py`, que no cambia. Antes, `iniciar.py` quedaba abierto a la red siempre, y sin `PIN_REVISOR` ni inicio de
+  sesión la bandeja quedaba a la vista de cualquiera en esa red (`iniciar.py`, commit `91fff6a`).
 - La foto y el audio que manda el celular ya no eligen su nombre ni su tipo. La foto se reconoce por sus primeros bytes
   (JPG, PNG o WebP) y se guarda como `{id}.{extensión}` de una lista fija; si no es una imagen, el registro entra sin la
   foto. El audio toma un tipo de una lista fija (si no, `audio/webm`). Guardar y servir comprueban que el archivo quede
@@ -37,8 +41,34 @@ tests/prueba_acceso.py a la captura que abre en texto (a4c6060).
   sin sesión podía escribir un archivo fuera de `datos/`, y una "foto" de tipo `text/html` se abría como página
   (`app/main.py`; `docs/ESTADO.md`, "Falla de seguridad corregida"; commit `03c8b26`).
 
+### Agregado
+
+- Botón **Reintentar** en la bandeja del revisor para un registro que quedó "a mano" por una falla del servicio: vuelve a
+  procesar el relato y el audio guardados (`POST /api/registros/{id}/reintentar`, solo el revisor). Si una persona ya revisó
+  la ficha responde 409 y no la pisa; dos clics lanzan un solo proceso; si sale, suma los intentos y deja escrito por qué
+  había fallado. Probado solo contra un servidor simulado y en modo de prueba (`app/main.py`, `static/revisor.js`, commit
+  `bf3c6fc`).
+- Tiempo de espera configurable para Claude y ElevenLabs: `ANTHROPIC_TIMEOUT_S` y `ELEVENLABS_TIMEOUT_S`, 90 s por defecto
+  (`app/config.py`, commit `60655cc`).
+- `GET /api/bandeja` trae también `sin_ordenar`: los registros que todavía no tienen fichas y no terminaron. La pantalla del
+  revisor todavía no la muestra (`app/main.py`, commit `60655cc`).
+- Celular: un registro o una respuesta a la repregunta que quedó en error dice "Requiere atención." con su botón
+  (Reintentar, Reintentar respuesta), en un rótulo neutro que no usa el rojo de riesgo (`static/app.js`,
+  `static/estilos.css`, commits `ed18886` y `ef65f30`).
+- Archivo `VERSION` en la raíz como fuente única de la versión (hoy 2.4.1). `fuentes_lanzador/construir.sh` corre
+  `comprobar_version.py` y no compila `ObseX.exe` si `lanzador.rc` no coincide (commit `91fff6a`).
+- Para quien desarrolla: `python -m tests` corre las ocho pruebas automáticas, cada una con su instancia recién creada, en
+  modo de prueba y sin leer las claves de `.env`; nunca corre `tests/prueba_claves.py`. Y `docs/PRUEBA_MANUAL.md`, con los
+  casos para probar a mano en dispositivos reales (commits `0d43d0b` y `28eb710`).
+
 ### Cambiado
 
+- "Quitar de la lista" en el celular pide confirmación si el registro o su respuesta no llegaron al servidor, y quita
+  también la respuesta. En el cliente de `integraciones/v0`, quitar algo sin enviar exige `{ confirmado: true }`; el
+  cliente suma los campos `requiereAtencion` y `sinEnviar` (`static/app.js`, `integraciones/v0/obsex-cliente.js`, commit
+  `ed18886`).
+- Aprobar o descartar una ficha de un registro que se está procesando responde 409 ("se está volviendo a ordenar")
+  (`app/main.py`, commit `60655cc`).
 - Celular sin transcripción (modo de prueba sin clave de voz): abre en la vista de texto, la bajada invita a escribir y
   grabar queda como opción secundaria con el aviso de que la voz no se pasa a texto. La repregunta se contesta
   escribiendo. El último modo conocido se recuerda para abrir igual sin señal (`static/app.js`, commit `2256192`).
@@ -52,6 +82,24 @@ tests/prueba_acceso.py a la captura que abre en texto (a4c6060).
 
 ### Corregido
 
+- Un tiempo agotado, una conexión cortada, una página HTML en lugar de JSON (un proxy) o un JSON que no es un objeto, en
+  la llamada a ElevenLabs o a Claude, dejaban el registro en "procesando" para siempre, sin fichas y por eso invisible en la
+  bandeja. Ahora pasa a "a mano" con el motivo, y el proceso corre dentro de un guardián que nunca lo deja en "procesando"
+  (`app/ia.py`, `app/main.py`, commit `60655cc`).
+- Al arrancar, el servidor retoma lo que quedó en "recibido" o "procesando" (un corte de luz, la ventana cerrada), de a
+  uno por vez. Antes nada lo retomaba (commit `60655cc`).
+- Volver a ordenar un registro borraba todas sus fichas, también las que ya había revisado una persona. Ahora solo se
+  reemplazan las pendientes, y dos respuestas simultáneas a la repregunta lanzan un solo reproceso (commit `60655cc`).
+- Una foto de más de 8 MB rechazaba el registro entero; ahora el registro entra sin la foto, con `foto_descartada`
+  (commit `60655cc`).
+- Celular: un 404 al consultar el estado dejaba "Se está ordenando…" para siempre; ahora el registro se reenvía una vez
+  (el envío es idempotente) y, si sigue sin aparecer, queda en error a la vista. Una respuesta a la repregunta rechazada ya no
+  dice "se envía cuando haya conexión" (`static/app.js`, commit `ed18886`).
+- Celular: "Prefiero escribir" mientras se graba detiene el micrófono y conserva lo grabado (`static/app.js`, commit
+  `ed18886`).
+- Con `prefers-reduced-motion`, el botón que graba no late (`static/app.js`, `static/estilos.css`, commits `ed18886` y
+  `ef65f30`).
+- `fuentes_lanzador/lanzador.rc` declaraba la versión 2.3; ahora dice 2.4.1, como `app/main.py` (commit `91fff6a`).
 - El resumen de la ficha en modo de prueba y el de "completar a mano" ya no se cortan a mitad de palabra: cortan en el
   último espacio y terminan en "…", dentro de los 90 caracteres del esquema. La primera oración ya no se parte en números
   como "2.5" ni en códigos como "P-101.A" (`app/ia.py`, commit `f69bfe8`).
@@ -79,8 +127,8 @@ La corrección se hizo después de la prueba con servicios reales del 9/12/2026 
   (`tests/prueba_modelo_sin_forzar.py`).
 
 **Sin verificar:** la corrección no se confirmó todavía con la API real de Claude, y el paquete de Windows con la 2.4.1 no
-se probó en Windows (`docs/ESTADO.md`, "Lo que falló y cómo quedó" y "Sin verificar"). El lanzador todavía declara la 2.3
-(`fuentes_lanzador/lanzador.rc`).
+se probó en Windows (`docs/ESTADO.md`, "Lo que falló y cómo quedó" y "Sin verificar"). El lanzador de esta versión declaraba la 2.3
+(`fuentes_lanzador/lanzador.rc`); se corrigió después (ver "Sin publicar").
 
 ## 2.4 - sin fecha registrada
 

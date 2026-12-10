@@ -44,6 +44,7 @@ Opciones de `iniciar.py`:
 | Opción | Efecto |
 |---|---|
 | `--puerto N` | Puerto del servidor (por defecto, 8000). |
+| `--red` | Acepta conexiones de la red local (escucha en 0.0.0.0). Sin esta opción, el servidor escucha solo en esta computadora (127.0.0.1). Sin `PIN_REVISOR` ni inicio de sesión, con `--red` la bandeja queda abierta para cualquiera en esa red: definí uno de los dos antes. |
 | `--limpiar` | Borra los datos guardados (registros, audios, fotos y equipos agregados) antes de arrancar. Útil para empezar una presentación desde cero. |
 
 ### Modo de prueba
@@ -51,7 +52,7 @@ Opciones de `iniciar.py`:
 Si no hay claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla (aviso amarillo y etiqueta "simulado" en cada registro). En este modo:
 
 - La estructuración del relato se hace con reglas por palabras clave, no con un modelo de lenguaje.
-- El audio no se transcribe: el relato se carga escribiendo.
+- El audio no se transcribe: la pantalla de captura abre en la vista de texto y grabar queda como opción secundaria, con el aviso de que la voz no se pasa a texto. La repregunta también se contesta escribiendo.
 
 Sirve para recorrer el flujo completo sin depender de servicios externos.
 
@@ -69,7 +70,7 @@ La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.en
 | `ANTHROPIC_TIMEOUT_S` | No | Segundos que se espera la respuesta de Claude antes de cortar (cada intento). Por defecto 90; vale un número entre 1 y 600, y cualquier otro valor deja los 90. |
 | `ELEVENLABS_TIMEOUT_S` | No | Lo mismo para la transcripción. Por defecto 90. |
 | `USUARIOS` | No | Correos habilitados para iniciar sesión, con el formato `correo\|Nombre\|rol` separados por coma. Roles: `operador` o `revisor`. Vacío: valen los dos de ejemplo (`martin@obsex.demo`, operador, y `hse@obsex.demo`, revisor). Ver sección 14. |
-| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Si queda vacío, el panel está abierto. |
+| `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Desde la propia computadora no se pide. Si queda vacío, la aplicación de escritorio (`obsex_pc.py`) genera uno al arrancar (sección 12); con `iniciar.py` el panel queda abierto, y con `iniciar.py --red`, abierto para cualquiera en la red local. |
 | `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
 | `MODO` | No | `simulado` fuerza el modo de prueba aunque haya claves. |
 | `ORIGENES_PERMITIDOS` | No | Direcciones autorizadas a llamar a la API desde otra página (CORS), separadas por coma. Vacío permite cualquiera; para un despliegue real conviene limitarlo. |
@@ -96,7 +97,7 @@ cloudflared tunnel --url http://localhost:8000
 
 Abrir en el celular la dirección `https://….trycloudflare.com` que muestra el comando.
 
-**Android en la misma red, sin túnel.** En Chrome del celular, abrir `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, agregar `http://IP-DE-LA-COMPUTADORA:8000` (la IP la muestra `iniciar.py`), activar la opción y reiniciar Chrome.
+**Android en la misma red, sin túnel.** En Chrome del celular, abrir `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, agregar `http://IP-DE-LA-COMPUTADORA:8000`, activar la opción y reiniciar Chrome. El servidor tiene que arrancar con `python iniciar.py --red`, que además muestra esa IP; sin `--red` solo acepta conexiones de la propia computadora.
 
 Para un despliegue estable conviene un servidor con dominio propio y certificado https.
 
@@ -122,7 +123,12 @@ Los equipos incluidos son datos de ejemplo. Se agregan o corrigen desde la misma
 - Foto opcional, reducida a 1280 px antes de enviarse.
 - Equipo y nombre de quien registra, ambos opcionales.
 - Todo se guarda primero en el celular (IndexedDB) y se envía cuando hay conexión. Cada registro tiene un identificador único, por lo que los reintentos nunca generan duplicados. Se reintenta al volver la conexión, al abrir la aplicación, con el botón de envío y periódicamente.
-- Tras el envío se muestra el estado, la prioridad sugerida, el aviso **Avisar ya** si hay peligro inmediato y la repregunta, que se responde por voz o por escrito.
+- Tras el envío se muestra el estado, la prioridad sugerida, el aviso **Avisar ya** si hay peligro inmediato y la repregunta, que se responde por voz o por escrito (solo por escrito si no hay transcripción, como en el modo de prueba sin clave de voz).
+- Un registro o una respuesta a la repregunta que quedó en error dice **Requiere atención.** con su botón (Reintentar, Reintentar respuesta).
+- Si el servidor responde que no tiene un registro ya enviado (404), el celular lo reenvía una vez; si sigue sin aparecer, queda en error a la vista.
+- **Quitar de la lista** pide confirmación si el registro o su respuesta todavía no llegaron al servidor, porque se perderían.
+- **Prefiero escribir** mientras se graba detiene el micrófono y conserva lo grabado.
+- Con la preferencia del sistema de reducir el movimiento (`prefers-reduced-motion`), el botón que graba no late.
 
 Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 
@@ -138,6 +144,7 @@ Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 - Todos los campos son editables. Los marcados **inferido por la IA** no fueron dichos explícitamente sino deducidos; los faltantes se muestran en rojo.
 - Aprobar sin cambios deja el registro como "aprobada"; con cambios, como "corregida". Un registro aprobado se puede **marcar como resuelto** y reabrir.
 - Un registro que quedó **"a mano" por una falla del servicio** muestra el botón **Reintentar** en el "Aviso del sistema": vuelve a procesar el relato y el audio guardados. Mientras trabaja dice "Reintentando…" y no se puede volver a apretar; si sale, abre la ficha nueva; si vuelve a fallar, muestra el motivo y deja intentarlo de nuevo. El botón no aparece si una persona ya revisó esa ficha.
+- Si la observación abierta deja de estar en el filtro elegido, el detalle se vacía y lo avisa. No se vacía si hay cambios sin guardar ni justo después de aprobar o descartar.
 - Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF").
 
 ### Equipos (`/equipos.html`)
@@ -147,8 +154,8 @@ Alta y edición de equipos, y generación de la hoja de QR imprimible.
 ## 6. Funcionamiento del servidor
 
 1. Recibe el registro y guarda audio y foto en `datos/`. El nombre de cada archivo es siempre `{id}.{extensión}`, con la extensión sacada de una lista fija: la foto se reconoce por sus primeros bytes (JPG, PNG o WebP) y el audio por su tipo, que si no figura en la lista queda como `audio/webm`. Si la foto no es una de esas tres o pasa de 8 MB, el registro entra igual sin la foto y la respuesta lo indica con `"foto_descartada": true` (rechazarlo haría que el celular lo descarte entero). Un audio de más de 25 MB sí da 413.
-2. Transcribe el audio con ElevenLabs.
-3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
+2. Transcribe el audio con ElevenLabs. Si el modelo de transcripción configurado responde HTTP 422, prueba una vez con `scribe_v2`.
+3. Estructura el relato con Claude usando una herramienta definida por el esquema de `prompts/esquema_respuesta.json`, que se pide como obligatoria (`tool_choice`). Si el modelo rechaza la herramienta obligatoria con HTTP 400, el pedido se repite sin obligarla, con la instrucción de usarla y más lugar para la respuesta; el servidor lo recuerda por modelo mientras está abierto y acepta la ficha también si llega como texto. El código del equipo leído por QR se incluye al principio del mensaje.
 4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
 5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado. Cuenta como falla todo lo que no sea una respuesta válida: error HTTP, sin conexión, tiempo agotado (`ANTHROPIC_TIMEOUT_S`, `ELEVENLABS_TIMEOUT_S`), conexión cortada, una página HTML en lugar de JSON (un proxy) o un JSON que no es un objeto. Además, el proceso corre dentro de un guardián: si algo falla fuera de lo previsto, el registro queda "a mano" con "Falla interna al procesar (…)" y nunca en "procesando". Si lo que falla es incorporar la respuesta a la repregunta, el registro vuelve a "listo" con sus fichas y el aviso, sin borrar nada.
 6. **Reintentar** (`POST /api/registros/{id}/reintentar`, solo el revisor): vuelve a correr los pasos 2 a 5 con lo guardado. Solo actúa sobre un registro en "a mano" cuya observación nadie revisó; si una persona ya la aprobó, corrigió o descartó, responde 409 y no la pisa. Es idempotente: si el registro ya se está procesando o ya quedó listo, responde 200 con `"duplicado": true` y no lanza otro proceso. Si sale bien, conserva lo anterior: suma los intentos y deja en el aviso "Ordenada al reintentar. Antes había fallado: …". Sin clave de voz, un audio vuelve a quedar "a mano" con el mismo motivo.
@@ -160,11 +167,13 @@ Componentes en `app/`:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `main.py` | Rutas de la API, exportación CSV y servicio de archivos estáticos. |
+| `main.py` | Rutas de la API (celular, revisor, equipos, inicio de sesión, aplicación de PC y foto de fondo), exportación CSV, servicio de archivos estáticos y retomar al arrancar. |
 | `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
 | `db.py` | Esquema SQLite y equipos de ejemplo. |
 | `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
-| `config.py` | Lectura de `.env` y carpetas de datos. |
+| `config.py` | Lectura de `.env`, modos, tiempos de espera y carpetas de datos. |
+| `acceso.py` | Correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos. |
+| `pc.py` | Estado que comparte el servidor con la aplicación de escritorio (túnel, PIN generado). |
 
 ## 7. Personalización
 
@@ -178,7 +187,17 @@ Los criterios de prioridad y el contenido del instructivo son ejemplos definidos
 
 ## 8. Pruebas y estado de validación
 
-El proyecto incluye ocho conjuntos de pruebas automáticas, que se ejecutan en GitHub Actions con cada cambio (la del modo de prueba de `app/ia.py` todavía no está en el flujo). Todas corren en modo de prueba, sin llamar a los servicios reales.
+El proyecto incluye ocho conjuntos de pruebas automáticas (335 chequeos el 10/12/2026). Siete se ejecutan en GitHub Actions con cada cambio (`.github/workflows/pruebas.yml`); la del modo de prueba de `app/ia.py` todavía no está en ese flujo. Todas corren en modo de prueba, sin llamar a los servicios reales.
+
+La forma más simple de correrlas es el orquestador, que levanta cada prueba con su propia instancia recién creada, en puertos libres desde 8600, con datos temporales, `MODO=simulado` y las claves de `.env` neutralizadas, y apaga todo al terminar aunque algo falle. Nunca corre `tests/prueba_claves.py`.
+
+```bash
+python -m tests                      # las ocho
+python -m tests api navegador        # solo esas (python -m tests --lista muestra los nombres)
+python -m tests --registros salida/  # deja ahí la salida de cada prueba y de cada servidor
+```
+
+Cada una también se puede correr sola:
 
 ```bash
 python iniciar.py                                          # en otra terminal
@@ -186,7 +205,7 @@ python tests/prueba_api.py http://localhost:8000           # API (74 chequeos)
 python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (49 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
 python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
-python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (73 chequeos)
+python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (89 chequeos)
 ```
 
 La prueba de inicio de sesión necesita una instalación nueva, sin contraseña definida, abierta con la aplicación de escritorio:
@@ -212,9 +231,9 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 | Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, Reintentar, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
 | Modo de prueba de `app/ia.py` | Resumen cortado por palabra sin pasar de 90 caracteres ni inventar texto (relatos cortos, largos, con una palabra muy larga y vacíos) y rótulo "simulado". |
 | Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |
-| Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
+| Aplicación de escritorio | Con túnel y navegador de mentira (`tests/falsos/`: en bash para Linux y en Python, `cloudflared.py` y `navegador.py`, para Windows; `obsex_pc.py` corre con el mismo Python las rutas que terminan en `.py`): oferta de definir la contraseña, barra de estado, bandeja dentro de la ventana, hoja de QR con la dirección del túnel, pestaña Celular, foto de fondo y apagado. |
 | Cliente externo | `integraciones/v0/obsex-cliente.js` desde otro origen: CORS, cola sin conexión, envío único y repregunta. |
-| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque), hoja de QR verificada con un lector de QR real y botón Reintentar del revisor (visible solo en registros "a mano", estado de carga y error). |
+| Interfaz | Con micrófono simulado: corte de conexión, grabación, recarga sin conexión, QR sin conexión, reconexión con envío único, informe, holograma (dibujo, movimiento, resaltado y toque), hoja de QR verificada con un lector de QR real y botón Reintentar del revisor (visible solo en registros "a mano", estado de carga y error). Captura que abre en texto sin transcripción, detalle del revisor que se vacía al cambiar de filtro, "Quitar" con confirmación, "Requiere atención", reenvío ante un 404, micrófono que se apaga al pasar a escribir, botón sin latido con `prefers-reduced-motion`, y que el rótulo "simulado" y la barra de peligro siguen a la vista. |
 
 **Pendiente de validar en condiciones reales:**
 
@@ -292,6 +311,8 @@ Para cerrar ObseX, se cierra la ventana o se usa el botón **Apagar ObseX**.
 - La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecutable no tiene firma digital: se abre con **Más información → Ejecutar de todas formas**.
 - En macOS o Linux: `pip install -r requirements.txt` y `python3 obsex_pc.py`. Opciones: `--puerto`, `--sin-tunel`, `--red` (acepta conexiones de la red local) y `--limpiar`.
 
+**Versión.** El archivo `VERSION` de la raíz es la fuente única del número (hoy 2.4.1). `fuentes_lanzador/comprobar_version.py` comprueba que `lanzador.rc` (y el `VERSION` escrito en `app/main.py`, mientras siga ahí) coincidan con él; `construir.sh` lo corre y no compila si no coinciden.
+
 **Compilar el lanzador.** El código fuente está en `fuentes_lanzador/` (`lanzador.c` y `lanzador.rc`). Desde Linux o macOS, con Zig instalado (`pip install ziglang`):
 
 ```bash
@@ -319,6 +340,8 @@ En `integraciones/v0/`:
 | `README.md` | Pasos de configuración y publicación. |
 
 El servidor acepta pedidos desde otros orígenes (CORS); `ORIGENES_PERMITIDOS` limita cuáles. Las claves de los servicios quedan siempre en el servidor.
+
+El cliente sigue las mismas reglas que el celular: marca con `requiereAtencion` lo que quedó en error y con `sinEnviar` lo que todavía no llegó al servidor, reenvía una vez ante un 404, y para quitar algo sin enviar exige `{ confirmado: true }`.
 
 Frente a la interfaz propia, una interfaz externa sin service worker no abre sin conexión si no estaba abierta antes, y no incluye el instructivo 3D (se puede sumar cargando `static/holograma.js`).
 
