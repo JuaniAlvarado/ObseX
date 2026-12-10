@@ -92,7 +92,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | 186 chequeos automáticos (API, integraciones, interfaz, inicio de sesión, aplicación de escritorio y cliente externo, con Playwright) en GitHub Actions |
+| Calidad | Ocho conjuntos de pruebas automáticas (API, integraciones, modo de prueba, interfaz, inicio de sesión, aplicación de escritorio y cliente externo, con Playwright); siete corren en GitHub Actions |
 
 ## Inicio rápido
 
@@ -136,7 +136,8 @@ fuentes_lanzador/ código fuente del lanzador ObseX.exe
 tests/            pruebas automáticas
 scripts/          utilidades (generación de capturas)
 herramientas/     guiones para grabar el video de demostración
-docs/             guía técnica, estado, hoja de ruta, material del hackathon y capturas
+docs/             guía técnica, estado, hoja de ruta, decisiones (ADR), propuestas, cómo contribuir, material del hackathon y capturas
+.claude/agents/   definiciones del equipo de agentes de Claude Code, uno por área
 CLAUDE.md         contexto e instrucciones para trabajar el proyecto con Claude Code
 iniciar.py        arranque del servidor
 obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y ventana)
@@ -147,14 +148,15 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
 python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API: 41 chequeos
-python tests/prueba_llamadas_externas.py                   # integraciones: 18 chequeos
-python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria: 8 chequeos
-python tests/prueba_navegador.py http://localhost:8000     # interfaz: 52 chequeos
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión: 35 chequeos (ver la guía)
+python tests/prueba_api.py http://localhost:8000           # API
+python tests/prueba_llamadas_externas.py                   # integraciones
+python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria
+python tests/prueba_ia_simulada.py                         # resumen del modo de prueba, sin servidor
+python tests/prueba_navegador.py http://localhost:8000     # interfaz
+python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión (ver la guía)
 ```
 
-La aplicación de escritorio (19 chequeos) y el cliente para interfaces externas (13) tienen sus propias pruebas; cada una necesita su instancia y lo explica en la cabecera del archivo.
+La aplicación de escritorio y el cliente para interfaces externas tienen sus propias pruebas; cada una necesita su instancia y lo explica en la cabecera del archivo.
 
 El detalle de qué cubre cada conjunto y qué falta validar en condiciones reales está en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
