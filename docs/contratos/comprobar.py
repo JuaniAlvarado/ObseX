@@ -7,8 +7,9 @@ Qué hace:
 2. Cada ejemplo valido_*.json pasa el esquema y el chequeo de coherencia; cada invalido_*.json falla en alguno de los dos.
 3. La máquina de estados de la cola (cola_transiciones.json): cada estado tiene una entrada y una salida hacia otro nodo,
    todos se alcanzan desde 'inicio' y desde todos se llega a 'fin'.
-4. Las migraciones del ADR 0013: aplica los bloques '-- subir' sobre una base temporal con el esquema de hoy, prueba los CHECK
-   y el trigger con filas ficticias, aplica los '-- bajar' al revés y verifica que el esquema quede igual.
+4. Las migraciones del ADR 0013 (y las de campo, ADR 0025, y de la IA proactiva, ADR 0020 a 0022, en el orden de su tabla):
+   aplica los bloques '-- subir' sobre una base temporal con el esquema de hoy, prueba los CHECK y los triggers con filas
+   ficticias, aplica los '-- bajar' al revés y verifica que el esquema quede igual.
 
 No importa app.bd ni app.config (no lee .env): el esquema de hoy son las tablas de la migración 0001
 (app/bd/migraciones/m0001_esquema_2_4_1.py), leídas del texto del archivo.
@@ -40,6 +41,8 @@ ESQUEMAS = {
     "copiloto_respuesta": "copiloto_respuesta.schema.json",
     "alerta_patron": "alerta_patron.schema.json",
     "sugerencia_capa": "sugerencia_capa.schema.json",
+    "estado_equipo": "estado_equipo.schema.json",
+    "ronda": "ronda.schema.json",
 }
 ESTADO_POR_FUENTE = {"relato": "dicho", "declarado": "dicho", "foto": "deducido", "deducido": "deducido", None: "faltante"}
 
@@ -73,11 +76,41 @@ def _coherencia_campo(nombre, cm):
     return errs
 
 
+# ADR 0025, decisión 3: en una positiva estos campos no corresponden (los dos de riesgo arman la prioridad)
+NO_APLICA_POSITIVA = ("potencial_dano", "prioridad_sugerida", "riesgo_probabilidad", "riesgo_severidad")
+
+
+def es_positiva(o):
+    """Sin el campo, con valor nulo o false, es una condición (fichas viejas)."""
+    return (o["campos"].get("positiva") or {}).get("valor") is True
+
+
+def _coherencia_positiva(o, ruta):
+    """La declara el operario o la dice el relato; sin prioridad, potencial de daño ni urgencia (ADR 0025)."""
+    if not es_positiva(o):
+        return []
+    errs = []
+    fuente = o["campos"]["positiva"]["fuente"]
+    if fuente not in ("declarado", "relato"):
+        errs.append(f"{ruta}.campos.positiva: una positiva no se deduce (fuente {fuente!r}): la declara el operario o la "
+                    "dice el relato")
+    for k in NO_APLICA_POSITIVA:
+        if o["campos"][k]["valor"] is not None:
+            errs.append(f"{ruta}.campos.{k}: una positiva no lleva {k}")
+    pi = o["peligro_inmediato"]
+    if pi.get("valor") is True or pi.get("confirmar_urgencia"):
+        errs.append(f"{ruta}.peligro_inmediato: una positiva no es urgente")
+    if o["motivo_prioridad"]:
+        errs.append(f"{ruta}.motivo_prioridad: una positiva no lleva motivo de prioridad")
+    return errs
+
+
 def _coherencia_obs(o, ruta):
     errs = []
     for k, cm in o["campos"].items():
         errs += _coherencia_campo(f"{ruta}.campos.{k}", cm)
     errs += _coherencia_campo(f"{ruta}.peligro_inmediato", o["peligro_inmediato"])
+    errs += _coherencia_positiva(o, ruta)
     return errs
 
 
@@ -106,10 +139,19 @@ def coherencia_observacion_v1(x):
     if x["propuesta_ia"] is not None:
         errs += _coherencia_obs(x["propuesta_ia"], "$.propuesta_ia")
     campos = x["ficha"]["campos"]
-    if sorted(x["faltantes"]) != sorted(k for k, v in campos.items() if v["estado"] == "faltante"):
+    positiva = es_positiva(x["ficha"])
+    # 'positiva' no es un dato que falte ni que se infiera; en una positiva, los campos que no corresponden tampoco faltan
+    no_cuentan = {"positiva"} | (set(NO_APLICA_POSITIVA) if positiva else set())
+    if sorted(x["faltantes"]) != sorted(k for k, v in campos.items() if v["estado"] == "faltante" and k not in no_cuentan):
         errs.append("$.faltantes no coincide con los campos 'faltante' de la ficha")
-    if sorted(x["inferido"]) != sorted(k for k, v in campos.items() if v["estado"] == "deducido"):
+    if sorted(x["inferido"]) != sorted(k for k, v in campos.items() if v["estado"] == "deducido" and k != "positiva"):
         errs.append("$.inferido no coincide con los campos 'deducido' de la ficha")
+    if x.get("positiva", False) != positiva:
+        errs.append("$.positiva no coincide con ficha.campos.positiva (sin el campo, es una condición)")
+    if positiva and (x["resuelta"] or x["resuelta_en"] is not None):
+        errs.append("una positiva no se resuelve: queda fuera de abiertas y de resueltas")
+    if positiva and x["peligro_inmediato"]["valor"] is True:
+        errs.append("$.peligro_inmediato: una positiva no es urgente")
     h = campos["hora_observacion"]
     if (x["hora_observacion"]["valor"], x["hora_observacion"]["estado"]) != (h["valor"], h["estado"]):
         errs.append("$.hora_observacion no coincide con la de la ficha")
@@ -423,10 +465,106 @@ def coherencia_sugerencia(s):
     return errs
 
 
+# ---- Capacidades de campo (ADR 0025)
+
+def coherencia_estado_equipo(e):
+    """Decisión 2: la vista pública no lleva persona y solo muestra lo vigente, con la hora de la copia; poner pide texto."""
+    errs = []
+    if e["vista"] == "publica":
+        if e["actor"] is not None:
+            errs.append("la vista pública (QR, lista de equipos) no dice quién lo puso")
+        if e["accion"] != "puesto":
+            errs.append("la vista pública muestra solo lo vigente")
+        if not e["copia_en"]:
+            errs.append("la vista pública lleva la hora de la copia (copia_en)")
+    else:
+        if e["actor"] is None:
+            errs.append("la vista interna dice quién lo puso o lo levantó")
+        if e["copia_en"] is not None:
+            errs.append("copia_en es solo de la vista pública")
+    if e["accion"] == "puesto" and not (e["texto"] or "").strip():
+        errs.append("poner un estado crítico pide texto")
+    return errs
+
+
+def _coherencia_resultado(resultado, motivo, ruta):
+    if (resultado == "no_accesible") != bool((motivo or "").strip()):
+        return [f"{ruta}: el motivo va solo y siempre en 'no_accesible'"]
+    return []
+
+
+def coherencia_ronda(r):
+    """Decisión 4: ordena la secuencia; motivo en no_accesible; registro en con_novedad, que no se marca visto; huecos a la
+    vista."""
+    errs = []
+    secs = [i["secuencia"] for i in r["items"]]
+    if any(s < 1 for s in secs):
+        errs.append("la secuencia empieza en 1")
+    if len(set(secs)) != len(secs):
+        errs.append("dos ítems con la misma secuencia")
+    if secs != sorted(secs):
+        errs.append("los ítems van en orden de secuencia, no de hora")
+    for i in r["items"]:
+        ruta = f"$.items[secuencia {i['secuencia']}]"
+        errs += _coherencia_resultado(i["resultado"], i["motivo"], ruta)
+        if (i["resultado"] == "con_novedad") != (i["registro_id"] is not None):
+            errs.append(f"{ruta}: el registro va solo y siempre en 'con_novedad'")
+        if i["resultado"] == "con_novedad" and i["visto"] is not None:
+            errs.append(f"{ruta}: una novedad no se marca vista: se revisa en la bandeja")
+    if (r["cerrada_cliente"] is None) != (r["items_declarados"] is None):
+        errs.append("cerrada_cliente e items_declarados van juntos")
+    if r["items_declarados"] is not None and secs and max(secs) > r["items_declarados"]:
+        errs.append("hay una secuencia mayor que items_declarados")
+    tope = r["items_declarados"] if r["items_declarados"] is not None else max(secs, default=0)
+    esperado = sorted(set(range(1, tope + 1)) - set(secs))
+    if sorted(r["faltan"]) != esperado:
+        errs.append(f"faltan dice {sorted(r['faltan'])} y los huecos son {esperado}: un hueco no se saltea")
+    return errs
+
+
+CAMPOS_RONDA_COLA = ("ronda_id", "secuencia", "resultado", "motivo", "como", "items_declarados", "iniciada_cliente",
+                     "cerrada_cliente")
+
+
+def coherencia_cola(it):
+    """ADR 0025: un ítem de ronda lleva secuencia; la novedad va como registro; el cierre lleva cuántos ítems hubo."""
+    errs = []
+    g = it.get
+    sec = g("secuencia")
+    sec_ok = isinstance(sec, int) and not isinstance(sec, bool) and sec >= 1
+    if it["tipo"] == "ronda_item":
+        if not g("ronda_id"):
+            errs.append("un ítem de ronda lleva ronda_id")
+        if not sec_ok:
+            errs.append("un ítem de ronda lleva secuencia entera desde 1 (la hora del celular no ordena)")
+        if g("resultado") not in ("sin_novedad", "no_accesible"):
+            errs.append("un ronda_item es 'sin_novedad' o 'no_accesible'; una novedad va como registro, con su relato")
+        errs += _coherencia_resultado(g("resultado"), g("motivo"), "$")
+        if not g("como") or not g("equipo"):
+            errs.append("un ítem de ronda dice qué equipo y cómo se identificó (qr o selector)")
+        if it["adjuntos"]:
+            errs.append("un ítem de ronda sin relato no lleva adjuntos")
+    elif it["tipo"] == "ronda_cierre":
+        n = g("items_declarados")
+        if not g("ronda_id") or not g("cerrada_cliente") or not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            errs.append("el cierre lleva ronda_id, cerrada_cliente e items_declarados")
+        if sec is not None or it["adjuntos"]:
+            errs.append("el cierre no lleva secuencia ni adjuntos")
+    elif it["tipo"] == "registro" and g("ronda_id"):
+        if not sec_ok or g("resultado") != "con_novedad" or not g("como"):
+            errs.append("un registro de una ronda es 'con_novedad', con su secuencia y cómo se identificó el equipo")
+        if g("motivo") is not None or g("items_declarados") is not None:
+            errs.append("una novedad no lleva motivo ni items_declarados")
+    else:
+        errs += [f"{k} es solo de la ronda" for k in CAMPOS_RONDA_COLA if g(k) is not None]
+    return errs
+
+
 COHERENCIA = {"ficha_v2": coherencia_ficha, "observacion_v1": coherencia_observacion_v1,
               "capa": coherencia_capa, "traspaso": coherencia_traspaso, "grupo": coherencia_grupo,
               "copiloto_respuesta": coherencia_copiloto, "alerta_patron": coherencia_alerta,
-              "sugerencia_capa": coherencia_sugerencia}
+              "sugerencia_capa": coherencia_sugerencia, "estado_equipo": coherencia_estado_equipo,
+              "ronda": coherencia_ronda, "cola": coherencia_cola}
 
 
 # ------------------------------------------------------------------ 1 y 2: esquemas y ejemplos
@@ -527,7 +665,7 @@ def _esquema_de_hoy():
     raise RuntimeError(f"no encontré TABLAS en {MIGRACION_0001.relative_to(RAIZ).as_posix()}")
 
 
-ADR_CON_MIGRACIONES = ["0013-modelo-de-datos-extendido.md", "0020-agrupacion-de-reportes.md",
+ADR_CON_MIGRACIONES = ["0013-modelo-de-datos-extendido.md", "0025-capacidades-de-campo.md", "0020-agrupacion-de-reportes.md",
                        "0021-copiloto-preguntale-a-obsex.md", "0022-patrones-y-sugerencia-de-capa.md"]
 
 
@@ -658,7 +796,8 @@ def _comprobar_seguridad(c):
 
 
 def _comprobar_ia_proactiva(c):
-    """Migraciones 0015 a 0019 (ADR 0020 a 0022): FTS5, grupos, sugerencias, patrones y copiloto."""
+    """Migraciones 0020 a 0024 (ADR 0020 a 0022, que todavía las citan como 0015 a 0019): FTS5, grupos, sugerencias,
+    patrones y copiloto."""
     chequeo("la carga inicial de fichas_texto trae las observaciones de antes",
             c.execute("SELECT COUNT(*) FROM fichas_texto WHERE registro_id='r1'").fetchone()[0] == 1)
     c.execute("INSERT INTO fichas_texto (texto, registro_id, idx, sitio) "
@@ -740,12 +879,103 @@ def _comprobar_ia_proactiva(c):
     chequeo("una consulta del copiloto se guarda", not _falla_sql(c, cp, ("cp1", "¿Cuántas eléctricas?", "respondida")))
 
 
+def _comprobar_campo(c):
+    """Migraciones 0015 a 0017 (ADR 0025): estado crítico de equipo, positivas y ronda."""
+    c.execute("INSERT OR IGNORE INTO sitios (id, nombre, creado) VALUES ('pad-07', 'Locación de ejemplo', 'c')")
+    c.execute("INSERT INTO equipos (codigo, nombre, sitio) VALUES ('K-7', 'Compresor de otro sitio', 'pad-07')")
+    ee = ("INSERT INTO estados_equipo (id, sitio, equipo, accion, tipo, texto, usuario_id, rol, en) "
+          "VALUES (?, 'principal', ?, ?, ?, ?, 'usr-sup-01', ?, 'e')")
+    chequeo("estado crítico: poner sin texto se rechaza",
+            _falla_sql(c, ee, ("e0", "P-101", "puesto", "etiqueta_roja", " ", "supervisor_turno")))
+    chequeo("estado crítico: un operario no lo pone",
+            _falla_sql(c, ee, ("e0", "P-101", "puesto", "etiqueta_roja", "x", "operario")))
+    chequeo("estado crítico: la IA no lo pone (no es un rol)",
+            _falla_sql(c, ee, ("e0", "P-101", "puesto", "etiqueta_roja", "x", "ia")))
+    chequeo("estado crítico: una supervisora pone una etiqueta roja",
+            not _falla_sql(c, ee, ("e1", "P-101", "puesto", "etiqueta_roja", "Sello con pérdida", "supervisor_turno")))
+    chequeo("estado crítico: poner otra vez la misma vigente se rechaza",
+            _falla_sql(c, ee, ("e2", "P-101", "puesto", "etiqueta_roja", "otra", "analista_hse"), por="vigente"))
+    chequeo("estado crítico: levantar un tipo que no está vigente se rechaza",
+            _falla_sql(c, ee, ("e2", "P-101", "levantado", "restriccion", None, "analista_hse"), por="vigente"))
+    chequeo("estado crítico: un equipo de otro sitio se rechaza",
+            _falla_sql(c, ee, ("e2", "K-7", "puesto", "restriccion", "x", "analista_hse"), por="sitio"))
+    chequeo("estado crítico: se levanta y se vuelve a poner, y quedan las tres filas",
+            not _falla_sql(c, ee, ("e3", "P-101", "levantado", "etiqueta_roja", None, "analista_hse"))
+            and not _falla_sql(c, ee, ("e4", "P-101", "puesto", "etiqueta_roja", "Otra vez", "analista_hse"))
+            and c.execute("SELECT COUNT(*) FROM estados_equipo WHERE equipo='P-101'").fetchone()[0] == 3)
+    chequeo("estado crítico: el historial no se edita",
+            _falla_sql(c, "UPDATE estados_equipo SET texto='x' WHERE id='e1'", por="solo agregado"))
+    chequeo("estado crítico: el historial no se borra",
+            _falla_sql(c, "DELETE FROM estados_equipo WHERE id='e1'", por="solo agregado"))
+    chequeo("estado crítico: no toca equipos.estado (convive con 0012)",
+            c.execute("SELECT estado FROM equipos WHERE codigo='P-101'").fetchone()[0] == "activo")
+    # positivas
+    c.execute("INSERT INTO registros (id, recibido, estado) VALUES ('r3', '2026-12-10T12:00:00+00:00', 'listo')")
+    c.execute("INSERT INTO observaciones (registro_id, idx, datos_ia, datos_final, estado, origen) "
+              "VALUES ('r3', 0, '{}', '{}', 'aprobada', 'ia')")
+    chequeo("positiva: las observaciones de antes quedan como condición",
+            c.execute("SELECT positiva FROM observaciones WHERE registro_id='r1'").fetchone()[0] == 0)
+    chequeo("positiva: sin quién la marcó se rechaza",
+            _falla_sql(c, "UPDATE observaciones SET positiva=1 WHERE registro_id='r3'"))
+    chequeo("positiva: la IA no la marca (solo propone)",
+            _falla_sql(c, "UPDATE observaciones SET positiva=1, positiva_por='ia' WHERE registro_id='r3'"))
+    chequeo("positiva: la declara el operario",
+            not _falla_sql(c, "UPDATE observaciones SET positiva=1, positiva_por='operario' WHERE registro_id='r3'"))
+    chequeo("positiva: no entra a una serie de recurrencia",
+            _falla_sql(c, "UPDATE observaciones SET serie='r3/0', serie_por='reglas' WHERE registro_id='r3'"))
+    chequeo("positiva: no lleva CAPA (trigger)",
+            _falla_sql(c, "INSERT INTO acciones (id, registro_id, idx, descripcion, responsable, nivel, plazo_horas, "
+                          "plazo_rotulo, vence_en, creada_por, creada_en, modificado_en) VALUES ('a9', 'r3', 0, 'x', 'm', "
+                          "'bajo', 72, 'ejemplo', 'v', 'h', 'c', 'm')", por="positiva"))
+    chequeo("positiva: una observación con CAPA vigente no pasa a positiva",
+            _falla_sql(c, "UPDATE observaciones SET positiva=1, positiva_por='revisor', serie=NULL, serie_por=NULL "
+                          "WHERE registro_id='r1'", por="CAPA"))
+    # ronda
+    ro = ("INSERT INTO rondas (id, sitio, reportante, usuario_id, firma, recibida, modificado_en) "
+          "VALUES (?, 'principal', 'Operario de ejemplo', ?, ?, 'r', 'm')")
+    chequeo("ronda: firma 'sesion' sin usuario se rechaza", _falla_sql(c, ro, ("ro0", None, "sesion")))
+    chequeo("ronda: sin sesión se guarda como 'declarado' (regla 4)", not _falla_sql(c, ro, ("ro1", None, "declarado")))
+    it = ("INSERT INTO ronda_items (id, ronda_id, sitio, secuencia, equipo, como, resultado, motivo, registro_id, huella, "
+          "recibido) VALUES (?, 'ro1', ?, ?, 'P-101', 'qr', ?, ?, ?, 'h', 'r')")
+    chequeo("ronda: un ítem sin secuencia se rechaza", _falla_sql(c, it, ("i0", "principal", None, "sin_novedad", None, None)))
+    chequeo("ronda: la secuencia empieza en 1", _falla_sql(c, it, ("i0", "principal", 0, "sin_novedad", None, None)))
+    chequeo("ronda: un 'sin_novedad' sin texto ni audio se guarda",
+            not _falla_sql(c, it, ("i1", "principal", 1, "sin_novedad", None, None)))
+    chequeo("ronda: dos ítems con la misma secuencia se rechazan",
+            _falla_sql(c, it, ("i2", "principal", 1, "sin_novedad", None, None)))
+    chequeo("ronda: 'no_accesible' sin motivo se rechaza",
+            _falla_sql(c, it, ("i2", "principal", 2, "no_accesible", "  ", None)))
+    chequeo("ronda: 'no_accesible' con motivo se guarda",
+            not _falla_sql(c, it, ("i2", "principal", 2, "no_accesible", "Área con permiso de trabajo", None)))
+    c.execute("INSERT INTO registros (id, recibido, estado) VALUES ('r4', '2026-12-10T12:05:00+00:00', 'recibido')")
+    chequeo("ronda: una novedad sin su registro se rechaza",
+            _falla_sql(c, it, ("i3", "principal", 3, "con_novedad", None, None)))
+    chequeo("ronda: un 'sin_novedad' con registro se rechaza",
+            _falla_sql(c, it, ("i3", "principal", 3, "sin_novedad", None, "r4")))
+    chequeo("ronda: una novedad con su registro se guarda",
+            not _falla_sql(c, it, ("i3", "principal", 3, "con_novedad", None, "r4")))
+    chequeo("ronda: un ítem de otro sitio que la ronda se rechaza (trigger)",
+            _falla_sql(c, it, ("i4", "pad-07", 4, "sin_novedad", None, None), por="mismo sitio"))
+    visto = "UPDATE ronda_items SET visto_por=?, visto_rol=?, visto_en='v' WHERE id=?"
+    chequeo("ronda: el Administrador no marca visto", _falla_sql(c, visto, ("usr-adm-01", "administrador", "i1")))
+    chequeo("ronda: una supervisora marca visto un ítem", not _falla_sql(c, visto, ("usr-sup-01", "supervisor_turno", "i1")))
+    chequeo("ronda: marcarlo visto otra vez se rechaza",
+            _falla_sql(c, visto, ("usr-hse-01", "analista_hse", "i1"), por="visto"))
+    chequeo("ronda: una novedad no se marca vista (se revisa en la bandeja)",
+            _falla_sql(c, visto, ("usr-hse-01", "analista_hse", "i3")))
+    chequeo("ronda: un ítem no cambia de resultado",
+            _falla_sql(c, "UPDATE ronda_items SET resultado='sin_novedad', motivo=NULL WHERE id='i2'", por="visto"))
+    chequeo("ronda: un ítem no se borra", _falla_sql(c, "DELETE FROM ronda_items WHERE id='i1'", por="no se borra"))
+
+
 def comprobar_migraciones():
     print("Migraciones del ADR 0013, orden único de la Ola 2 (SQLite " + sqlite3.sqlite_version + ")")
     # el orden único de la Ola 2 (ADR 0013), sin las migraciones que escriben sus dueños (0001, 0005, 0008, 0010, 0013 y 0014)
     orden = ["sitio", "sincronizacion", "usuarios_y_dispositivos", "versiones_ficha", "auditoria", "capa", "traspasos",
              "activos_y_recurrencia",
-             # IA proactiva (ADR 0020 a 0022): 0015 a 0019
+             # capacidades de campo (ADR 0025): 0015 a 0017; 0018 la escribe seguridad-datos y 0019 llega con H36
+             "estado_equipo", "positiva", "rondas",
+             # IA proactiva (ADR 0020 a 0022): 0020 a 0024
              "busqueda_texto", "grupos", "sugerencias_capa", "patrones", "copiloto"]
     bloques = _bloques_sql()
     for n in orden:
@@ -825,8 +1055,11 @@ def comprobar_migraciones():
                 _falla_sql(c, "INSERT INTO subidas (dueno_id, tipo, total, recibidos, sha256, creado, actualizado) "
                               "VALUES ('r1', 'audio', 10, 11, 'x', 'c', 'a')"))
         _comprobar_ia_proactiva(c)
+        _comprobar_campo(c)
         # vuelta atrás: se borran primero las filas de prueba de las tablas viejas que no existían antes
-        c.execute("DELETE FROM registros WHERE id='r2'")
+        c.execute("DELETE FROM registros WHERE id IN ('r2', 'r3', 'r4')")
+        c.execute("DELETE FROM observaciones WHERE registro_id='r3'")
+        c.execute("DELETE FROM equipos WHERE codigo='K-7'")
         for n in reversed(orden):
             try:
                 c.execute("BEGIN IMMEDIATE")
@@ -846,7 +1079,10 @@ def comprobar_migraciones():
                               "'dispositivos', 'versiones_ficha', 'auditoria', 'auditoria_sin_update', "
                               "'auditoria_sin_delete', 'auditoria_encadenada', 'versiones_ficha_sin_update', 'fichas_texto', "
                               "'grupos', 'grupo_miembros', 'sugerencias_capa', 'alertas_patron', 'resumenes_semanales', "
-                              "'consultas_copiloto')").fetchall())
+                              "'consultas_copiloto', 'estados_equipo', 'estados_equipo_sin_update', "
+                              "'estados_equipo_sin_delete', 'estados_equipo_sitio', 'estados_equipo_vigente', "
+                              "'acciones_sin_positiva', 'observaciones_positiva_sin_capa', 'rondas', 'ronda_items', "
+                              "'ronda_items_mismo_sitio', 'ronda_items_solo_visto', 'ronda_items_sin_delete')").fetchall())
         c.close()
 
 

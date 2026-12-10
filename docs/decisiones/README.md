@@ -33,7 +33,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Aceptada (10/12/2026) |
 | [0011](0011-herramientas-de-entrega-y-de-integracion.md) | Herramientas de entrega y de integración: de construcción (instalador, SBOM) y de ejecución (servicio, contenedor, criptografía, IA local, SFTP, TWA) | Propuesta |
 | [0012](0012-sincronizacion-sin-senal-e-idempotencia.md) | Sincronización sin señal e idempotencia: ids del cliente, metadatos y adjuntos separados, máquina de estados de la cola | Aceptada (10/12/2026) |
-| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia; orden único de las migraciones de la Ola 2 | Aceptada (10/12/2026) |
+| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia; orden único de las migraciones de la Ola 2 | Aceptada (10/12/2026); el cambio de recurrencia por condición, aprobado por el dueño (10/12/2026) |
 | [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Aceptada (10/12/2026) |
 | [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Aceptada (10/12/2026) |
 | [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Aceptada (10/12/2026) |
@@ -45,6 +45,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0022](0022-patrones-y-sugerencia-de-capa.md) | Patrones de riesgo emergente calculados por el servidor y sugerencia de CAPA con casos previos citados | Propuesta |
 | [0023](0023-seguridad-de-la-ia-sobre-el-historial.md) | Seguridad de la IA sobre el historial: sitio y rol de la sesión, inyección directa e indirecta, datos hacia Claude, topes y agrupación | Propuesta |
 | [0024](0024-costo-y-latencia-de-la-ia.md) | Costo y latencia de la IA: un registro por pedido, precios configurables y tope diario por sitio | Propuesta |
+| [0025](0025-capacidades-de-campo.md) | Capacidades de campo: estado crítico de equipo, observaciones positivas, ronda sin señal, reporte confidencial y plano | Propuesta (las decisiones de producto, aprobadas por el dueño el 10/12/2026) |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -58,6 +59,9 @@ JSON Schema y ejemplos están en `docs/contratos/` y se comprueban con `python d
 `docs/contratos/seguridad/`.
 0023 fija los controles de seguridad de la IA proactiva (copiloto, agrupación, patrones y sugerencia de CAPA) sobre 0016 a
 0018; el diseño funcional es de 0020 a 0022 (arquitectura).
+0025 registra las siete decisiones del dueño sobre las capacidades de campo (estado crítico, positivas, ronda, confidencial y
+plano) y propone cómo hacerlas: migraciones 0015 a 0019 en la tabla de 0013 (las de la IA proactiva pasan a 0020-0024), la
+cola v2 del celular con la ronda y dónde caen las rutas en la partición de H4.
 
 ## Plantilla
 

@@ -1,0 +1,19 @@
+{
+  "version": "estado_equipo.v1",
+  "vista": "interna",
+  "id": "est-0001",
+  "equipo": "P-101",
+  "sitio": "principal",
+  "accion": "puesto",
+  "tipo": "etiqueta_roja",
+  "texto": "Sello mecánico con pérdida: no operar hasta el cambio.",
+  "en": "2026-12-10T08:15:00+00:00",
+  "actor": {
+    "usuario_id": "usr-sup-01",
+    "nombre": "Supervisora de ejemplo",
+    "rol": "supervisor_turno",
+    "origen": "persona"
+  },
+  "copia_en": null,
+  "leyenda": "Solo informativo: no reemplaza el bloqueo y etiquetado."
+}

@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/estado_equipo.v1",
+  "title": "Estado crítico de un equipo: un movimiento del historial o un vigente en el QR (ADR 0025)",
+  "description": "Solo informativo: nunca bloquea registrar ni dice 'liberado'. Lo ponen y lo levantan supervisor_turno o analista_hse con sesión; la IA nunca. Vista 'interna': un movimiento del historial, con la persona. Vista 'publica': un vigente en la lista de equipos y en el informe del QR, sin persona y con la hora de la copia. Coherencia en comprobar.py (coherencia_estado_equipo).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "vista",
+    "id",
+    "equipo",
+    "sitio",
+    "accion",
+    "tipo",
+    "texto",
+    "en",
+    "actor",
+    "copia_en",
+    "leyenda"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "estado_equipo.v1"
+      ]
+    },
+    "vista": {
+      "type": "string",
+      "enum": [
+        "interna",
+        "publica"
+      ],
+      "description": "'interna': historial, para un revisor con sesión. 'publica': GET /api/equipos y el QR."
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "equipo": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "equipos.codigo, lo que lleva el QR."
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "accion": {
+      "type": "string",
+      "enum": [
+        "puesto",
+        "levantado"
+      ],
+      "description": "Dato del historial. En pantalla nunca se muestra como 'liberado'."
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "etiqueta_roja",
+        "restriccion",
+        "verificar_bloqueo"
+      ]
+    },
+    "texto": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 280,
+      "description": "Obligatorio al poner. Se publica en el QR: no lleva nombres."
+    },
+    "en": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Cuándo se puso o se levantó (hora del servidor)."
+    },
+    "actor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "usuario_id",
+        "nombre",
+        "rol",
+        "origen"
+      ],
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "nombre": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "rol": {
+          "type": "string",
+          "enum": [
+            "supervisor_turno",
+            "analista_hse"
+          ]
+        },
+        "origen": {
+          "type": "string",
+          "enum": [
+            "persona"
+          ],
+          "description": "La IA nunca pone ni levanta un estado crítico (decisión 2)."
+        }
+      },
+      "description": "Quién lo puso o lo levantó. Nulo en la vista pública: sin nombre (decisión 2)."
+    },
+    "copia_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Solo en la vista pública: hora del servidor al armar la lista o el informe. El celular la muestra como 'Estado al …' cuando usa la copia guardada sin señal."
+    },
+    "leyenda": {
+      "type": "string",
+      "enum": [
+        "Solo informativo: no reemplaza el bloqueo y etiquetado."
+      ],
+      "description": "Fija (decisión 2). Va en toda vista del estado."
+    }
+  }
+}

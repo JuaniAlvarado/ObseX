@@ -1,0 +1,19 @@
+{
+  "version": "estado_equipo.v1",
+  "vista": "interna",
+  "id": "est-0003",
+  "equipo": "P-101",
+  "sitio": "principal",
+  "accion": "levantado",
+  "tipo": "etiqueta_roja",
+  "texto": null,
+  "en": "2026-12-11T16:30:00+00:00",
+  "actor": {
+    "usuario_id": "usr-hse-01",
+    "nombre": "Analista de ejemplo",
+    "rol": "analista_hse",
+    "origen": "persona"
+  },
+  "copia_en": null,
+  "leyenda": "Solo informativo: no reemplaza el bloqueo y etiquetado."
+}

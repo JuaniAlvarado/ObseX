@@ -12,10 +12,15 @@
   ADR 0016 y 0017 (`usuarios`, `usuarios_sitios`, `dispositivos`, `versiones_ficha`, `auditoria`), fija el orden único de las
   migraciones de la Ola 2 y resuelve los choques en la sección "Choques con los ADR 0016 y 0017". **Qué** se audita y **cómo**
   se calcula la cadena sigue siendo de seguridad-datos (ADR 0017); acá están la tabla y sus triggers.
-- **Cambio del cierre de la IA proactiva (10/12/2026, en Propuesta hasta que lo confirme el dueño):** la recurrencia de H14
-  deja de contar "fichas del mismo equipo" y cuenta **condiciones de la misma clave** (sitio, objeto y falla), con la misma
+- **Cambio del cierre de la IA proactiva (10/12/2026; aprobado por el dueño el 10/12/2026):** la recurrencia de H14 deja de
+  contar "fichas del mismo equipo" y cuenta **condiciones de la misma clave** (sitio, objeto y falla en 30 días), con la misma
   definición que el ADR 0020; cambia la migración 0012 (`observaciones.serie`, `recurrencias` por serie). Ver "Recurrencia: una
-  sola definición" en la sección de 0012. El resto de este ADR sigue como fue aceptado.
+  sola definición" en la sección de 0012. La aprobación es la decisión 8 del pedido "Ola 1 · Expansión de campo", que
+  transmitió el director. El resto de este ADR sigue como fue aceptado.
+- **Capacidades de campo (10/12/2026, Propuesta en el [ADR 0025](0025-capacidades-de-campo.md)):** la tabla del orden único
+  reserva 0015 a 0019 para el estado crítico de equipo, las observaciones positivas, la ronda, la identidad por sitio y los
+  planos, y corre las de la IA proactiva (ADR 0020 a 0022, en Propuesta) a 0020-0024, para que las de campo no dependan de
+  ellas. Las migraciones 0001 a 0014 no cambian.
 
 ## Contexto
 
@@ -70,14 +75,24 @@ H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y 
 | 0012 | `activos_y_recurrencia` | H14 | arquitectura (acá) | columnas del maestro en `equipos`; `parametros`, `recurrencias` | 0009 |
 | 0013 | `integracion_salida` | H21 | **backend-ia** | `envios`, `vinculos_externos`, `observaciones.modificado_en` (roadmap, H21) | 0007 |
 | 0014 | `claves_integracion` | H21 | **seguridad-datos** | claves por integración con hash, alcance y revocación (roadmap, H21) | 0004 |
-| 0015 | `busqueda_texto` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `fichas_texto` (FTS5) | 0002 |
-| 0016 | `grupos` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `grupos`, `grupo_miembros` (con su sitio), `acciones.grupo_id` | 0009 |
-| 0017 | `sugerencias_capa` | H29 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `sugerencias_capa`; columnas de CAPA | 0016 |
-| 0018 | `patrones` | H30 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `alertas_patron`, `resumenes_semanales` | 0016 |
-| 0019 | `copiloto` | H31 | arquitectura ([ADR 0021](0021-copiloto-preguntale-a-obsex.md)) | `consultas_copiloto` | 0015 |
+| 0015 | `estado_equipo` | H32 | arquitectura ([ADR 0025](0025-capacidades-de-campo.md)) | `estados_equipo`: historial de solo agregado | 0002, 0004; convive con `equipos.estado` (0012) sin usarlo |
+| 0016 | `positiva` | H33 | arquitectura ([ADR 0025](0025-capacidades-de-campo.md)) | `observaciones.positiva`, `positiva_por`; triggers contra CAPA | 0009, 0012 (H14); el campo de la ficha v2 (H10) |
+| 0017 | `rondas` | H34 | arquitectura ([ADR 0025](0025-capacidades-de-campo.md)) | `rondas`, `ronda_items` (con `secuencia`), `registros.ronda_id` | 0002, 0004; la cola v2 del celular (H5) |
+| 0018 | `identidad_por_sitio` | H35 | **seguridad-datos** (reservada en el [ADR 0025](0025-capacidades-de-campo.md)) | política por sitio, custodia y revelación por dos personas | 0004, 0007, 0017; H6, H7 y el abogado |
+| 0019 | `planos` | H36 | arquitectura, al llegar a H36 (reservada en el [ADR 0025](0025-capacidades-de-campo.md)) | `planos`, `pines`, ubicación de la observación sobre el plano | 0002, 0012 (H14: ubicación técnica con `padre`) |
+| 0020 | `busqueda_texto` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `fichas_texto` (FTS5) | 0002 |
+| 0021 | `grupos` | H28 | arquitectura ([ADR 0020](0020-agrupacion-de-reportes.md)) | `grupos`, `grupo_miembros` (con su sitio), `acciones.grupo_id` | 0009 |
+| 0022 | `sugerencias_capa` | H29 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `sugerencias_capa`; columnas de CAPA | 0021 |
+| 0023 | `patrones` | H30 | arquitectura ([ADR 0022](0022-patrones-y-sugerencia-de-capa.md)) | `alertas_patron`, `resumenes_semanales` | 0021 |
+| 0024 | `copiloto` | H31 | arquitectura ([ADR 0021](0021-copiloto-preguntale-a-obsex.md)) | `consultas_copiloto` | 0020 |
 
-Las filas 0015 a 0019 las agregó la IA proactiva; su SQL está en los ADR 0020 a 0022, no acá, y `docs/contratos/comprobar.py`
-las sube y las baja después de estas, en este mismo orden. La regla que sigue vale igual para ellas.
+Las filas 0015 a 0019 son las capacidades de campo ([ADR 0025](0025-capacidades-de-campo.md)) y las 0020 a 0024, la IA
+proactiva (ADR 0020 a 0022); su SQL está en esos ADR, no acá, y `docs/contratos/comprobar.py` sube y baja las que tienen SQL
+escrito (0015 a 0017 y 0020 a 0024) después de estas, en este mismo orden. Las de campo van antes porque ninguna depende de
+la IA proactiva, que sigue en Propuesta: si no se acepta, las de campo se fusionan igual. El SQL de ninguna de las dos tandas
+usa 0005, 0008, 0010, 0013 ni 0014 (las escriben otros dueños; `comprobar.py` sube todo sin ellas): si alguna de esas se atrasa,
+vale el intercambio de la regla que sigue, mirando también la dependencia de hitos (H9, H14) que dice cada ADR. Los ADR 0020 a 0022 todavía citan sus migraciones como 0015 a 0019; manda esta tabla, y se corrigen en un cambio de
+arquitectura aparte. La regla que sigue vale igual para todas.
 
 **Regla para no pisarse:** el número de cada migración es el de esta tabla, no el del orden de fusión (esto ajusta ADR 0010
 para la Ola 2). Una migración se fusiona solo cuando todas las de número menor ya están en `equipo-y-propuestas` (la prueba de
@@ -533,6 +548,8 @@ persona la revise. Ventana y umbral son de ejemplo, como los plazos.
 
 #### Recurrencia: una sola definición (cambio del cierre de la IA proactiva)
 
+**Aprobado por el dueño el 10/12/2026** (decisión 8 del pedido "Ola 1 · Expansión de campo", transmitida por el director).
+
 Antes este ADR contaba "fichas aprobadas del mismo equipo"; el ADR 0020, `docs/producto/metricas.md` (D1) y el conjunto de
 calidad (`tests/datos/ia_proactiva/`, PAR-07 a PAR-09) cuentan por condición. Queda una sola:
 
@@ -549,6 +566,8 @@ calidad (`tests/datos/ia_proactiva/`, PAR-07 a PAR-09) cuentan por condición. Q
 - **Se cuentan condiciones, no reportes:** un grupo confirmado del ADR 0020 (la misma pérdida contada por tres personas en unas
   horas) cuenta **una vez**; un reporte sin grupo cuenta una vez. Antes de que exista H28, cada reporte es su propia condición.
 - Solo fichas **aprobadas o corregidas** (revisadas); las simuladas no cuentan y se informan en `n_simuladas` (regla 1).
+- Una **observación positiva** ([ADR 0025](0025-capacidades-de-campo.md)) no es una condición: no tiene serie (lo impide un
+  `CHECK` de la migración 0016) y no cuenta.
 - **Fecha de cada condición:** la hora de la observación (H10) o, si falta, `recibido`; para un grupo, la de su primer reporte.
 - **Cómo se arma la serie:** cuando una ficha queda revisada, el servidor busca fichas revisadas del mismo sitio y objeto en la
   ventana; si no hay, la ficha empieza su propia serie sin llamar a nadie. Si hay, el comparador decide contra la más reciente de

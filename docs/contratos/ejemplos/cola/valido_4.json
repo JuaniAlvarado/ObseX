@@ -1,0 +1,38 @@
+{
+  "uuid": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b",
+  "tipo": "registro",
+  "estado": "subiendo_adjunto",
+  "creado": "2026-12-10T10:12:44.120Z",
+  "registro_id": null,
+  "reportante": "Operario de ejemplo",
+  "texto": "",
+  "equipo": "P-101",
+  "chips": [],
+  "hora_declarada": null,
+  "huella": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "metadatos_confirmados": true,
+  "adjuntos": [
+    {
+      "tipo": "audio",
+      "mime": "audio/webm",
+      "bytes": 81234,
+      "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+      "recibidos": 65536,
+      "completo": false
+    }
+  ],
+  "intentos": 1,
+  "proximo_intento": null,
+  "ultimo_status": 200,
+  "ultimo_error": null,
+  "reenvios_404": 0,
+  "version_app": "2.5.0",
+  "ronda_id": "7c1e9a40-3b2d-4f6e-8a1c-5d9b0e2f4a61",
+  "secuencia": 3,
+  "resultado": "con_novedad",
+  "motivo": null,
+  "como": "selector",
+  "items_declarados": null,
+  "iniciada_cliente": null,
+  "cerrada_cliente": null
+}

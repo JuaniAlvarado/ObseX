@@ -1170,6 +1170,55 @@
                 }
               },
               "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "positiva": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Observación positiva (ADR 0025, decisión 3). La declara el operario con el chip 'positiva' (fuente 'declarado'); la IA solo la propone si el relato lo dice (fuente 'relato'), nunca la deduce. Con valor true no lleva prioridad, potencial de daño ni urgencia, y queda fuera de abiertas, del mapa, de CAPA y de la recurrencia. Opcional: sin el campo, con valor nulo o false, es una condición (fichas viejas)."
             }
           }
         },
@@ -2237,6 +2286,55 @@
                 }
               },
               "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "positiva": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Observación positiva (ADR 0025, decisión 3). La declara el operario con el chip 'positiva' (fuente 'declarado'); la IA solo la propone si el relato lo dice (fuente 'relato'), nunca la deduce. Con valor true no lleva prioridad, potencial de daño ni urgencia, y queda fuera de abiertas, del mapa, de CAPA y de la recurrencia. Opcional: sin el campo, con valor nulo o false, es una condición (fichas viejas)."
             }
           }
         },
@@ -2410,6 +2508,10 @@
     "modificado_en": {
       "type": "string",
       "maxLength": 40
+    },
+    "positiva": {
+      "type": "boolean",
+      "description": "ADR 0025: true si la ficha final es una observación positiva (ficha.campos.positiva.valor). Opcional para leer documentos de antes; el servidor lo manda siempre. Una positiva no cuenta como abierta ni como resuelta y nunca se agrega por persona."
     }
   }
 }
