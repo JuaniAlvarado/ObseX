@@ -24,6 +24,10 @@ NO_ES_VALOR = re.compile(r"(?i)^(config|os|env|self|clave|valor|none|null|true|f
 
 # (archivo, fragmento) que se sabe que no son secretos.
 PERMITIDOS = {
+    # Ejemplo firmado de la guía del integrador: los secretos decodifican a "secreto-ficticio-de-ejemplo-obsex-000N".
+    ("docs/producto/integracion.md", "whsec_c2VjcmV0by1maWN0aWNpby1kZS1lamVtcGxv"),
+    ("docs/producto/integracion.md", "/RRf5ppqeu+TNAby2V8dAFKeB3V83/hiQ7xkVrCoXuc="),
+    ("docs/producto/integracion.md", "GFuUuROY7Bzsa/zx4uoo6ZfsZfPH7+JqNju5DhI4pZM="),
 }
 
 # Archivos que no se leen: binarios conocidos y el registro de excepciones de este mismo chequeo.
