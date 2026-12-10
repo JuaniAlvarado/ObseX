@@ -2,21 +2,17 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "obsex/estado_equipo.v1",
   "title": "Estado crítico de un equipo: un movimiento del historial o un vigente en el QR (ADR 0025)",
-  "description": "Solo informativo: nunca bloquea registrar ni dice 'liberado'. Lo ponen y lo levantan supervisor_turno o analista_hse con sesión; la IA nunca. Vista 'interna': un movimiento del historial, con la persona. Vista 'publica': un vigente en la lista de equipos y en el informe del QR, sin persona y con la hora de la copia. Coherencia en comprobar.py (coherencia_estado_equipo).",
+  "description": "Solo informativo: nunca bloquea registrar ni muestra un equipo como liberado. Lo ponen y lo levantan supervisor_turno o analista_hse con sesión; la IA nunca. Vista 'interna': un movimiento del historial, con id, sitio y la persona (actor). Vista 'publica': un vigente en la lista de equipos y en el informe del QR: tipo, texto y fecha, con la hora de la copia (copia_en) y sin id, sitio ni persona (ADR 0026, 2.1). Coherencia en comprobar.py (coherencia_estado_equipo).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "version",
     "vista",
-    "id",
     "equipo",
-    "sitio",
     "accion",
     "tipo",
     "texto",
     "en",
-    "actor",
-    "copia_en",
     "leyenda"
   ],
   "properties": {
@@ -36,7 +32,8 @@
     },
     "id": {
       "type": "string",
-      "maxLength": 64
+      "maxLength": 64,
+      "description": "Solo en la vista interna: la pública no publica ids internos (ADR 0026)."
     },
     "equipo": {
       "type": "string",
@@ -45,7 +42,8 @@
     },
     "sitio": {
       "type": "string",
-      "maxLength": 40
+      "maxLength": 40,
+      "description": "Solo en la vista interna: la pública no publica el sitio (ADR 0026)."
     },
     "accion": {
       "type": "string",
@@ -68,25 +66,22 @@
         "string",
         "null"
       ],
-      "maxLength": 280,
-      "description": "Obligatorio al poner. Se publica en el QR: no lleva nombres."
+      "maxLength": 200,
+      "description": "Obligatorio al poner. Hasta 200 caracteres, como el QR (ADR 0026); se publica: no lleva nombres."
     },
     "en": {
       "type": "string",
       "maxLength": 40,
-      "description": "Cuándo se puso o se levantó (hora del servidor)."
+      "description": "Cuándo se puso o se levantó (hora del servidor). En la vista pública, desde cuándo está puesto."
     },
     "actor": {
-      "type": [
-        "object",
-        "null"
-      ],
+      "type": "object",
       "additionalProperties": false,
       "required": [
         "usuario_id",
         "nombre",
         "rol",
-        "origen"
+        "tipo"
       ],
       "properties": {
         "usuario_id": {
@@ -107,30 +102,27 @@
             "analista_hse"
           ]
         },
-        "origen": {
+        "tipo": {
           "type": "string",
           "enum": [
-            "persona"
+            "usuario"
           ],
-          "description": "La IA nunca pone ni levanta un estado crítico (decisión 2)."
+          "description": "Mismo campo y vocabulario que actor.tipo de evento_auditoria (seguridad/): un estado crítico lo pone o lo levanta solo un usuario con sesión; nunca 'ia', 'dispositivo', 'anonimo' ni 'sistema' (decisión 2)."
         }
       },
-      "description": "Quién lo puso o lo levantó. Nulo en la vista pública: sin nombre (decisión 2)."
+      "description": "Solo en la vista interna: quién lo puso o lo levantó. La pública no lo lleva (decisión 2)."
     },
     "copia_en": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": "string",
       "maxLength": 40,
-      "description": "Solo en la vista pública: hora del servidor al armar la lista o el informe. El celular la muestra como 'Estado al …' cuando usa la copia guardada sin señal."
+      "description": "Solo en la vista pública, y siempre en ella: hora del servidor al armar la lista o el informe. El celular la muestra como 'Estado al …' cuando usa la copia guardada sin señal."
     },
     "leyenda": {
       "type": "string",
       "enum": [
-        "Solo informativo: no reemplaza el bloqueo y etiquetado."
+        "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
       ],
-      "description": "Fija (decisión 2). Va en toda vista del estado."
+      "description": "Fija (decisión 2), igual que en seguridad/qr_estado_equipo.schema.json (ADR 0026, 2.3). Va en toda vista del estado; cambiarla pide cambiar los dos contratos y los ADR 0025 y 0026 juntos."
     }
   }
 }

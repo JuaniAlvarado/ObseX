@@ -75,7 +75,7 @@ la misma espera y reintentos que el resto de `trabajos_ia`; si falla, la ficha s
    - mismo equipo por QR (`registros.equipo`);
    - mismo `campos.equipo.valor` normalizado (mayúsculas, sin espacios ni guiones);
    - mismo `campos.lugar.valor` normalizado (minúsculas, sin tildes) o la misma ubicación técnica padre (`equipos.padre`, H14);
-   - coincidencia en `fichas_texto` (FTS5, migración 0015) con los términos del resumen y la descripción; la consulta la arma el
+   - coincidencia en `fichas_texto` (FTS5, migración 0020) con los términos del resumen y la descripción; la consulta la arma el
      servidor con cada término entre comillas (ningún operador de FTS5 viene del texto).
 
    Puntaje por reglas: QR 3, equipo 2, lugar o ubicación padre 2, mismo `tipo_condicion` 1, rango de FTS5 normalizado 0 a 1.
@@ -125,7 +125,7 @@ radio sigue en pantalla.
 
 ### 6. CAPA y métricas
 
-- **La CAPA cuelga de la condición.** `acciones` suma `grupo_id` (migración 0016). Una acción creada sobre un reporte vinculado se
+- **La CAPA cuelga de la condición.** `acciones` suma `grupo_id` (migración 0021). Una acción creada sobre un reporte vinculado se
   guarda con el `grupo_id` del grupo; la bandeja del grupo muestra una sola lista de acciones. `registro_id/idx` siguen siendo el
   reporte desde donde se creó (sin cambiar H11).
 - **Dos métricas, siempre separadas** (H16 y H16a): **reportes** (observaciones) y **condiciones** (grupos `confirmado` o
@@ -169,24 +169,27 @@ ponerlos (`additionalProperties: false`). Es lo que la persona ya puede ver con 
 
 ### 9. Qué tiene que alinear seguridad-datos en el ADR 0023
 
-1. La sección 7 del 0023 dice que `grupo_miembros` no tiene sitio y que falta el trigger. Ya está en la migración 0016:
+1. La sección 7 del 0023 dice que `grupo_miembros` no tiene sitio y que falta el trigger. Ya está en la migración 0021:
    `grupo_miembros.sitio` y los triggers `grupo_miembros_mismo_sitio` (al insertar) y `grupo_miembros_mismo_sitio_vincular`
    (al pasar a `vinculado`), que abortan si el sitio del reporte o el del grupo no coinciden. Hay que sacar el "falta".
 
 ### Migraciones (continúan el orden único del ADR 0013)
 
+Números del orden único del ADR 0013 (corregidos en la alineación del 10/12/2026: las 0015 a 0019 son de las
+capacidades de campo, ADR 0025).
+
 | N.º | Nombre | Hito | Escribe el SQL | Crea | Depende de |
 |---|---|---|---|---|---|
-| 0015 | `busqueda_texto` | H28 | arquitectura (acá) | `fichas_texto` (FTS5) con carga inicial | 0002 |
-| 0016 | `grupos` | H28 | arquitectura (acá) | `grupos`, `grupo_miembros`; `acciones.grupo_id` | 0009 |
-| 0017 | `sugerencias_capa` | H29 | arquitectura (ADR 0022) | `sugerencias_capa`; `acciones.tipo_accion`, `causa_raiz`, `sugerencia_id` | 0016 |
-| 0018 | `patrones` | H30 | arquitectura (ADR 0022) | `alertas_patron`, `resumenes_semanales` | 0016 |
-| 0019 | `copiloto` | H31 | arquitectura (ADR 0021) | `consultas_copiloto` | 0015 |
+| 0020 | `busqueda_texto` | H28 | arquitectura (acá) | `fichas_texto` (FTS5) con carga inicial | 0002 |
+| 0021 | `grupos` | H28 | arquitectura (acá) | `grupos`, `grupo_miembros`; `acciones.grupo_id` | 0009 |
+| 0022 | `sugerencias_capa` | H29 | arquitectura (ADR 0022) | `sugerencias_capa`; `acciones.tipo_accion`, `causa_raiz`, `sugerencia_id` | 0021 |
+| 0023 | `patrones` | H30 | arquitectura (ADR 0022) | `alertas_patron`, `resumenes_semanales` | 0021 |
+| 0024 | `copiloto` | H31 | arquitectura (ADR 0021) | `consultas_copiloto` | 0020 |
 
 La misma regla del ADR 0013: si H21 (0013 y 0014) se atrasa y H28 está listo, se intercambian números en un pull request de
 arquitectura antes de fusionar, respetando "Depende de". Todas son `SOLO_AGREGA`.
 
-### 0015 `busqueda_texto`
+### 0020 `busqueda_texto`
 
 FTS5 viene en el `sqlite3` de Python en Windows y en las distribuciones Linux usuales; el módulo de la migración lo comprueba con
 `sqlite_compileoption_used('ENABLE_FTS5')` y, si falta, **no crea la tabla** y la búsqueda cae a `LIKE` (más lenta, mismos
@@ -218,7 +221,7 @@ INSERT INTO fichas_texto (texto, registro_id, idx, sitio)
 DROP TABLE fichas_texto;
 ```
 
-### 0016 `grupos`
+### 0021 `grupos`
 
 ```sql
 -- subir grupos
@@ -331,14 +334,14 @@ DROP TABLE grupos;
 
 ## Dónde se ve en el código
 
-- Ola 2: `app/bd/migraciones/m0015_busqueda_texto.py`, `m0016_grupos.py`; `app/servicios/agrupar.py` (candidatos, puntaje,
+- Ola 2: `app/bd/migraciones/m0020_busqueda_texto.py`, `m0021_grupos.py`; `app/servicios/agrupar.py` (candidatos, puntaje,
   pedido y sugerencia); `app/ia.py` suma `comparar_fichas()` con el mismo camino que `estructurar()`; rutas
   `GET /api/grupos`, `GET /api/grupos/{id}`, `POST /api/grupos/{id}/miembros` (vincular), `PUT /api/grupos/{id}/miembros/{rid}/{idx}`
   (rechazar o desvincular) y `PUT /api/grupos/{id}` (título, cerrar).
 
 ## Cómo se verifica
 
-- **Ya:** `python docs/contratos/comprobar.py` sube 0015 y 0016 sobre el resto de la Ola 2, prueba que vincular sin persona, que
+- **Ya:** `python docs/contratos/comprobar.py` sube 0020 y 0021 sobre el resto de la Ola 2, prueba que vincular sin persona, que
   un reporte en dos grupos, que un vínculo entre sitios y que desvincular sin motivo se rechazan, que FTS5 encuentra una ficha sin tildes, y baja todo. Valida
   `grupo.schema.json` y su coherencia (urgencia = máxima de los miembros; vinculado con persona; puntaje = suma de las razones;
   ficha corta del mismo sitio que el grupo).

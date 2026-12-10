@@ -160,9 +160,10 @@ No ve relatos, respuestas, fotos ni audios. Solo ids y números, porque `pedidos
 ### 8. La migración en el orden único (ADR 0013)
 
 `uso_ia`, `SOLO_AGREGA`. Depende de 0002 (`sitios`), 0004 (`usuarios`), 0007 (`auditoria`) y **0008 (`trabajos_ia`, H9)**.
-**Número propuesto: el siguiente libre después de las migraciones de ADR 0020.** Si ADR 0020 no reserva ninguna, es la 0015.
-La fila la agrega arquitectura a la tabla "Orden único" de ADR 0013 en el mismo pull request que ADR 0020, para no pisar
-números. Escribe el SQL backend-ia (dueño de `trabajos_ia`), con este borrador:
+**Número: 0025** (`m0025_uso_ia.py`), con su fila en la tabla "Orden único" del ADR 0013 desde la alineación del
+10/12/2026. Va después de la IA proactiva (0020 a 0024), cuyos tipos de pedido nombra, aunque su SQL no usa ninguna de esas
+tablas; las 0015 a 0019 son de las capacidades de campo (ADR 0025). Si está lista antes que alguna de menor número, se
+intercambian con la regla del ADR 0013, respetando que depende de 0008 (H9). Escribe el SQL backend-ia (dueño de `trabajos_ia`), con este borrador:
 
 ```sql
 CREATE TABLE pedidos_ia (
@@ -253,7 +254,7 @@ Lo decide el dueño junto con la retención general (H20 y la propuesta de segur
 - **Sin verificar:**
   - si ElevenLabs informa la duración del audio (se usa la del celular);
   - cuánto cuesta de verdad un registro: se mide en el piloto, no se supone acá.
-- **Pendiente:** que ADR 0020 confirme los nombres de los tipos y el número de la migración; la pantalla "Uso de IA"
+- **Pendiente:** que ADR 0020 confirme los nombres de los tipos (el número ya está: 0025); la pantalla "Uso de IA"
   (frontend-campo y diseno-ux); un canal de aviso fuera de la aplicación (H12 o H21).
 
 ## Dónde se ve en el código
@@ -262,7 +263,7 @@ Hoy en ninguno. Con la implementación (estructura de ADR 0009):
 
 | Archivo | Qué |
 |---|---|
-| `app/bd/migraciones/m00NN_uso_ia.py` | Las tres tablas (backend-ia) |
+| `app/bd/migraciones/m0025_uso_ia.py` | Las tres tablas (backend-ia) |
 | `app/ia/uso.py` | Envoltorio `medir()` de cada pedido, cálculo de costo, control de cupo y alertas (backend-ia) |
 | `app/config.py` | `ruta_precios()` junto a `ruta_env()` (H20a) |
 | `precios_ia.example.json` | Forma de la tabla de precios, con valores `null` (plataforma-entrega) |

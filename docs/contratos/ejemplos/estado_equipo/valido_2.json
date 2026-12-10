@@ -1,14 +1,11 @@
 {
   "version": "estado_equipo.v1",
   "vista": "publica",
-  "id": "est-0002",
   "equipo": "TE-401",
-  "sitio": "principal",
   "accion": "puesto",
   "tipo": "verificar_bloqueo",
   "texto": "Antes de abrir el tablero, verificar candado y tarjeta.",
   "en": "2026-12-10T07:40:00+00:00",
-  "actor": null,
   "copia_en": "2026-12-10T09:00:00+00:00",
-  "leyenda": "Solo informativo: no reemplaza el bloqueo y etiquetado."
+  "leyenda": "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
 }

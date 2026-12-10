@@ -615,28 +615,30 @@ migraciones 0015 a 0019 van antes que las de la IA proactiva (0020 a 0024) porqu
 - **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 2, y [estado_equipo](../../contratos/estado_equipo.schema.json).
 - **Entregables:** tabla `estados_equipo` (historial de solo agregado); rutas para poner y levantar (`supervisor_turno` o
   `analista_hse`, con sesión) y para ver el historial; en `GET /api/equipos`, `copia_en` y `estados_criticos` (vista pública);
-  en el informe del QR, los vigentes con tipo, texto y fecha, sin nombre, y la leyenda fija ("Solo informativo: no reemplaza el
-  bloqueo y etiquetado."); en el celular, "Estado al {copia_en}" con la lista guardada; permisos y eventos de seguridad-datos.
+  en el informe del QR, los vigentes con tipo, texto y fecha, sin nombre, id ni sitio, y la leyenda fija del ADR 0026 (2.3);
+  en el celular, "Estado al {copia_en}" con la lista guardada; permisos y eventos de seguridad-datos.
 - **Dueño:** backend-ia (servidor); frontend-campo (QR, lista y pantalla de carga); diseno-ux (leyenda y color, de `:root`);
   seguridad-datos (permisos y eventos). **Tamaño:** S–M. **Depende de:** H4 paso 7 (`rutas/equipos.py`), H6 (sesión con rol)
   y H7 (auditoría). **Migraciones:** 0015 `estado_equipo`.
 - **Hecho cuando** `prueba_api.py`: registrar sobre un equipo con etiqueta roja da la misma respuesta que sin ella; poner un
   estado sin sesión da 401, con rol `operario` 403 y con `supervisor_turno` 201; poner el mismo tipo vigente da 409; levantarlo
   deja dos filas en el historial y el QR deja de mostrarlo; `GET /api/equipos` y el informe del QR traen tipo, texto, fecha y
-  `copia_en` y ningún nombre ni `usuario_id`; cada movimiento queda en la auditoría. `prueba_navegador.py`: sin red, el celular
-  muestra el aviso guardado con "Estado al …" y la leyenda fija; ningún texto de pantalla dice "liberado".
+  `copia_en` y ningún nombre, `usuario_id`, id ni sitio; un texto de más de 200 caracteres da 400; cada movimiento queda en
+  la auditoría. `prueba_navegador.py`: sin red, el celular
+  muestra el aviso guardado con "Estado al …" y la leyenda fija; ninguna pantalla muestra el equipo como liberado
+  (la palabra solo aparece en la negación del aviso sin estados del ADR 0026).
 
 ### H33. Observaciones positivas
 - **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 3; campo `positiva` en
   [ficha v2](../../contratos/ficha_v2.schema.json) y en [observacion_v1](../../contratos/observacion_v1.schema.json).
-- **Entregables:** chip "positiva" en el celular; `positiva` en `prompts/esquema_respuesta.json` y en
+- **Entregables:** chip "Buena práctica" en el celular (valor `positiva`); `positiva` en `prompts/esquema_respuesta.json` y en
   `prompts/sistema_estructurar.md` (solo si el relato lo dice; nunca deducida); columnas `observaciones.positiva` y
   `positiva_por`; en la revisión, marcarla o desmarcarla, con auditoría; fuera de "abiertas", de los totales del QR, del mapa,
   de CAPA y de la recurrencia; ninguna métrica por persona.
 - **Dueño:** backend-ia (prompt y servidor); frontend-campo (chip y bandeja); producto-docs (glosario y `docs/producto/metricas.md`).
   **Tamaño:** S–M. **Depende de:** H10 (ficha v2), H11 (acciones, para el trigger), H14 (series, para el `CHECK`; si H14 se
   atrasa, ver ADR 0025, sección 1) y H4 paso 8. **Migraciones:** 0016 `positiva`.
-- **Hecho cuando** `prueba_api.py`: un registro con el chip "positiva" da una ficha con `positiva` declarada y sin prioridad;
+- **Hecho cuando** `prueba_api.py`: un registro con el chip "Buena práctica" da una ficha con `positiva` declarada y sin prioridad;
   aprobada, no suma a `abiertas` ni a `urgentes_abiertas` del QR; crear una acción de CAPA sobre ella da 409; no entra a ninguna
   serie de recurrencia; una ficha vieja sin el campo se lee como condición; una propuesta del falso de IA con `positiva`
   deducida no llega como positiva a la bandeja (la frena la coherencia de ADR 0014). `prueba_modelo_sin_forzar.py` sigue en
@@ -654,22 +656,26 @@ migraciones 0015 a 0019 van antes que las de la IA proactiva (0020 a 0024) porqu
   pasos 7 y 8, H6 (firma y roles) y H7 (auditoría del visto). **Migraciones:** 0017 `rondas`; IndexedDB v1→v2 (la misma de H5).
 - **Hecho cuando** `prueba_navegador.py`: una ronda de 5 ítems sin red numera de 1 a 5 aunque el reloj del celular retroceda
   entre ítems; al volver la red, con el servidor rechazando el ítem 3, llegan 1, 2, 4 y 5 y el 3 queda en "Requiere atención",
-  sin borrarse; `/e/P-101` sin red abre la pantalla del equipo con la ronda en curso; una base v1 abre como v2 sin perder nada.
+  sin borrarse; `/e/P-101` sin red abre la pantalla del equipo con la ronda en curso; una base v1 abre como v2 sin perder nada;
+  con el servidor contestando 405 a `/api/v1/**`, los registros salen por la ruta vieja y los ítems de ronda quedan en el
+  celular; un 200 con HTML (portal de Wi-Fi) no marca nada como entregado.
   `prueba_api.py`: un `sin_novedad` sin texto se acepta; un lote con un ítem inválido guarda los demás; reenviar el mismo lote
   da 200 por ítem sin duplicar; el parte de una ronda con un hueco lo muestra en `faltan`; marcar visto sin sesión da 401, un
   `con_novedad` da 409 y el mismo ítem dos veces da 409; no hay ruta para marcar varios.
 
 ### H35. Reporte confidencial por sitio
-- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 6 (lo que tiene que cumplir); el ADR propio y la
-  migración los escribe seguridad-datos.
-- **Entregables:** política por sitio, apagada de entrada; custodia de la identidad; revelación por dos personas (ninguna, el
-  Administrador), con auditoría; audio fuera de la bandeja; la ronda no puede ser confidencial.
+- **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 6 (lo que tiene que cumplir), y
+  [ADR 0026](../../decisiones/0026-identidad-confidencial-y-estado-critico.md), de seguridad-datos, que escribe también la
+  migración.
+- **Entregables:** política por sitio, apagada de entrada; custodia de la identidad; revelación por dos `analista_hse` distintos del
+  sitio (nunca el Administrador), con auditoría; audio fuera de la bandeja; la ronda no puede ser confidencial.
 - **Dueño:** seguridad-datos; backend-ia y frontend-campo para las pantallas; el dictamen del abogado es una tarea del equipo
   humano. **Tamaño:** M. **Depende de:** H6, H7, H34 (`registros.ronda_id`) y el dictamen del abogado. **Migraciones:** 0018
   `identidad_por_sitio` (seguridad-datos).
 - **Hecho cuando** (lo completa seguridad-datos en su ADR): un registro confidencial no muestra quién lo hizo en la bandeja, el
-  CSV, la API ni el informe del QR; su audio da 404 a todos; revelar pide dos personas distintas y ninguna puede ser el
-  Administrador; cada paso queda en la auditoría; custodiar un registro de una ronda se rechaza.
+  CSV, la API ni el informe del QR; su audio da 404 a todos; revelar pide dos `analista_hse` distintos del sitio, y un
+  `supervisor_turno` o el Administrador reciben 403; cada paso queda en la auditoría; una ronda marcada como confidencial se
+  acepta y la marca se ignora.
 
 ### H36. Plano de planta y mapa de calor (después del piloto)
 - **Diseño:** [ADR 0025](../../decisiones/0025-capacidades-de-campo.md), sección 7.

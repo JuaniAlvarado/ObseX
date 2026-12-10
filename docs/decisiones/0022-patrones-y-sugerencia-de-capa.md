@@ -127,9 +127,12 @@ Analista HSE de su sitio), `patron.revisar` (marcar útil, no útil o descartada
    `docs/contratos/seguridad/matriz_permisos.json` y en los `enum` de `estado_antes` y `estado_despues` de
    `docs/contratos/seguridad/evento_auditoria.schema.json` (sumar `util` y `no_util`, sacar `convertida`).
 
-### Migraciones (orden único: ADR 0020)
+### Migraciones (orden único: ADR 0013)
 
-#### 0017 `sugerencias_capa`
+Números del orden único del ADR 0013 (corregidos en la alineación del 10/12/2026: las 0015 a 0019 son de las
+capacidades de campo, ADR 0025).
+
+#### 0022 `sugerencias_capa`
 
 ```sql
 -- subir sugerencias_capa
@@ -167,7 +170,7 @@ DROP INDEX sugerencias_capa_condicion;
 DROP TABLE sugerencias_capa;
 ```
 
-#### 0018 `patrones`
+#### 0023 `patrones`
 
 ```sql
 -- subir patrones
@@ -252,13 +255,13 @@ DROP TABLE alertas_patron;
 
 ## Dónde se ve en el código
 
-- Ola 2: `app/bd/migraciones/m0017_sugerencias_capa.py`, `m0018_patrones.py`; `app/servicios/patrones.py`,
+- Ola 2: `app/bd/migraciones/m0022_sugerencias_capa.py`, `m0023_patrones.py`; `app/servicios/patrones.py`,
   `app/servicios/sugerencias.py`; `app/ia.py` suma `resumir()` y `sugerir_capa()`; rutas `GET /api/patrones`,
   `PUT /api/patrones/{id}`, `GET /api/resumen-semanal`, `POST /api/acciones/sugerencia`.
 
 ## Cómo se verifica
 
-- **Ya:** `comprobar.py` sube 0017 y 0018, prueba que una alerta bajo el umbral, una de leves sin el doble, una descartada sin
+- **Ya:** `comprobar.py` sube 0022 y 0023, prueba que una alerta bajo el umbral, una de leves sin el doble, una descartada sin
   motivo y una alerta repetida se rechazan, y que una sugerencia "sin antecedentes" con ítems falla; valida
   `alerta_patron.schema.json` y `sugerencia_capa.schema.json` con su coherencia (n = cantidad de miembros; marcar útil o no útil
   sin quién falla; una sugerencia "sin_ia" con ítems redactados falla; ítems con citas que

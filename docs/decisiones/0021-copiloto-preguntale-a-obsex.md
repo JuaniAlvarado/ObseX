@@ -114,7 +114,7 @@ Toda respuesta redactada lleva el rótulo **"Respuesta generada por IA a partir 
 decidir."**, y en modo simulado además "simulado" (regla 1). La respuesta **no se guarda en ninguna ficha** y no cambia ningún
 estado: el copiloto no tiene herramientas de escritura.
 
-`consultas_copiloto` (migración 0019) guarda por pregunta: quién, sitio, cuándo, la pregunta, las consultas con sus parámetros y
+`consultas_copiloto` (migración 0024) guarda por pregunta: quién, sitio, cuándo, la pregunta, las consultas con sus parámetros y
 los ids devueltos, las citas que quedaron, las quitadas, el modo y el modelo. Sirve para la trazabilidad que pide la guía de IA de
 la AAIP y para revisar respuestas malas. La pregunta puede traer un nombre que escribió el usuario: se guarda con la retención de
 ejemplo de **90 días** (a decidir por el dueño, sección "Decisiones") y en la auditoría va solo su hash.
@@ -184,11 +184,14 @@ este contrato: `respondida`, `sin_datos` y `sin_redaccion` → `ok`; `peligro`, 
 
 ## Dónde se ve en el código
 
-- Ola 2: `app/bd/migraciones/m0019_copiloto.py`; `app/servicios/copiloto.py` (herramientas con SQL fijo, verificación de citas y
+- Ola 2: `app/bd/migraciones/m0024_copiloto.py`; `app/servicios/copiloto.py` (herramientas con SQL fijo, verificación de citas y
   cifras); `app/ia.py` suma `preguntar()` con el bucle de herramientas; ruta `POST /api/copiloto` (pregunta → respuesta, contratos
   de `docs/contratos/`).
 
-### 0019 `copiloto`
+### 0024 `copiloto`
+
+Números del orden único del ADR 0013 (corregidos en la alineación del 10/12/2026: las 0015 a 0019 son de las
+capacidades de campo, ADR 0025).
 
 ```sql
 -- subir copiloto
@@ -227,5 +230,5 @@ DROP TABLE consultas_copiloto;
   ejemplos, y su coherencia: una respuesta con una cita que no salió de ninguna consulta, una cifra que no coincide con su consulta,
   una marca `[n]` que no está donde dice la cita (o que no tiene cita), o una respuesta "sin datos" con otro texto o con citas
   **fallan**; un parámetro `sitio` en una herramienta o un nombre de persona en la ficha corta fallan por el esquema.
-  Sube y baja la migración 0019.
+  Sube y baja la migración 0024.
 - **Ola 2 (H31):** ver "Hecho cuando" en el roadmap.

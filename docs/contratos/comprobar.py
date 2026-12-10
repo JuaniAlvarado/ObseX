@@ -6,7 +6,8 @@ Qué hace:
 1. Cada esquema usa solo palabras que entiende app/validar.py (si no, lo anota).
 2. Cada ejemplo valido_*.json pasa el esquema y el chequeo de coherencia; cada invalido_*.json falla en alguno de los dos.
 3. La máquina de estados de la cola (cola_transiciones.json): cada estado tiene una entrada y una salida hacia otro nodo,
-   todos se alcanzan desde 'inicio' y desde todos se llega a 'fin'.
+   todos se alcanzan desde 'inicio' y desde todos se llega a 'fin'. El estado crítico (ADR 0025) y el QR de seguridad/
+   (ADR 0026) tienen la misma leyenda, los mismos tipos y el mismo tope del texto.
 4. Las migraciones del ADR 0013 (y las de campo, ADR 0025, y de la IA proactiva, ADR 0020 a 0022, en el orden de su tabla):
    aplica los bloques '-- subir' sobre una base temporal con el esquema de hoy, prueba los CHECK y los triggers con filas
    ficticias, aplica los '-- bajar' al revés y verifica que el esquema quede igual.
@@ -468,19 +469,22 @@ def coherencia_sugerencia(s):
 # ---- Capacidades de campo (ADR 0025)
 
 def coherencia_estado_equipo(e):
-    """Decisión 2: la vista pública no lleva persona y solo muestra lo vigente, con la hora de la copia; poner pide texto."""
+    """Decisión 2 y ADR 0026: la vista pública lleva tipo, texto y fecha con la hora de la copia, solo de lo vigente, sin id,
+    sitio ni persona; la interna lleva id, sitio y persona, sin copia_en; poner pide texto."""
     errs = []
     if e["vista"] == "publica":
-        if e["actor"] is not None:
-            errs.append("la vista pública (QR, lista de equipos) no dice quién lo puso")
+        for campo, que in (("actor", "quién lo puso"), ("id", "ids internos"), ("sitio", "el sitio")):
+            if campo in e:
+                errs.append(f"la vista pública (QR, lista de equipos) no publica {que} ({campo})")
         if e["accion"] != "puesto":
             errs.append("la vista pública muestra solo lo vigente")
-        if not e["copia_en"]:
+        if not e.get("copia_en"):
             errs.append("la vista pública lleva la hora de la copia (copia_en)")
     else:
-        if e["actor"] is None:
-            errs.append("la vista interna dice quién lo puso o lo levantó")
-        if e["copia_en"] is not None:
+        for campo in ("actor", "id", "sitio"):
+            if campo not in e:
+                errs.append(f"la vista interna lleva {campo}")
+        if "copia_en" in e:
             errs.append("copia_en es solo de la vista pública")
     if e["accion"] == "puesto" and not (e["texto"] or "").strip():
         errs.append("poner un estado crítico pide texto")
@@ -652,6 +656,19 @@ def comprobar_maquina():
             str(set(estados) - hasta_fin))
 
 
+def comprobar_estado_y_qr():
+    """El estado crítico (ADR 0025) y el QR público (ADR 0026, seguridad-datos) dicen lo mismo: leyenda, tipos y tope del texto."""
+    print("Estado crítico: el contrato del modelo y el del QR")
+    e = leer(AQUI / "estado_equipo.schema.json")["properties"]
+    q = leer(AQUI / "seguridad" / "qr_estado_equipo.schema.json")["properties"]
+    qe = q["estados"]["items"]["properties"]
+    chequeo("la leyenda fija es la misma en los dos", e["leyenda"]["enum"] == q["leyenda"]["enum"])
+    chequeo("los tipos son los mismos", e["tipo"]["enum"] == qe["tipo"]["enum"])
+    chequeo("el tope del texto es el mismo", e["texto"]["maxLength"] == qe["texto"]["maxLength"])
+    chequeo("el aviso sin estados no muestra el equipo como liberado",
+            all("no indica" in a for a in q["aviso_sin_estados"]["enum"]))
+
+
 # ------------------------------------------------------------------ 4: migraciones del ADR 0013
 
 MIGRACION_0001 = RAIZ / "app" / "bd" / "migraciones" / "m0001_esquema_2_4_1.py"
@@ -796,7 +813,7 @@ def _comprobar_seguridad(c):
 
 
 def _comprobar_ia_proactiva(c):
-    """Migraciones 0020 a 0024 (ADR 0020 a 0022, que todavía las citan como 0015 a 0019): FTS5, grupos, sugerencias,
+    """Migraciones 0020 a 0024 (ADR 0020 a 0022): FTS5, grupos, sugerencias,
     patrones y copiloto."""
     chequeo("la carga inicial de fichas_texto trae las observaciones de antes",
             c.execute("SELECT COUNT(*) FROM fichas_texto WHERE registro_id='r1'").fetchone()[0] == 1)
@@ -885,6 +902,8 @@ def _comprobar_campo(c):
     c.execute("INSERT INTO equipos (codigo, nombre, sitio) VALUES ('K-7', 'Compresor de otro sitio', 'pad-07')")
     ee = ("INSERT INTO estados_equipo (id, sitio, equipo, accion, tipo, texto, usuario_id, rol, en) "
           "VALUES (?, 'principal', ?, ?, ?, ?, 'usr-sup-01', ?, 'e')")
+    chequeo("estado crítico: un texto de más de 200 caracteres se rechaza (el QR publica hasta 200, ADR 0026)",
+            _falla_sql(c, ee, ("e0", "P-101", "puesto", "etiqueta_roja", "x" * 201, "supervisor_turno"), por="200"))
     chequeo("estado crítico: poner sin texto se rechaza",
             _falla_sql(c, ee, ("e0", "P-101", "puesto", "etiqueta_roja", " ", "supervisor_turno")))
     chequeo("estado crítico: un operario no lo pone",
@@ -1089,6 +1108,7 @@ def comprobar_migraciones():
 if __name__ == "__main__":
     comprobar_ejemplos()
     comprobar_maquina()
+    comprobar_estado_y_qr()
     comprobar_migraciones()
     print(f"\nTotal: {bien} bien, {len(fallas)} con falla.")
     sys.exit(1 if fallas else 0)
