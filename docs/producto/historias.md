@@ -326,9 +326,12 @@ dentro de la aplicación.**
 
 ## 7. Recurrencia y QR
 
-### HU-60 · Analista HSE · Veo si un equipo se repite
+### HU-60 · Analista HSE · Veo si una falla se repite
 **Hito:** H14. **Estado hoy:** no.
-1. Dado N observaciones aprobadas de un equipo en los últimos 30 días, cuando veo el equipo, entonces dice N y la ventana.
+Recurrencia según el [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación** del dueño.
+
+1. Dado N condiciones revisadas con el mismo sitio, objeto y falla dentro de una ventana cerrada de 30 días, cuando veo el
+   equipo, entonces dice N, la falla y la ventana. Un grupo de reportes cuenta una vez; el mismo equipo con otra falla no suma.
    `[auto, H14]` `tests/prueba_api.py`.
 2. Dado un cambio de ubicación del equipo, cuando lo guardo, entonces el valor anterior queda en la auditoría. `[auto, H14]`.
 

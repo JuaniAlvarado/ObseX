@@ -69,7 +69,7 @@ reporte y los valores son los mismos que se calcularían hoy.
 | Cierre a tiempo (H16) | Acción | Acciones con `vence_en` en la ventana: a tiempo si `verificada_en ≤ vence_en`. `anulada` y `rechazada` no entran y se cuentan aparte. | No cambia: una acción ya es una por condición si se crea desde la condición (decisión del dueño D2). | `acciones` (ADR 0013, migración 0009) |
 | Mapa equipo × tipo (H16) | Condición | Condiciones revisadas por equipo y por tipo; al lado, cuántos reportes suman. | **Cambia:** cuenta condiciones, para que una pérdida muy reportada no parezca tres. El tipo de la condición es el de su primer reporte aprobado (D6). | `observaciones.datos_final`, `registros.equipo` (hoy); A1 |
 | Por semana ISO (H16) | Condición y reporte | Dos series: condiciones por semana de su primera recepción y reportes por semana de `recibido`. | **Cambia:** se muestran las dos. La distancia entre las dos curvas es cuánto se repiten los reportes, no un problema. | `registros` (hoy); A1 |
-| Recurrencia de un equipo (H14) | Condición | Condiciones revisadas del equipo en la ventana ("3 casos en 30 días", decisión confirmada 15). | **Cambia:** tres personas que cuentan la misma pérdida no son una recurrencia (D1). | `registros`, `observaciones` (hoy); A1 |
+| Recurrencia (H14) | Condición | Condiciones revisadas con el mismo sitio, objeto y falla en una ventana cerrada de 30 días ("3 casos en 30 días", decisión confirmada 15); la falla la decide el comparador del ADR 0020. Definición del [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación**. | **Cambia:** un grupo cuenta una vez (tres personas que cuentan la misma pérdida no son una recurrencia, D1) y el mismo equipo con otra falla no suma. | `registros`, `observaciones` (hoy); A1 |
 | Reportes por condición (nuevo, H28) | Condición | Mediana y máximo de reportes por condición revisada. Muestra que la gente reporta lo que ve, aunque otro ya lo haya contado (HU-93). Nunca dice quién. | Solo existe con grupos | A1 |
 
 ## 4. Lo que nunca se calcula
@@ -147,7 +147,7 @@ Cada una con la recomendación de producto. Ninguna está tomada.
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| D1 | La recurrencia de H14 ("3 casos en 30 días", decisión 15), ¿cuenta condiciones o reportes? | **Condiciones.** Tres personas que cuentan la misma pérdida no son tres casos; contarlas castigaría al equipo que más reporta. |
+| D1 | La recurrencia de H14 ("3 casos en 30 días", decisión 15), ¿cuenta condiciones o reportes? | **Condiciones** con el mismo sitio, objeto y falla ([ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md), **pendiente de aprobación**). Tres personas que cuentan la misma pérdida no son tres casos; contarlas castigaría al equipo que más reporta. |
 | D2 | Con grupos, ¿la acción se crea sobre la condición o sobre un reporte? | **Sobre la condición** (una acción por condición, que se ve desde todos sus reportes). Hoy `acciones` apunta a un reporte: arquitectura decide cómo se guarda en el ADR de H28. |
 | D3 | Agrupar, ¿permite aprobar todos los reportes de una vez? | **No.** Cada reporte se revisa uno por uno (regla 2, HU-30). El grupo sirve para verlos juntos. |
 | D4 | ¿Quién usa patrones y copiloto? | **Analista HSE y Supervisor de turno.** El operario no en el piloto: el copiloto necesita red y sesión, y la captura no tiene que necesitarlas (regla 4). El operario ya ve su informe por QR. |
