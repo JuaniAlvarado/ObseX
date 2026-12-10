@@ -176,6 +176,7 @@ prueba en campo.
   (corregido; antes decía "H5, H7 y H8"). H20a se fusiona **antes** de empezar H4.
 
 ### H5. Cola v2 del celular (F3.1, F3.3)
+- **Diseño (Ola 1, Propuesta):** [ADR 0012](../../decisiones/0012-sincronizacion-sin-senal-e-idempotencia.md) (metadatos y adjuntos separados, máquina de estados, respuestas HTTP); contratos [cola](../../contratos/cola.schema.json) y [transiciones](../../contratos/cola_transiciones.json); tablas `subidas` y `aclaraciones` en [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md).
 - **Entregables:** IndexedDB v2 con `proximo_intento`, `ultimo_status`, `bytes`, `version_app`, `onblocked` y
   `onversionchange`; espera por ítem `min(300 s, 5 s·2^intentos)` con variación al azar y sin bloqueo de cabeza (un 5xx espera
   ese ítem y sigue con el siguiente); tiempo límite `20 s + bytes / 2 KB/s` (tope 10 min) con progreso; audio a 32 kbps;
@@ -291,6 +292,7 @@ prueba en campo.
   va sin el parámetro (un solo pedido); un 401 no se repite.
 
 ### H10. Esquema v2, origen por campo, clasificación y matriz (2.5 adelantado, decisión 15)
+- **Diseño (Ola 1, Propuesta):** [ADR 0014](../../decisiones/0014-contrato-del-pipeline-de-ia.md) y [ficha v2](../../contratos/ficha_v2.schema.json). Reemplaza `origen_campos` por `fuente` y `estado` en cada campo.
 - **Entregables:** `prompts/esquema_respuesta.json` v2 con `categoria_peligro`, `acto_o_condicion`, `riesgo_sugerido`
   (`probabilidad`, `severidad` 1-5 o null, `justificacion`), `origen_campos` (`dicho | deducido | foto | qr | chip`), `faltantes`
   solo con nombres de campo; lectura compatible de fichas viejas **sin reescribir `datos_ia`**; `app/validar.py` con minimum,
@@ -322,6 +324,7 @@ prueba en campo.
   ningún evento por un posible incidente.)
 
 ### H11. CAPA: acciones, evidencia y verificación (reemplaza y amplía 1.3, "Asignar seguimiento")
+- **Diseño (Ola 1, Propuesta):** migración `capa` del [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md) y contrato [capa](../../contratos/capa.schema.json).
 - **Entregables:** `plazos_riesgo` (valores de ejemplo editables), `acciones` (estados `abierta | en_curso | cierre_propuesto |
   verificada | rechazada | anulada`, `CHECK verificado_por <> cerrado_por`), `evidencias` (antes/después, tipo por bytes,
   sha256), rutas `POST /api/observaciones/{rid}/{idx}/acciones`, `GET /api/acciones`, `PUT /api/acciones/{id}`,
@@ -340,6 +343,7 @@ prueba en campo.
   no falla; contra un SMTP falso en Python llega un correo sin relato; el estado de la acción no cambia.
 
 ### H13. Traspaso de turno (1.3, segunda mitad)
+- **Diseño (Ola 1, Propuesta):** migración `traspasos` del [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md) y contrato [traspaso](../../contratos/traspaso.schema.json).
 - **Entregables:** lista determinística imprimible (HTML) de lo aprobado sin resolver por lugar o equipo; borrador opcional
   con IA rotulado con modo y modelo, que cita ids, y se confirma.
 - **Dueño:** backend-ia y frontend-campo. **Tamaño:** S (lista) + M (borrador). **Depende de:** lista: H4; borrador: H7, H9.
@@ -348,6 +352,7 @@ prueba en campo.
   sale el borrador; un id inventado en el borrador se descarta; sin confirmar queda `borrador`.
 
 ### H14. Activos y recurrencia (1.11)
+- **Diseño (Ola 1, Propuesta):** migración `activos_y_recurrencia` del [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md); la columna `sitio` va antes, en la migración `sitio` del mismo ADR.
 - **Entregables:** estado del equipo (`activo | fuera_servicio | baja`), historial por la auditoría, riesgo calculado,
   recurrencia en 30 días con N y ventana, `modo` por ítem en el informe público, etiquetas QR elegibles por equipo y tamaño.
   **Maestro ampliado (Inv. 20):** `equipos` suma `sitio`, `codigo_externo`, `sistema_externo`, `tipo_objeto` (equipo o
@@ -361,6 +366,7 @@ prueba en campo.
   borra los demás; una fila con código inválido se informa con su número de línea y no entra; `/e/P-101` sigue abriendo igual.
 
 ### H15. Captura de campo: peligro sin señal, aclaraciones, menos de 20 s
+- **Diseño (Ola 1, Propuesta):** aclaraciones de un toque (0 a 2) y peligro inmediato en [ADR 0014](../../decisiones/0014-contrato-del-pipeline-de-ia.md); `chips` y `hora_declarada` en la migración `sincronizacion` del [ADR 0013](../../decisiones/0013-modelo-de-datos-extendido.md).
 - **Entregables:** `static/peligro.js` (palabras y chips de un toque que solo suman "Avisá ya por radio o teléfono"); hasta 3
   chips de aclaración opcionales y audio de 5 s; onda con `AnalyserNode` y aviso a los 75 s; confirmación persistente
   "Guardado en el teléfono"; campo `chips` en el alta.
@@ -425,6 +431,7 @@ prueba en campo.
   elige escribiendo, sin conexión.
 
 ### H21. Integración saliente: contrato v1, webhooks firmados, API de lectura y Teams (Inv. 11 a 14 y 21)
+- **Diseño (Ola 1, Propuesta):** [ADR 0015](../../decisiones/0015-api-versionada.md) (`/api/v1` y convivencia con las rutas de hoy) y contrato [obsex.observacion.v1](../../contratos/observacion_v1.schema.json).
 Principio de la investigación: ObseX emite eventos y expone datos; el sistema del cliente crea el aviso o el incidente. Todo con
 la biblioteca estándar (`urllib`, `hmac`, `hashlib`, `base64`, `secrets`).
 - **Entregables:**

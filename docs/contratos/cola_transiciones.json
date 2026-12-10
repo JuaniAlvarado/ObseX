@@ -1,0 +1,176 @@
+{
+  "version": "cola.v2",
+  "descripcion": "Máquina de estados de la cola del celular (ADR 0012). 'inicio' y 'fin' no son estados: el ítem entra a IndexedDB y sale de IndexedDB.",
+  "estados": [
+    {
+      "id": "guardado",
+      "descripcion": "En IndexedDB; nada confirmado por el servidor.",
+      "en_pantalla": null
+    },
+    {
+      "id": "enviando_metadatos",
+      "descripcion": "PUT de metadatos en curso.",
+      "en_pantalla": null
+    },
+    {
+      "id": "subiendo_adjunto",
+      "descripcion": "Trozos de un adjunto en curso.",
+      "en_pantalla": null
+    },
+    {
+      "id": "esperando_reintento",
+      "descripcion": "Falla pasajera; espera hasta proximo_intento.",
+      "en_pantalla": null
+    },
+    {
+      "id": "requiere_atencion",
+      "descripcion": "Falla que reintentar solo no arregla. Nada se borra.",
+      "en_pantalla": "Requiere atención"
+    },
+    {
+      "id": "entregado",
+      "descripcion": "El servidor confirmó metadatos y adjuntos.",
+      "en_pantalla": null
+    }
+  ],
+  "transiciones": [
+    {
+      "desde": "inicio",
+      "hacia": "guardado",
+      "disparo": "persona",
+      "condicion": "Toca Guardar; se escribe en IndexedDB sin esperar la red."
+    },
+    {
+      "desde": "guardado",
+      "hacia": "enviando_metadatos",
+      "disparo": "ciclo_de_envio",
+      "condicion": "Latido, evento online, evento sync o apertura."
+    },
+    {
+      "desde": "guardado",
+      "hacia": "fin",
+      "disparo": "persona",
+      "condicion": "Quitar, con confirmación: el relato no llegó y se pierde."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "subiendo_adjunto",
+      "disparo": "servidor",
+      "condicion": "200 o 201 (o 202) y faltan adjuntos."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "entregado",
+      "disparo": "servidor",
+      "condicion": "200 o 201 (o 202) y no hay adjuntos pendientes."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "esperando_reintento",
+      "disparo": "servidor",
+      "condicion": "408, 429, 5xx, sin red, tiempo agotado, 401 o 403."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "requiere_atencion",
+      "disparo": "servidor",
+      "condicion": "400 o 409 huella_distinta."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "guardado",
+      "disparo": "servidor",
+      "condicion": "404: servidor sin rutas v1; se reenvía por POST /api/registros, una vez."
+    },
+    {
+      "desde": "enviando_metadatos",
+      "hacia": "esperando_reintento",
+      "disparo": "apertura",
+      "condicion": "La página se cerró a mitad del pedido."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "subiendo_adjunto",
+      "disparo": "servidor",
+      "condicion": "Trozo aceptado, 409 desfase (sigue desde recibidos) o 422 sha256 (desde 0, hasta 3 veces)."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "entregado",
+      "disparo": "servidor",
+      "condicion": "Último adjunto con completo = true."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "esperando_reintento",
+      "disparo": "servidor",
+      "condicion": "408, 429, 5xx, sin red o tiempo agotado; lo subido se conserva."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "requiere_atencion",
+      "disparo": "servidor",
+      "condicion": "413 en el audio, 400, o el tercer 422 sha256."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "guardado",
+      "disparo": "servidor",
+      "condicion": "404: el servidor no conoce el registro; se reenvían los metadatos, una vez."
+    },
+    {
+      "desde": "subiendo_adjunto",
+      "hacia": "esperando_reintento",
+      "disparo": "apertura",
+      "condicion": "La página se cerró a mitad de un trozo."
+    },
+    {
+      "desde": "esperando_reintento",
+      "hacia": "guardado",
+      "disparo": "reloj",
+      "condicion": "Venció proximo_intento y los metadatos no estaban confirmados."
+    },
+    {
+      "desde": "esperando_reintento",
+      "hacia": "subiendo_adjunto",
+      "disparo": "reloj",
+      "condicion": "Venció proximo_intento con los metadatos confirmados."
+    },
+    {
+      "desde": "esperando_reintento",
+      "hacia": "fin",
+      "disparo": "persona",
+      "condicion": "Quitar, con confirmación."
+    },
+    {
+      "desde": "requiere_atencion",
+      "hacia": "guardado",
+      "disparo": "persona",
+      "condicion": "Reintentar."
+    },
+    {
+      "desde": "requiere_atencion",
+      "hacia": "fin",
+      "disparo": "persona",
+      "condicion": "Quitar, con confirmación si no está entregado."
+    },
+    {
+      "desde": "entregado",
+      "hacia": "guardado",
+      "disparo": "servidor",
+      "condicion": "404 al consultar el estado, la primera vez: se reenvía (idempotente)."
+    },
+    {
+      "desde": "entregado",
+      "hacia": "requiere_atencion",
+      "disparo": "servidor",
+      "condicion": "404 al consultar el estado, la segunda vez."
+    },
+    {
+      "desde": "entregado",
+      "hacia": "fin",
+      "disparo": "persona",
+      "condicion": "Quitar de la lista, o limpieza de lo entregado y revisado."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "acc-0001",
+  "observacion_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+  "sitio": "principal",
+  "descripcion": "Cambiar el sello de la P-101 y vaciar la bandeja de contención.",
+  "responsable": "mantenimiento@obsex.demo",
+  "nivel": "alto",
+  "plazo": {
+    "horas": 72,
+    "rotulo": "ejemplo"
+  },
+  "vence_en": "2026-12-13T11:10:00+00:00",
+  "estado": "verificada",
+  "creada_por": "hse@obsex.demo",
+  "creada_en": "2026-12-10T11:10:00+00:00",
+  "cierre_propuesto_por": "mantenimiento@obsex.demo",
+  "cierre_propuesto_en": "2026-12-11T15:00:00+00:00",
+  "cierre_nota": "Sello cambiado.",
+  "verificada_por": "mantenimiento@obsex.demo",
+  "verificada_en": "2026-12-11T17:30:00+00:00",
+  "motivo": null,
+  "evidencias": [
+    {
+      "id": "ev-1",
+      "momento": "antes",
+      "origen": "foto_del_registro",
+      "tipo": "jpg",
+      "bytes": 182044,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "subida_por": "hse@obsex.demo",
+      "subida_en": "2026-12-10T11:10:00+00:00",
+      "nota": null
+    }
+  ],
+  "modificado_en": "2026-12-11T17:30:00+00:00"
+}

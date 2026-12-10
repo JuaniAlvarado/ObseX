@@ -1,0 +1,127 @@
+{
+  "version": "ficha.v2",
+  "registro_id": "9b8c7d6e-5f40-4a3b-8c2d-1e0f9a8b7c6d",
+  "resultado": "a_mano",
+  "modo": "real",
+  "modelo": "modelo-de-ejemplo",
+  "camino": "sin_forzar",
+  "entrada_usada": {
+    "texto": true,
+    "audio": false,
+    "foto": false,
+    "aclaraciones": 0,
+    "solo_texto": true
+  },
+  "transcripcion_limpia": null,
+  "observaciones": [
+    {
+      "campos": {
+        "resumen": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "tipo_condicion": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "categoria_peligro": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "acto_o_condicion": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "lugar": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "equipo": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "tarea_en_curso": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "descripcion": {
+          "valor": "olor raro cerca del tanque, no sé de qué es",
+          "fuente": "relato",
+          "estado": "dicho"
+        },
+        "potencial_dano": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "exposicion_personas": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "control_afectado": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "accion_inmediata": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "casi_accidente_o_evento": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "hora_observacion": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "posible_incidente": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "prioridad_sugerida": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "riesgo_probabilidad": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "riesgo_severidad": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        }
+      },
+      "motivo_prioridad": "Sin sugerencia de la IA: la salida no cumplió el esquema dos veces.",
+      "peligro_inmediato": {
+        "valor": null,
+        "fuente": null,
+        "estado": "faltante",
+        "senales": [
+          "olor"
+        ],
+        "confirmar_urgencia": true
+      }
+    }
+  ],
+  "aclaraciones": [],
+  "error": {
+    "clase": "esquema",
+    "detalle": "La salida no cumple el esquema: $.observaciones[0].campos.lugar: falta"
+  }
+}
