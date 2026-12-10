@@ -530,6 +530,8 @@ function pintarInforme(inf, guardado, propios) {
   const firma = JSON.stringify([inf && inf.items, inf && inf.totales, guardado, propios, eq.codigo]);
   if (firma === firmaInforme && $('informe').childElementCount) return;
   firmaInforme = firma;
+  // Informe del QR: lo ve cualquiera que escanee. Solo resumen, prioridad, estado y fecha; ningún nombre de persona,
+  // aunque la API llegara a mandar uno (mismo criterio que app/main.py y tests/prueba_api.py).
   const hijos = [el('h2', {}, 'Condiciones registradas en este equipo')];
   if (propios) hijos.push(el('p', { class: 'pie-reg' }, 'Tenés ' + propios + (propios === 1 ? ' registro' : ' registros') + ' de este equipo en el celular, sin enviar.'));
   if (!inf) {

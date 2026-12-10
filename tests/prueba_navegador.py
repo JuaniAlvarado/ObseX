@@ -440,6 +440,53 @@ with sync_playwright() as pw:
     chequeo("el chip 'simulado' sigue a la vista en el celular", not sin_voz or esperar(lambda: pag.locator("#lista .chip.simulado").first.is_visible(), 15) is not None)
     chequeo("la barra de peligro inmediato sigue a la vista", pag.is_visible(".peligro") and "Peligro inmediato" in pag.inner_text(".peligro"))
 
+    print("H19: avisos de campo y límites legales")
+    # El informe del QR no muestra quién reportó: el registro de P-102 se hizo a nombre de "Operador de prueba".
+    de_p102 = [i for i in json.loads(urllib.request.urlopen(base + "/api/bandeja?filtro=todas").read())["items"] if i.get("equipo") == "P-102"]
+    chequeo("el registro de P-102 tiene reportante (para que el chequeo sirva)", any(i.get("reportante") == "Operador de prueba" for i in de_p102), de_p102[:1])
+    pag.goto(base + "/e/P-102")
+    pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)
+    pag.click('#eq-tabs button[data-t="informe"]')
+    esperar(lambda: "Prioridad" in pag.inner_text("#informe"), 15)
+    chequeo("el informe del QR no muestra el nombre de quien reportó", "Prioridad" in pag.inner_text("#informe") and "Operador de prueba" not in pag.inner_text("#informe"),
+            pag.inner_text("#informe")[:300])
+    # Celular nuevo, sin sesión y sin conexión.
+    ctx_av = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="es-AR", is_mobile=True, has_touch=True)
+    av = ctx_av.new_page()
+    av.on("pageerror", lambda e: errores.append("pageerror avisos: " + str(e)))
+    av.goto(base + "/")
+    av.wait_for_selector("#captura")
+    av.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    av.reload()
+    av.wait_for_selector("#captura")
+    ctx_av.set_offline(True)
+    av.reload()
+    av.wait_for_selector("#captura", timeout=8000)
+    esperar(lambda: "Sin conexión" in av.inner_text("#red"), 8)
+    chequeo("sin conexión y sin sesión: aviso de áreas clasificadas visible",
+            av.is_visible("#aviso-campo") and "áreas clasificadas salvo que sea un equipo certificado" in av.inner_text("#aviso-campo"), av.inner_text("#aviso-campo"))
+    chequeo("aviso de no grabar manejando visible", "No grabes manejando: detenete o contalo después" in av.inner_text("#aviso-campo"))
+    chequeo("junto a la barra de peligro: no reemplaza los avisos obligatorios",
+            av.is_visible("#aviso-legal") and "ObseX no reemplaza los avisos obligatorios (ART, SRT, Secretaría de Energía, autoridad provincial)" in av.inner_text("#aviso-legal"),
+            av.inner_text("#aviso-legal"))
+    chequeo("la barra de peligro inmediato sigue visible y con su texto", av.is_visible(".peligro") and "Peligro inmediato" in av.inner_text(".peligro"))
+    chequeo("los avisos no usan clases de riesgo (nada en rojo que no sea riesgo a personas)",
+            av.evaluate("['aviso-campo','aviso-legal'].every((id) => !document.getElementById(id).closest('.peligro, .avisar, .texto-riesgo'))"))
+    if av.is_hidden("#btn-grabar") and av.is_visible("#btn-voz"):
+        av.click("#btn-voz")
+    captura(av, "17_avisos_sin_conexion.png")
+    TAPA = """() => { const g = document.getElementById('btn-grabar').getBoundingClientRect();
+      const choca = (s) => [...document.querySelectorAll(s)].some((n) => { const r = n.getBoundingClientRect();
+        return r.width && r.height && r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top; });
+      const x = g.left + g.width / 2, y = g.top + g.height / 2;
+      const arriba = y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+      return { choca: choca('#aviso-campo, #aviso-legal, .peligro'), arriba: arriba ? !!arriba.closest('#btn-grabar') : null }; }"""
+    m0 = av.evaluate(TAPA)
+    av.locator("#btn-grabar").scroll_into_view_if_needed()
+    m1 = av.evaluate(TAPA)
+    chequeo("en 390x844 ningún aviso tapa el botón de grabar", not m0["choca"] and not m1["choca"] and m1["arriba"] is True and m0["arriba"] is not False, (m0, m1))
+    ctx_av.close()
+
     print("Errores de consola")
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()
