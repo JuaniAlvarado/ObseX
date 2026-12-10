@@ -92,6 +92,13 @@ En una computadora con Windows del equipo:
   modo de prueba. **Sin verificar:** S9 con un túnel real de `cloudflared` (se admite `*.trycloudflare.com` porque el
   túnel reenvía el Host público).
 
+## Base con versión y partición del servidor (hito H4, 10/12/2026, sin publicar todavía)
+
+- **Qué pasaba:** la base no tenía número de versión; al arrancar se agregaban columnas "si faltaban", sin copia previa y sin forma de deshacer un cambio a medias. Todo el servidor estaba en un solo archivo, `app/main.py`.
+- **Cómo quedó:** migraciones numeradas en `app/bd/` (ADR 0010): `PRAGMA user_version`, la tabla `migraciones`, una copia comprobada en `datos/copias/` antes de migrar una base con datos, cada migración entera o ninguna, y una base migrada por una versión más nueva que se abre solo si lo nuevo únicamente agrega. `app/db.py` ya no existe: `app/main.py` usa `app/bd/` directamente. La partición de `app/main.py` sigue el plan del ADR 0009; hechos los pasos 0 (prueba de rutas), 1 (`ia.esquema()`) y 2 (`app/bd/` y migraciones).
+- **Cómo se probó:** `tests/prueba_migraciones.py` (bases ficticias 2.4.1, anterior a 2.4 y vacía, segundo arranque, migración que falla, `bajar()`, base más nueva) y `tests/prueba_rutas.py` (las rutas no cambian), en modo de prueba, con Python 3.14 en Windows. Una base creada con la rama anterior pasó a la versión 1 con su copia y sus equipos.
+- **Sin verificar:** con Python 3.10 y con el `runtime/` del paquete de Windows (`bajar()` usa `DROP COLUMN`, que pide SQLite 3.35 o más), y sobre una base real con datos de uso.
+
 ## Pruebas automáticas (10/12/2026)
 
 - `python -m tests` corre las ocho pruebas, cada una con su instancia, en modo de prueba y sin servicios reales. Desde el

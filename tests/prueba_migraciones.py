@@ -19,7 +19,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 os.environ["MODO"] = "simulado"
 os.environ["OBSEX_DATOS"] = tempfile.mkdtemp(prefix="obsex_mig_cfg_")   # que importar app/ no toque datos/ reales
-from app import db  # noqa: E402
 from app.bd import esquema  # noqa: E402
 from app.bd.migraciones import MIGRACIONES, m0001_esquema_2_4_1 as m0001  # noqa: E402
 
@@ -304,8 +303,8 @@ ruta = carpeta() / "obsex.db"
 esquema.iniciar(ruta)
 chequeo("el hash guardado es el del archivo con LF", leer(ruta, "SELECT sha256 FROM migraciones") == [(esquema.sha256_texto(lf),)])
 
-# ---------------------------------------------------------------- compatibilidad con app/db.py
-print("Compatibilidad mientras se parte app/main.py")
+# ---------------------------------------------------------------- 10. lo que usa app/main.py
+print("10. Lo que usa app/main.py")
 
 
 def sentencias(sql):
@@ -313,11 +312,11 @@ def sentencias(sql):
     return [re.sub(r"\s+", " ", s).strip() for s in sin_comentarios.split(";") if s.strip()]
 
 
-chequeo("db.ESQUEMA (lo lee docs/contratos/comprobar.py) dice lo mismo que la migración 0001",
-        sentencias(db.ESQUEMA) == [re.sub(r"\s+", " ", re.sub(r"--[^\n]*", "", s)).strip() for s in m0001.TABLAS])
-chequeo("db.iniciar(), db.conexion y db.ahora siguen andando", callable(db.iniciar) and callable(db.conexion) and db.ahora().endswith("+00:00"))
-r = db.iniciar()
-chequeo("db.iniciar() usa las migraciones (carpeta de OBSEX_DATOS)", r["hasta"] == 1 and (Path(os.environ["OBSEX_DATOS"]) / "obsex.db").is_file(), r)
+chequeo("la 0001 crea las mismas tablas que el esquema 2.4.1 congelado en esta prueba (una instalación nueva queda igual)",
+        sentencias(ESQUEMA_2_4_1) == [s for t in m0001.TABLAS for s in sentencias(t)])
+r = esquema.iniciar()
+chequeo("esquema.iniciar() sin ruta, como lo llama app/main.py, migra la base de OBSEX_DATOS",
+        r["hasta"] == 1 and (Path(os.environ["OBSEX_DATOS"]) / "obsex.db").is_file(), r)
 
 for d in CARPETAS:
     shutil.rmtree(d, ignore_errors=True)

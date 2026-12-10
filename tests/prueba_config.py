@@ -63,8 +63,9 @@ def foto_raiz():
 
 LEER = """
 import json
-from app import config, db
-db.iniciar()
+from app import config
+from app.bd import esquema
+esquema.iniciar()
 print(json.dumps({"env": str(config.ruta_env()), "datos": str(config.datos_dir()), "registro": str(config.ruta_registro()),
                   "origen": config.clave("PRUEBA_CONFIG_ORIGEN")}))
 """

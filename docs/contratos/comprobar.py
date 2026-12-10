@@ -10,7 +10,8 @@ Qué hace:
 4. Las migraciones del ADR 0013: aplica los bloques '-- subir' sobre una base temporal con el esquema de hoy, prueba los CHECK
    y el trigger con filas ficticias, aplica los '-- bajar' al revés y verifica que el esquema quede igual.
 
-No importa app.db ni app.config (no lee .env): el esquema de hoy se toma del texto de app/db.py.
+No importa app.bd ni app.config (no lee .env): el esquema de hoy son las tablas de la migración 0001
+(app/bd/migraciones/m0001_esquema_2_4_1.py), leídas del texto del archivo.
 """
 import ast
 import json
@@ -404,12 +405,15 @@ def comprobar_maquina():
 
 # ------------------------------------------------------------------ 4: migraciones del ADR 0013
 
+MIGRACION_0001 = RAIZ / "app" / "bd" / "migraciones" / "m0001_esquema_2_4_1.py"
+
+
 def _esquema_de_hoy():
-    arbol = ast.parse((RAIZ / "app" / "db.py").read_text(encoding="utf-8"))
+    arbol = ast.parse(MIGRACION_0001.read_text(encoding="utf-8"))
     for nodo in arbol.body:
-        if isinstance(nodo, ast.Assign) and any(getattr(t, "id", None) == "ESQUEMA" for t in nodo.targets):
-            return ast.literal_eval(nodo.value)
-    raise RuntimeError("no encontré ESQUEMA en app/db.py")
+        if isinstance(nodo, ast.Assign) and any(getattr(t, "id", None) == "TABLAS" for t in nodo.targets):
+            return ";\n".join(ast.literal_eval(nodo.value)) + ";\n"
+    raise RuntimeError(f"no encontré TABLAS en {MIGRACION_0001.relative_to(RAIZ).as_posix()}")
 
 
 ADR_CON_MIGRACIONES = ["0013-modelo-de-datos-extendido.md", "0020-agrupacion-de-reportes.md",
