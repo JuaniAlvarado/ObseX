@@ -276,7 +276,8 @@ with sync_playwright() as pw:
     chequeo("sin conexión, otro QR igual abre y conoce el equipo (lista guardada)", "Bomba centrífuga de reserva P-102" in pag.inner_text("#equipo-cab"), pag.inner_text("#equipo-cab"))
     escribir(pag, "Hay una pérdida de aceite debajo del sello y el operador está limpiando al lado.")
     pag.click("#btn-enviar")
-    esperar(lambda: "P-102" in pag.inner_text("#lista"), 8)
+    # la tarjeta pasa por "Enviando…" aun sin señal: esperar a que vuelva a "Guardado", no solo a que aparezca el código
+    esperar(lambda: all(t in pag.inner_text("#lista") for t in ("P-102", "Guardado en el celular")), 8)
     chequeo("el registro queda en la cola con el código del equipo", "P-102" in pag.inner_text("#lista") and "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista")[:200])
     captura(pag, "08_equipo_sin_conexion.png")
     pag.click('#eq-tabs button[data-t="informe"]')

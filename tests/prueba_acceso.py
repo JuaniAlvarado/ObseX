@@ -28,6 +28,12 @@ REMOTO = {"x-forwarded-for": "203.0.113.7"}   # el servidor lo trata como un ped
 esperar = esperador(12, 0.25)
 
 
+def listo_para_escribir(p):
+    """acceso.js pone el foco en un campo 60 ms después de abrir el ingreso. Si eso cae en medio de un fill(), el texto va a
+    parar a otro campo: antes de escribir, esperar a que el foco ya esté puesto."""
+    esperar(lambda: p.evaluate("!!document.activeElement.closest('.acc') && document.activeElement.tagName === 'INPUT'"))
+
+
 def pedir(ruta, cuerpo=None, cab=None):
     datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
     req = urllib.request.Request(base + ruta, data=datos, headers={"Content-Type": "application/json", **(cab or {})})
@@ -163,6 +169,7 @@ with sync_playwright() as pw:
     pag.goto(base + "/pc.html")
     chequeo("la aplicación ofrece definir la contraseña", esperar(lambda: "Definí la contraseña" in pag.inner_text(".acc")) is not None)
     chequeo("y muestra qué correos quedan habilitados", "hse@obsex.demo" in pag.inner_text(".acc") and "martin@obsex.demo" in pag.inner_text(".acc"))
+    listo_para_escribir(pag)
     pag.fill('.acc input[placeholder="Contraseña nueva"]', "corta")
     pag.fill('.acc input[placeholder="Repetir la contraseña"]', "corta")
     pag.click(".acc-boton:not(.acc-suave)")
@@ -238,6 +245,7 @@ with sync_playwright() as pw:
     pc2.goto(base + "/")
     chequeo("pide iniciar sesión, sin mostrar correos", esperar(lambda: pc2.locator(".acc").count() == 1 and pc2.input_value(".acc-campo") == "") is not None and "obsex.demo" not in pc2.inner_text(".acc"))
     foto(pc2, "acceso_4_celular_ingreso.png")
+    listo_para_escribir(pc2)
     pc2.fill(".acc-campo", "martin@obsex.demo")
     pc2.fill('.acc-clave input', clave)
     pc2.keyboard.press("Enter")
@@ -258,6 +266,7 @@ with sync_playwright() as pw:
     chequeo("ni usar Reintentar (es del revisor)", r.status == 401, r.status)
     pc2.goto(base + "/revisor.html")
     chequeo("el panel del revisor le pide otra credencial", esperar(lambda: "para el revisor" in pc2.inner_text(".acc-msj")) is not None)
+    listo_para_escribir(pc2)
     pc2.fill(".acc-campo", "martin@obsex.demo")
     pc2.fill('.acc-clave input', clave)
     pc2.keyboard.press("Enter")
@@ -296,6 +305,7 @@ with sync_playwright() as pw:
     chequeo("se guarda en el celular sin haber entrado", esperar(lambda: ps.locator(".reg").count() == 1) is not None)
     ps.click("#btn-entrar")
     chequeo("'Entrar' vuelve a mostrar el ingreso", esperar(lambda: ps.locator(".acc").count() == 1) is not None)
+    listo_para_escribir(ps)
     ps.fill(".acc-campo", "martin@obsex.demo")
     ps.fill('.acc-clave input', clave)
     ps.keyboard.press("Enter")
