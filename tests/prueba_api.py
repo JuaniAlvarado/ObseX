@@ -11,6 +11,9 @@ Con un modelo real, los chequeos de contenido (prioridad, lugar) pueden variar: 
 lo que no depende del modelo (formato, idempotencia, estados, bandeja, revisión, exportación).
 """
 import argparse
+import csv
+import http.client
+import io
 import json
 import os
 import shutil
@@ -25,6 +28,7 @@ import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ok_total = fallos = 0
 
@@ -280,6 +284,64 @@ def respuestas_simultaneas(c):
     chequeo("y el registro termina 'listo' con una sola respuesta incorporada", bool(r) and r["estado"] == "listo" and r["respondido"], r)
 
 
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def _con_host(base, host, ruta="/api/estado"):
+    """Pedido con una cabecera Host elegida (como llega por el túnel o en un ataque de DNS rebinding)."""
+    u = urlsplit(base)
+    con = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=20)
+    try:
+        con.putrequest("GET", ruta, skip_host=True)
+        con.putheader("Host", host)
+        con.endheaders()
+        return con.getresponse().status
+    finally:
+        con.close()
+
+
+def seguridad_h3(c, estado_inicial):
+    """H3: versión, S9 (Host), S5 (firma del revisor sin sesión) y S11 (fórmulas en el CSV)."""
+    archivo = RAIZ / "VERSION"
+    if archivo.is_file():
+        v = archivo.read_text(encoding="utf-8").strip()
+        chequeo("/api/estado devuelve la versión del archivo VERSION", estado_inicial.get("version") == v, (estado_inicial.get("version"), v))
+        rc = RAIZ / "fuentes_lanzador" / "lanzador.rc"
+        if rc.is_file():
+            chequeo("y coincide con la del lanzador (lanzador.rc)", f'"ProductVersion", "{v}"' in rc.read_text(encoding="utf-8", errors="replace"), v)
+
+    puerto = urlsplit(c.base).port or 80
+    chequeo("un Host ajeno da 400 (DNS rebinding)", _con_host(c.base, "atacante.example") == 400)
+    chequeo("un Host ajeno con puerto también da 400", _con_host(c.base, f"atacante.example:{puerto}", "/api/pc/estado") == 400)
+    chequeo("un nombre que solo empieza como el túnel da 400", _con_host(c.base, "x.trycloudflare.com.atacante.example") == 400)
+    chequeo("localhost se acepta", _con_host(c.base, f"localhost:{puerto}") == 200)
+    chequeo("la IP de la red local se acepta (--red)", _con_host(c.base, f"192.168.0.10:{puerto}") == 200)
+    chequeo("el túnel rápido (*.trycloudflare.com) se acepta", _con_host(c.base, "una-prueba-del-tunel.trycloudflare.com") == 200)
+
+    rid, _, _ = c.alta("Hay una pérdida de aceite en la bomba del pad 4 y el operador está al lado.")
+    r = c.esperar(rid)
+    if not (r and r["observaciones"]):
+        chequeo("el registro para S5 y S11 tiene una observación", False, r)
+        return
+    s, det = c.json("GET", f"/api/observaciones/{rid}/0")
+    datos = dict(det["datos_final"])
+    datos.update({"resumen": "=1+2", "lugar": "+54 299 4000000", "descripcion": "@SUMA(A1:A9)", "tarea_en_curso": "-2+3",
+                  "accion_inmediata": "\tcmd"})
+    s, j = c.json("PUT", f"/api/observaciones/{rid}/0",
+                  json.dumps({"accion": "aprobar", "datos": datos, "revisor": "Ana Prueba"}).encode(), "application/json")
+    chequeo("se aprueba la ficha con textos que parecen fórmulas", s == 200, (s, j))
+    s, det = c.json("GET", f"/api/observaciones/{rid}/0")
+    if not c.pin:   # sin sesión ni PIN: lo único que hay es el nombre escrito
+        chequeo("sin sesión, el revisor queda como 'nombre declarado'", det.get("revisor") == "Ana Prueba (nombre declarado)", det.get("revisor"))
+    s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
+    filas = [f for f in csv.reader(io.StringIO(dt.decode("utf-8-sig")), delimiter=";") if f and f[0] == rid]
+    fila = filas[0] if filas else []
+    chequeo("en el CSV, una celda '=1+2' sale \"'=1+2\"", "'=1+2" in fila and "=1+2" not in fila, fila)
+    chequeo("y lo mismo con +, - y @", all(x in fila for x in ("'+54 299 4000000", "'-2+3", "'@SUMA(A1:A9)")), fila)
+    chequeo("y con un tabulador al principio", "'\tcmd" in fila, fila)
+    chequeo("los números y fechas no cambian", fila[:2] == [rid, "1"] and fila[2][:1].isdigit(), fila[:3])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
@@ -294,6 +356,7 @@ def main():
     chequeo("responde /api/estado", s == 200 and e.get("ok") is True)
     simulado = e.get("modo_estructura") == "simulado"
     print("   modo estructura:", e.get("modo_estructura"), "| transcripción:", e.get("modo_transcripcion"))
+    estado_inicial = e
 
     print("Alta e idempotencia")
     rid, s, j = c.alta("Hay una pérdida de aceite en la bomba de la locación, el operador está al lado.")
@@ -452,6 +515,9 @@ def main():
 
     print("Retomar al reiniciar y no pisar lo que se procesa (instancia propia)")
     retomar_al_reiniciar()
+
+    print("Seguridad H3: versión, Host, firma del revisor y fórmulas en el CSV")
+    seguridad_h3(c, estado_inicial)
 
     print("Sin novedad")
     ridn, _, _ = c.alta("Todo bien, sin novedad.")
