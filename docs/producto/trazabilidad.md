@@ -85,6 +85,11 @@ contrato o la decisión que la sostiene y la prueba que la verifica.
 | HU-160 Reporto en forma confidencial | Operario | H35 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §6 y [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md); texto legal `manual` (abogado) | prueba de H35 (identidad ausente en toda salida, por planta, aviso, sin conexión) | **prevista** (4) |
 | HU-161 La identidad se revela solo entre dos personas | Analista HSE | H35 | [ADR 0026](../decisiones/0026-identidad-confidencial-y-estado-critico.md); [evento de auditoría](../contratos/seguridad/evento_auditoria.schema.json), [casos negativos](../contratos/seguridad/casos-negativos.md) | prueba de H35 (una sola no alcanza, segunda distinta, auditoría, rechazos) | **prevista** (4) |
 | HU-170 Veo el mapa de calor en la PC | Analista HSE | H36 | [ADR 0025](../decisiones/0025-capacidades-de-campo.md) §7; **sin contrato** de la API del mapa | prueba de H36 (conteos, exclusiones, sin ubicar, sin personas) | **prevista** (5) |
+| HU-180 Configuro las reglas de aviso | Analista HSE | H12 | decisiones del dueño del 10/12/2026; **sin contrato:** diseño de integraciones (arquitectura, en paralelo) | prueba de H12 (valores rotulados, nada antes de revisar, silencio, tope) | **prevista** (6) |
+| HU-181 Recibo un escalamiento y sé qué es | Supervisor de turno | H12 | decisión 14; regla 5; **sin contrato:** diseño de integraciones (arquitectura, en paralelo) | prueba de H12 (un escalamiento por nivel, no cambia estados, resumen de turno) | **prevista** (6) |
+| HU-182 Importo 300 equipos e imprimo planchas | Analista HSE | H14 | [ADR 0013](../decisiones/0013-modelo-de-datos-extendido.md) (maestro); **sin contrato:** CSV y plancha | prueba de H14 (vista previa, errores por línea, sin duplicar); etiqueta impresa `manual` | **prevista** (5) |
+| HU-183 Conecto un CMMS | Integrador de TI | H21, H23 | [ADR 0015](../decisiones/0015-api-versionada.md); [integracion.md](integracion.md); **sin contrato:** el cuerpo del evento según las decisiones del 10/12 | `prueba_integracion.py` (tres eventos, sin relato ni nombres, firma, fallidas) | **prevista** (6) |
+| HU-184 Roto el secreto de un destino | Administrador | H21 | [integracion.md](integracion.md); **sin contrato:** guarda y rotación del secreto (seguridad-datos) | `prueba_integracion.py` (dos firmas, retiro, auditoría sin secreto) | **prevista** (4) |
 
 ## 2. Cobertura por hito
 
@@ -102,9 +107,9 @@ paralelo con estas historias.
 | H9 IA robusta | HU-12, HU-33, HU-34 |
 | H10 Esquema v2, origen, clasificación y matriz | HU-08, HU-31, HU-32 |
 | H11 CAPA | HU-40, HU-41, HU-42 |
-| H12 Alertas y escalamiento | HU-43 |
+| H12 Alertas y escalamiento | HU-43, HU-180, HU-181 |
 | H13 Traspaso de turno | HU-50, HU-51 |
-| H14 Activos y recurrencia | HU-60, HU-61, HU-62 |
+| H14 Activos y recurrencia | HU-60, HU-61, HU-62, HU-182 |
 | H15 Captura de campo | HU-05, HU-08, HU-10, HU-21 |
 | H16a Indicadores del piloto | HU-70 |
 | H16 Indicadores y exportes | HU-71, HU-72 |
@@ -112,8 +117,8 @@ paralelo con estas historias.
 | H18 Foto | HU-35, HU-63 |
 | H19 Avisos de campo y límites legales | HU-11 (y el texto fijo de HU-32) |
 | H20 Instalable y observable | HU-83 |
-| H21 Integración saliente | HU-13, HU-72, HU-73 |
-| H23 Paquete para TI | HU-74 |
+| H21 Integración saliente | HU-13, HU-72, HU-73, HU-183, HU-184 |
+| H23 Paquete para TI | HU-74, HU-183 |
 | H28 Agrupación de reportes | HU-90, HU-91, HU-92, HU-93, HU-94 |
 | H29 Sugerencia de CAPA | HU-100, HU-101, HU-102 |
 | H30 Patrones de riesgo emergente | HU-110, HU-111, HU-112, HU-113 |
@@ -128,8 +133,8 @@ Sin historia todavía: H22 (instalador y firma) y H24 a H27 (Bloque D, a pedido 
 
 ## 3. Resumen
 
-- 67 historias: 42 de antes, 16 de la IA proactiva (HU-90 a HU-123) y 9 de la expansión de campo (HU-130 a HU-170), estas
-  25 sin nada en el código. Con al menos un chequeo que existe
+- 72 historias: 42 de antes, 16 de la IA proactiva (HU-90 a HU-123), 9 de la expansión de campo (HU-130 a HU-170) y 5 de
+  integraciones y avisos (HU-180 a HU-184); estas 30 sin nada en el código. Con al menos un chequeo que existe
   hoy: 10 (HU-01, 02, 07, 10, 11, 12, 20, 33, 36 y 61). **Ninguna está
   verificada completa**: todas tienen algún criterio con prueba `prevista` o `manual`.
 - Pruebas nuevas que piden los hitos y todavía no existen: `tests/prueba_rbac.py` (H6), `tests/prueba_inyeccion.py` (H9),
