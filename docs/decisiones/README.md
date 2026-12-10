@@ -24,11 +24,11 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0001](0001-pocas-dependencias.md) | Pocas dependencias y llamadas externas con la biblioteca estándar | Aceptada |
 | [0002](0002-ia-propone-persona-decide.md) | La IA propone, decide una persona | Aceptada |
 | [0003](0003-sin-senal-primero.md) | Sin señal primero | Aceptada |
-| [0004](0004-organigrama-y-proceso.md) | Organigrama y proceso de trabajo: personas, agentes y dueños de archivos | Propuesta |
-| [0005](0005-donde-corre-el-sistema.md) | Dónde corre el sistema: PC mejorada para el piloto, nube por cliente como producto | Propuesta |
+| [0004](0004-organigrama-y-proceso.md) | Organigrama y proceso de trabajo: personas, agentes y dueños de archivos | Aceptada (10/12/2026) |
+| [0005](0005-donde-corre-el-sistema.md) | Dónde corre el sistema: PC mejorada para el piloto, nube por cliente como producto | Aceptada (10/12/2026) |
 | [0006](0006-excepcion-regla-8-ingreso-corporativo.md) | Ingreso con la cuenta corporativa (OIDC): ¿excepción a la regla 8? | Propuesta |
-| [0007](0007-como-se-prueban-las-cosas.md) | Cómo se prueban las cosas: orquestador propio, CI también en Windows y falsos en Python | Propuesta |
-| [0008](0008-congelar-funciones-grandes-en-main.md) | Congelar las funciones grandes en `app/main.py` mientras se parte | Propuesta |
+| [0007](0007-como-se-prueban-las-cosas.md) | Cómo se prueban las cosas: orquestador propio, CI también en Windows y falsos en Python | Aceptada (10/12/2026) |
+| [0008](0008-congelar-funciones-grandes-en-main.md) | Congelar las funciones grandes en `app/main.py` mientras se parte | Aceptada (10/12/2026) |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de

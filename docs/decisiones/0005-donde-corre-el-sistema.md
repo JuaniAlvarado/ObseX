@@ -1,6 +1,6 @@
 # 0005. Dónde corre el sistema: PC mejorada para el piloto, nube por cliente como producto
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo. Prepara la decisión Lautaro (supervisa plataforma-entrega, según la propuesta de ADR 0004)
 - **Origen:** decisión 4 de `docs/propuestas/README.md`, sección 3; detalle en `docs/propuestas/plataforma-y-seguridad.md`, sección 4

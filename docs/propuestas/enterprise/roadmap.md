@@ -334,6 +334,23 @@ Ninguno de estos hitos necesita una excepción a la regla 8 si se toman las reco
 
 ---
 
+## Decisiones confirmadas por el dueño (10/12/2026)
+
+1. **CAPA acotado:** solo acciones que nacen de una observación; no se construye una suite EHS completa.
+2. **Orden:** el Bloque A (H0-H3) va antes que cualquier función nueva.
+3. **ADR 0004, 0005, 0007 y 0008 aceptadas** (organigrama, dónde corre, cómo se prueba, congelar funciones grandes en `app/main.py`).
+4. **Decisión 9:** modo "solo texto" (sin enviar audio ni foto a proveedores externos) como opción. **Decisión 15:** para el
+   piloto, la matriz de riesgo se carga a mano y queda rotulada "ejemplo" hasta tener la de la operadora.
+5. **Roles:** el Administrador no aprueba fichas (separación de funciones).
+6. **Credencial de dispositivo:** `opcional` por defecto; ningún envío se rechaza por la credencial (cuarentena con 202).
+7. **Plazos de CAPA y escalamiento:** valores de ejemplo, rotulados como ejemplo y no como norma.
+8. **Regla 8:** ninguna excepción en este plan. Validador propio, XLSX con `zipfile`, gráficos SVG propios, cifrado del disco
+   con BitLocker y "Tapar" rostros a mano en el celular.
+
+Siguen abiertas: 5 y 6 del plan (tema y marca), 7 (registrar sin entrar), 13 (fichas "a mano"), 16 (demostración con fecha),
+si el Supervisor de turno puede aprobar, los nombres de los estados de la cola, el correo SMTP como canal de aviso, y la persona
+para 0.3 con la cuenta y el dominio del túnel con nombre.
+
 ## Qué necesito que confirme el dueño antes de empezar
 
 1. **Alcance:** CAPA solo para acciones que nacen de una observación, sin suite EHS completa ("no hacer" 8 de `producto.md`).

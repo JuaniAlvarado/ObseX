@@ -1,6 +1,6 @@
 # 0007. Cómo se prueban las cosas: orquestador propio, CI también en Windows y falsos en Python
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo. Prepara la decisión Lautaro (supervisa calidad-pruebas y plataforma-entrega, según la propuesta
   de ADR 0004)

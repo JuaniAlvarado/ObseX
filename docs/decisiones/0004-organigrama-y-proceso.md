@@ -1,6 +1,6 @@
 # 0004. Organigrama y proceso de trabajo: personas, agentes y dueños de archivos
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise)
 - **Fecha:** 10/12/2026
 - **Quién decide:** las tres personas del equipo (Lautaro, Juani y Santiago), de acuerdo las tres, porque les asigna trabajo a cada una
 - **Origen:** decisión 2 de `docs/propuestas/README.md`, sección 3; detalle en `docs/propuestas/equipo-y-proceso.md`

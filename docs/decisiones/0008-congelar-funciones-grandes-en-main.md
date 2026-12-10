@@ -1,6 +1,6 @@
 # 0008. Congelar las funciones grandes en `app/main.py` mientras se parte
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise)
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo. Juani (supervisa arquitectura y backend-ia) y Lautaro (prioriza la hoja de ruta), según la
   propuesta de ADR 0004
