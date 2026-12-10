@@ -8,8 +8,9 @@
     "metodo": "POST",
     "ruta": "/api/v1/rondas/b1fa6576-98d8-4145-ab00-0574fe1a1526/items",
     "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 02",
+     "version": "ronda_lote.v1",
+     "ronda_id": "b1fa6576-98d8-4145-ab00-0574fe1a1526",
+     "reportante": "Operario demo 01",
      "version_app": "ejemplo",
      "items": [
       {
@@ -19,7 +20,8 @@
        "como": "selector",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:04:00-03:00"
+       "creado_cliente": "2026-12-02T06:04:00-03:00",
+       "huella": "e6bd91ba1a0a0883e7a7ee0e1d7ff7891e03ad35bfd5f77f659645d20e5980f1"
       },
       {
        "id": "a77025f2-10ab-45a5-bbe5-382eac46074d",
@@ -28,7 +30,8 @@
        "como": "selector",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:08:00-03:00"
+       "creado_cliente": "2026-12-02T06:08:00-03:00",
+       "huella": "b074000ffb04d9716f165bd0367f501887b5d1efb3c6aa26106e33bc65c2511d"
       },
       {
        "id": "ec36a9f9-e2cc-44b9-9237-bf09f244e22f",
@@ -37,7 +40,8 @@
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:12:00-03:00"
+       "creado_cliente": "2026-12-02T06:12:00-03:00",
+       "huella": "a832a2bd9aa94102249d70a54d2eb16b750fe6880e086b0512a71daf8707c918"
       },
       {
        "id": "446288af-6d1f-4ccf-a772-288859caf853",
@@ -46,7 +50,8 @@
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:16:00-03:00"
+       "creado_cliente": "2026-12-02T06:16:00-03:00",
+       "huella": "7ba5a4a33ed5ccbe44ce31fa780731683378adfa40726214604ada75c05ae059"
       },
       {
        "id": "ba88d1e9-dc08-4a7f-ae84-8d8340f6663c",
@@ -55,7 +60,8 @@
        "como": "qr",
        "resultado": "no_accesible",
        "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-02T06:20:00-03:00"
+       "creado_cliente": "2026-12-02T06:20:00-03:00",
+       "huella": "bb08117f4f7f2a9273bf8714498b0660403e6d80ab8d56d020d14cf160d2d287"
       },
       {
        "id": "480ac117-b742-4a0d-b2ba-f0aa411a8825",
@@ -64,7 +70,8 @@
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:24:00-03:00"
+       "creado_cliente": "2026-12-02T06:24:00-03:00",
+       "huella": "8113ed4c005d2292aaa0ff329796699e7d441b4c2afc02accf2e475fc9d84276"
       },
       {
        "id": "83ddb8f9-355c-4fa4-9943-a3836f71edc0",
@@ -73,7 +80,8 @@
        "como": "selector",
        "resultado": "no_accesible",
        "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-02T06:28:00-03:00"
+       "creado_cliente": "2026-12-02T06:28:00-03:00",
+       "huella": "c74de0d2795eebb40ef2ee93eaa63a95173803913540c2b6f6cd21d6f0ad058c"
       },
       {
        "id": "07c0e4de-7b75-404e-86e8-c8492d4e67b2",
@@ -82,11 +90,13 @@
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-02T06:32:00-03:00"
+       "creado_cliente": "2026-12-02T06:32:00-03:00",
+       "huella": "0139cfbd84bbfdf841a4f49dd677dad1c58942cee2202ab0753a9039c4e8fe02"
       }
      ]
     },
     "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-01",
     "respuesta_perdida": false,
     "esperado": [
      {
@@ -130,11 +140,11 @@
     "relato_id": "CAM-13",
     "ronda": {
      "id": "b1fa6576-98d8-4145-ab00-0574fe1a1526",
-     "item_id": "fa5340f0-99a9-4cd9-92a4-f49d32cd7f50",
      "secuencia": 9,
      "como": "selector"
     },
     "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-01",
     "respuesta_perdida": false,
     "esperado": 201
    },
@@ -145,11 +155,11 @@
     "relato_id": "CAM-21",
     "ronda": {
      "id": "b1fa6576-98d8-4145-ab00-0574fe1a1526",
-     "item_id": "2a8d271e-ffaa-4274-a365-c0b057313d4d",
      "secuencia": 10,
      "como": "qr"
     },
     "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-01",
     "respuesta_perdida": false,
     "esperado": 201
    },
@@ -164,6 +174,7 @@
      "huella": "562fefb485b63e6760ab3fb8efead62598a93df5ec416da68c90346a675dd95d"
     },
     "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-01",
     "respuesta_perdida": false,
     "esperado": 201
    }
@@ -172,7 +183,7 @@
    "id": "b1fa6576-98d8-4145-ab00-0574fe1a1526",
    "sitio": "demo_norte",
    "firma": "sesion",
-   "reportante": "Operario demo 02",
+   "reportante": "Operario demo 01",
    "iniciada_cliente": "2026-12-02T06:00:00-03:00",
    "cerrada_cliente": "2026-12-02T07:00:00-03:00",
    "items_declarados": 10,
@@ -276,7 +287,7 @@
      "visto": null
     },
     {
-     "id": "fa5340f0-99a9-4cd9-92a4-f49d32cd7f50",
+     "id": "bbb59db9-8681-4daa-8362-e87f0ebc897d",
      "secuencia": 9,
      "equipo": "P-101",
      "como": "selector",
@@ -288,7 +299,7 @@
      "visto": null
     },
     {
-     "id": "2a8d271e-ffaa-4274-a365-c0b057313d4d",
+     "id": "535575ce-e850-45f2-b1ba-8b381a636a48",
      "secuencia": 10,
      "equipo": "AE-901",
      "como": "qr",
@@ -309,6 +320,7 @@
    "conflicto",
    "cortes",
    "equipo_dos_veces",
+   "otra_persona",
    "repetidos",
    "sesion_vence"
   ],
@@ -316,54 +328,59 @@
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389/items",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
     "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 01",
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 02",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+       "id": "63333b6b-0082-4076-abb8-a389267d5786",
        "secuencia": 1,
-       "equipo": "V-602",
+       "equipo": "TE-402",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:04:00-03:00",
+       "huella": "b1d15b896c82de281f1a30aa7f9b5f3adc23ffd2619c79502a8be43203de5661"
+      },
+      {
+       "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
+       "secuencia": 2,
+       "equipo": "TK-301",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-03T06:04:00-03:00"
+       "creado_cliente": "2026-12-03T06:08:00-03:00",
+       "huella": "af034c74563b245c491147e06d2e4f3ff4118d7d6aff70f9e8596d8e7d46e0a4"
       },
       {
-       "id": "dca799d0-6380-4ff1-a079-c12305739532",
-       "secuencia": 2,
-       "equipo": "C-202",
+       "id": "6380cff1-2079-4123-8573-95322645553d",
+       "secuencia": 3,
+       "equipo": "V-602",
        "como": "qr",
        "resultado": "no_accesible",
        "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-03T06:08:00-03:00"
-      },
-      {
-       "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
-       "secuencia": 3,
-       "equipo": "TE-401",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:12:00-03:00"
+       "creado_cliente": "2026-12-03T06:12:00-03:00",
+       "huella": "7f7e08860a0bf7d478df102c2e89e7e495f763e5c22eadfd0fc2065c67e280ce"
       }
      ]
     },
     "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-02",
     "respuesta_perdida": true,
     "esperado": [
      {
-      "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+      "id": "63333b6b-0082-4076-abb8-a389267d5786",
       "status": 201
      },
      {
-      "id": "dca799d0-6380-4ff1-a079-c12305739532",
+      "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
       "status": 201
      },
      {
-      "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
+      "id": "6380cff1-2079-4123-8573-95322645553d",
       "status": 201
      }
     ]
@@ -371,230 +388,101 @@
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389/items",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
     "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 01",
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 02",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+       "id": "63333b6b-0082-4076-abb8-a389267d5786",
        "secuencia": 1,
-       "equipo": "V-602",
+       "equipo": "TE-402",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:04:00-03:00",
+       "huella": "b1d15b896c82de281f1a30aa7f9b5f3adc23ffd2619c79502a8be43203de5661"
+      },
+      {
+       "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
+       "secuencia": 2,
+       "equipo": "TK-301",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-03T06:04:00-03:00"
+       "creado_cliente": "2026-12-03T06:08:00-03:00",
+       "huella": "af034c74563b245c491147e06d2e4f3ff4118d7d6aff70f9e8596d8e7d46e0a4"
       },
       {
-       "id": "dca799d0-6380-4ff1-a079-c12305739532",
-       "secuencia": 2,
-       "equipo": "C-202",
+       "id": "6380cff1-2079-4123-8573-95322645553d",
+       "secuencia": 3,
+       "equipo": "V-602",
        "como": "qr",
        "resultado": "no_accesible",
        "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-03T06:08:00-03:00"
+       "creado_cliente": "2026-12-03T06:12:00-03:00",
+       "huella": "7f7e08860a0bf7d478df102c2e89e7e495f763e5c22eadfd0fc2065c67e280ce"
       },
       {
-       "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
-       "secuencia": 3,
-       "equipo": "TE-401",
+       "id": "fab2e321-2def-4e9f-b994-f35acad9256e",
+       "secuencia": 4,
+       "equipo": "SEP-701",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-03T06:12:00-03:00"
+       "creado_cliente": "2026-12-03T06:16:00-03:00",
+       "huella": "0a4584ce9946ed5c118153ba69167eb5f8240cdc3b827f36dfdbda319b65fa4f"
       },
       {
-       "id": "d7275679-4c23-4357-96f1-a3cd52e9855d",
-       "secuencia": 4,
+       "id": "c4782058-d727-4679-8c23-3357d6f1a3cd",
+       "secuencia": 6,
        "equipo": "AE-901",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-03T06:16:00-03:00"
+       "creado_cliente": "2026-12-03T06:24:00-03:00",
+       "huella": "574151b1380cf0d2fbd5518521f6407eff0eebc2c224c1a48154c8d834a7635e"
       },
       {
-       "id": "144b5998-d478-4f4c-83e8-247371ec97c1",
-       "secuencia": 6,
-       "equipo": "P-101",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:24:00-03:00"
-      }
-     ]
-    },
-    "credencial": null,
-    "respuesta_perdida": true,
-    "esperado": [
-     {
-      "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
-      "status": 200
-     },
-     {
-      "id": "dca799d0-6380-4ff1-a079-c12305739532",
-      "status": 200
-     },
-     {
-      "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
-      "status": 200
-     },
-     {
-      "id": "d7275679-4c23-4357-96f1-a3cd52e9855d",
-      "status": 201
-     },
-     {
-      "id": "144b5998-d478-4f4c-83e8-247371ec97c1",
-      "status": 201
-     }
-    ]
-   },
-   {
-    "tipo": "registro",
-    "metodo": "PUT",
-    "ruta": "/api/v1/registros/76d1f329-96c9-41e1-99ea-2d13f47aaee3",
-    "relato_id": "CAM-15",
-    "ronda": {
-     "id": "0db76647-6333-4b6b-8082-1076ebb8a389",
-     "item_id": "50ce2ea8-3ae5-4a46-807c-1be9fe399390",
-     "secuencia": 5,
-     "como": "qr"
-    },
-    "credencial": null,
-    "respuesta_perdida": true,
-    "esperado": 201
-   },
-   {
-    "tipo": "registro",
-    "metodo": "PUT",
-    "ruta": "/api/v1/registros/a1d9975b-0ed0-4143-9ddc-e0e024fdcddf",
-    "relato_id": "CAM-23",
-    "ronda": {
-     "id": "0db76647-6333-4b6b-8082-1076ebb8a389",
-     "item_id": "8f18238f-8a1f-4560-8137-4119247b9788",
-     "secuencia": 7,
-     "como": "qr"
-    },
-    "credencial": null,
-    "respuesta_perdida": true,
-    "esperado": 201
-   },
-   {
-    "tipo": "lote",
-    "metodo": "POST",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389/items",
-    "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 01",
-     "version_app": "ejemplo",
-     "items": [
-      {
-       "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
-       "secuencia": 1,
-       "equipo": "V-602",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:04:00-03:00"
-      },
-      {
-       "id": "dca799d0-6380-4ff1-a079-c12305739532",
-       "secuencia": 2,
-       "equipo": "C-202",
-       "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-03T06:08:00-03:00"
-      },
-      {
-       "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
-       "secuencia": 3,
-       "equipo": "TE-401",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:12:00-03:00"
-      },
-      {
-       "id": "d7275679-4c23-4357-96f1-a3cd52e9855d",
-       "secuencia": 4,
-       "equipo": "AE-901",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:16:00-03:00"
-      },
-      {
-       "id": "144b5998-d478-4f4c-83e8-247371ec97c1",
-       "secuencia": 6,
-       "equipo": "P-101",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:24:00-03:00"
-      },
-      {
-       "id": "918da50c-1adc-4b4a-a1ae-7ddd150ceded",
-       "secuencia": 8,
-       "equipo": "P-102",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:32:00-03:00"
-      },
-      {
-       "id": "bccde237-af4f-4c21-a5ab-fc4758e1f90e",
-       "secuencia": 9,
+       "id": "54d013a6-50ce-4ea8-bae5-9a46807c1be9",
+       "secuencia": 7,
        "equipo": "P-103",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-03T06:36:00-03:00"
-      },
-      {
-       "id": "5457c418-21ed-4406-916c-ab37f9a4d73d",
-       "secuencia": 10,
-       "equipo": "V-602",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-03T06:40:00-03:00"
+       "creado_cliente": "2026-12-03T06:28:00-03:00",
+       "huella": "b6fdb979f774226599fa664d90cd2fbfc882ee287cf825a7edb23f42df26b789"
       }
      ]
     },
     "credencial": null,
-    "respuesta_perdida": false,
+    "usuario_id": null,
+    "respuesta_perdida": true,
     "esperado": [
      {
-      "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+      "id": "63333b6b-0082-4076-abb8-a389267d5786",
       "status": 200
      },
      {
-      "id": "dca799d0-6380-4ff1-a079-c12305739532",
+      "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
       "status": 200
      },
      {
-      "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
+      "id": "6380cff1-2079-4123-8573-95322645553d",
       "status": 200
      },
      {
-      "id": "d7275679-4c23-4357-96f1-a3cd52e9855d",
-      "status": 200
-     },
-     {
-      "id": "144b5998-d478-4f4c-83e8-247371ec97c1",
-      "status": 200
-     },
-     {
-      "id": "918da50c-1adc-4b4a-a1ae-7ddd150ceded",
+      "id": "fab2e321-2def-4e9f-b994-f35acad9256e",
       "status": 201
      },
      {
-      "id": "bccde237-af4f-4c21-a5ab-fc4758e1f90e",
+      "id": "c4782058-d727-4679-8c23-3357d6f1a3cd",
       "status": 201
      },
      {
-      "id": "5457c418-21ed-4406-916c-ab37f9a4d73d",
+      "id": "54d013a6-50ce-4ea8-bae5-9a46807c1be9",
       "status": 201
      }
     ]
@@ -602,37 +490,181 @@
    {
     "tipo": "registro",
     "metodo": "PUT",
-    "ruta": "/api/v1/registros/76d1f329-96c9-41e1-99ea-2d13f47aaee3",
-    "relato_id": "CAM-15",
+    "ruta": "/api/v1/registros/bc53e50b-bf40-4eb9-ae57-2a107b7c4875",
+    "relato_id": "CAM-25",
     "ronda": {
-     "id": "0db76647-6333-4b6b-8082-1076ebb8a389",
-     "item_id": "50ce2ea8-3ae5-4a46-807c-1be9fe399390",
+     "id": "6ad25ac0-574e-461e-82a4-5690def10140",
      "secuencia": 5,
      "como": "qr"
     },
     "credencial": null,
+    "usuario_id": null,
+    "respuesta_perdida": true,
+    "esperado": 201
+   },
+   {
+    "tipo": "lote",
+    "metodo": "POST",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
+    "cuerpo": {
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 02",
+     "version_app": "ejemplo",
+     "items": [
+      {
+       "id": "63333b6b-0082-4076-abb8-a389267d5786",
+       "secuencia": 1,
+       "equipo": "TE-402",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:04:00-03:00",
+       "huella": "b1d15b896c82de281f1a30aa7f9b5f3adc23ffd2619c79502a8be43203de5661"
+      },
+      {
+       "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
+       "secuencia": 2,
+       "equipo": "TK-301",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:08:00-03:00",
+       "huella": "af034c74563b245c491147e06d2e4f3ff4118d7d6aff70f9e8596d8e7d46e0a4"
+      },
+      {
+       "id": "6380cff1-2079-4123-8573-95322645553d",
+       "secuencia": 3,
+       "equipo": "V-602",
+       "como": "qr",
+       "resultado": "no_accesible",
+       "motivo": "Área vallada por otro trabajo",
+       "creado_cliente": "2026-12-03T06:12:00-03:00",
+       "huella": "7f7e08860a0bf7d478df102c2e89e7e495f763e5c22eadfd0fc2065c67e280ce"
+      },
+      {
+       "id": "fab2e321-2def-4e9f-b994-f35acad9256e",
+       "secuencia": 4,
+       "equipo": "SEP-701",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:16:00-03:00",
+       "huella": "0a4584ce9946ed5c118153ba69167eb5f8240cdc3b827f36dfdbda319b65fa4f"
+      },
+      {
+       "id": "c4782058-d727-4679-8c23-3357d6f1a3cd",
+       "secuencia": 6,
+       "equipo": "AE-901",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:24:00-03:00",
+       "huella": "574151b1380cf0d2fbd5518521f6407eff0eebc2c224c1a48154c8d834a7635e"
+      },
+      {
+       "id": "54d013a6-50ce-4ea8-bae5-9a46807c1be9",
+       "secuencia": 7,
+       "equipo": "P-103",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:28:00-03:00",
+       "huella": "b6fdb979f774226599fa664d90cd2fbfc882ee287cf825a7edb23f42df26b789"
+      },
+      {
+       "id": "0a6daf1d-144b-4998-9478-7f4c83e82473",
+       "secuencia": 8,
+       "equipo": "C-201",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:32:00-03:00",
+       "huella": "ec296e957aced748f3a63c3d5f3b2dd4c9ff14fcbcccc769bf139593790d397a"
+      },
+      {
+       "id": "7a10a8cb-8f18-438f-8a1f-b56081374119",
+       "secuencia": 9,
+       "equipo": "P-101",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:36:00-03:00",
+       "huella": "831da92b1ed127d6faed6b2b3ec35dc5227b20160f4ee52037ab3c138438de03"
+      },
+      {
+       "id": "d2de7199-918d-450c-9adc-eb4a61ae7ddd",
+       "secuencia": 10,
+       "equipo": "TE-402",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:40:00-03:00",
+       "huella": "95f044e0cebda105a1abfad7e1cc112e44a5f3dbdef121d7e3b0cdfa290c97bb"
+      }
+     ]
+    },
+    "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
-    "esperado": 200
+    "esperado": [
+     {
+      "id": "63333b6b-0082-4076-abb8-a389267d5786",
+      "status": 200
+     },
+     {
+      "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
+      "status": 200
+     },
+     {
+      "id": "6380cff1-2079-4123-8573-95322645553d",
+      "status": 200
+     },
+     {
+      "id": "fab2e321-2def-4e9f-b994-f35acad9256e",
+      "status": 200
+     },
+     {
+      "id": "c4782058-d727-4679-8c23-3357d6f1a3cd",
+      "status": 200
+     },
+     {
+      "id": "54d013a6-50ce-4ea8-bae5-9a46807c1be9",
+      "status": 200
+     },
+     {
+      "id": "0a6daf1d-144b-4998-9478-7f4c83e82473",
+      "status": 201
+     },
+     {
+      "id": "7a10a8cb-8f18-438f-8a1f-b56081374119",
+      "status": 201
+     },
+     {
+      "id": "d2de7199-918d-450c-9adc-eb4a61ae7ddd",
+      "status": 201
+     }
+    ]
    },
    {
     "tipo": "registro",
     "metodo": "PUT",
-    "ruta": "/api/v1/registros/a1d9975b-0ed0-4143-9ddc-e0e024fdcddf",
-    "relato_id": "CAM-23",
+    "ruta": "/api/v1/registros/bc53e50b-bf40-4eb9-ae57-2a107b7c4875",
+    "relato_id": "CAM-25",
     "ronda": {
-     "id": "0db76647-6333-4b6b-8082-1076ebb8a389",
-     "item_id": "8f18238f-8a1f-4560-8137-4119247b9788",
-     "secuencia": 7,
+     "id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "secuencia": 5,
      "como": "qr"
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": 200
    },
    {
     "tipo": "cierre",
     "metodo": "PUT",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140",
     "cuerpo": {
      "iniciada_cliente": "2026-12-03T06:00:00-03:00",
      "cerrada_cliente": "2026-12-03T07:00:00-03:00",
@@ -640,34 +672,38 @@
      "huella": "7eeeb30a22bcd22de40f6fbc1fd009f0c634f6519b447fd603e5fe80c200a60a"
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": 201
    },
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389/items",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
     "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 01",
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 02",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+       "id": "63333b6b-0082-4076-abb8-a389267d5786",
        "secuencia": 1,
-       "equipo": "V-602",
-       "como": "qr",
+       "equipo": "TE-402",
+       "como": "selector",
        "resultado": "no_accesible",
        "motivo": "Otro contenido con el mismo identificador",
-       "creado_cliente": "2026-12-03T06:04:00-03:00"
+       "creado_cliente": "2026-12-03T06:04:00-03:00",
+       "huella": "b387b27c182a9ad38273eb4422eeb63d2c2d44c5d4f692721b22d52c0d927daf"
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+      "id": "63333b6b-0082-4076-abb8-a389267d5786",
       "status": 409
      }
     ]
@@ -675,38 +711,71 @@
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/0db76647-6333-4b6b-8082-1076ebb8a389/items",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
     "cuerpo": {
-     "sitio": "demo_norte",
-     "reportante": "Operario demo 01",
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 02",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "17f8d1df-0a5c-4d13-acac-3d2e2c1e8b4c",
+       "id": "2c1e8b4c-1913-4953-b345-a6232d066c8a",
        "secuencia": 2,
-       "equipo": "C-202",
+       "equipo": "TK-301",
        "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-03T06:08:00-03:00"
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:08:00-03:00",
+       "huella": "6e64742c7138530d8c52dc1830d70f44489bb10b4ed53af132ed0365cdf3fd2d"
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "17f8d1df-0a5c-4d13-acac-3d2e2c1e8b4c",
+      "id": "2c1e8b4c-1913-4953-b345-a6232d066c8a",
       "status": 409
      }
     ]
+   },
+   {
+    "tipo": "lote",
+    "metodo": "POST",
+    "ruta": "/api/v1/rondas/6ad25ac0-574e-461e-82a4-5690def10140/items",
+    "cuerpo": {
+     "version": "ronda_lote.v1",
+     "ronda_id": "6ad25ac0-574e-461e-82a4-5690def10140",
+     "reportante": "Operario demo 04",
+     "version_app": "ejemplo",
+     "items": [
+      {
+       "id": "63333b6b-0082-4076-abb8-a389267d5786",
+       "secuencia": 1,
+       "equipo": "TE-402",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-03T06:04:00-03:00",
+       "huella": "b1d15b896c82de281f1a30aa7f9b5f3adc23ffd2619c79502a8be43203de5661"
+      }
+     ]
+    },
+    "credencial": "sesion",
+    "usuario_id": "usr-operario-demo-04",
+    "respuesta_perdida": false,
+    "esperado": {
+     "status": 409,
+     "error": "ronda_de_otra_persona"
+    }
    }
   ],
   "parte_esperado": {
-   "id": "0db76647-6333-4b6b-8082-1076ebb8a389",
+   "id": "6ad25ac0-574e-461e-82a4-5690def10140",
    "sitio": "demo_norte",
    "firma": "sesion",
-   "reportante": "Operario demo 01",
+   "reportante": "Operario demo 02",
    "iniciada_cliente": "2026-12-03T06:00:00-03:00",
    "cerrada_cliente": "2026-12-03T07:00:00-03:00",
    "items_declarados": 10,
@@ -714,10 +783,10 @@
    "recibida": "2026-12-03T07:30:00-03:00",
    "items": [
     {
-     "id": "5ec9d382-a4ec-42d8-bad4-2e4697d4da99",
+     "id": "63333b6b-0082-4076-abb8-a389267d5786",
      "secuencia": 1,
-     "equipo": "V-602",
-     "como": "qr",
+     "equipo": "TE-402",
+     "como": "selector",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:04:00-03:00",
@@ -726,33 +795,33 @@
      "visto": null
     },
     {
-     "id": "dca799d0-6380-4ff1-a079-c12305739532",
+     "id": "a4ec02d8-fad4-4e46-97d4-da99168c8a61",
      "secuencia": 2,
-     "equipo": "C-202",
+     "equipo": "TK-301",
      "como": "qr",
-     "resultado": "no_accesible",
-     "motivo": "Área vallada por otro trabajo",
+     "resultado": "sin_novedad",
+     "motivo": null,
      "creado_cliente": "2026-12-03T06:08:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-03T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "ff1398c9-fab2-4321-adef-5e9f3994f35a",
+     "id": "6380cff1-2079-4123-8573-95322645553d",
      "secuencia": 3,
-     "equipo": "TE-401",
+     "equipo": "V-602",
      "como": "qr",
-     "resultado": "sin_novedad",
-     "motivo": null,
+     "resultado": "no_accesible",
+     "motivo": "Área vallada por otro trabajo",
      "creado_cliente": "2026-12-03T06:12:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-03T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "d7275679-4c23-4357-96f1-a3cd52e9855d",
+     "id": "fab2e321-2def-4e9f-b994-f35acad9256e",
      "secuencia": 4,
-     "equipo": "AE-901",
+     "equipo": "SEP-701",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -762,22 +831,22 @@
      "visto": null
     },
     {
-     "id": "50ce2ea8-3ae5-4a46-807c-1be9fe399390",
+     "id": "bc53e50b-bf40-4eb9-ae57-2a107b7c4875",
      "secuencia": 5,
-     "equipo": "V-601",
+     "equipo": "C-202",
      "como": "qr",
      "resultado": "con_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:20:00-03:00",
-     "registro_id": "76d1f329-96c9-41e1-99ea-2d13f47aaee3",
+     "registro_id": "bc53e50b-bf40-4eb9-ae57-2a107b7c4875",
      "recibido": "2026-12-03T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "144b5998-d478-4f4c-83e8-247371ec97c1",
+     "id": "c4782058-d727-4679-8c23-3357d6f1a3cd",
      "secuencia": 6,
-     "equipo": "P-101",
-     "como": "selector",
+     "equipo": "AE-901",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:24:00-03:00",
@@ -786,22 +855,22 @@
      "visto": null
     },
     {
-     "id": "8f18238f-8a1f-4560-8137-4119247b9788",
+     "id": "54d013a6-50ce-4ea8-bae5-9a46807c1be9",
      "secuencia": 7,
-     "equipo": "TE-402",
+     "equipo": "P-103",
      "como": "qr",
-     "resultado": "con_novedad",
+     "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:28:00-03:00",
-     "registro_id": "a1d9975b-0ed0-4143-9ddc-e0e024fdcddf",
+     "registro_id": null,
      "recibido": "2026-12-03T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "918da50c-1adc-4b4a-a1ae-7ddd150ceded",
+     "id": "0a6daf1d-144b-4998-9478-7f4c83e82473",
      "secuencia": 8,
-     "equipo": "P-102",
-     "como": "qr",
+     "equipo": "C-201",
+     "como": "selector",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:32:00-03:00",
@@ -810,9 +879,9 @@
      "visto": null
     },
     {
-     "id": "bccde237-af4f-4c21-a5ab-fc4758e1f90e",
+     "id": "7a10a8cb-8f18-438f-8a1f-b56081374119",
      "secuencia": 9,
-     "equipo": "P-103",
+     "equipo": "P-101",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -822,10 +891,10 @@
      "visto": null
     },
     {
-     "id": "5457c418-21ed-4406-916c-ab37f9a4d73d",
+     "id": "d2de7199-918d-450c-9adc-eb4a61ae7ddd",
      "secuencia": 10,
-     "equipo": "V-602",
-     "como": "selector",
+     "equipo": "TE-402",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-03T06:40:00-03:00",
@@ -841,117 +910,70 @@
   "nombre": "RON-3",
   "trampas": [
    "al_reves",
+   "confidencial_ignorado",
    "cortes",
    "repetidos",
-   "sin_cierre"
+   "sin_cierre",
+   "sin_huella"
   ],
   "envios": [
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/4d6042b6-60ac-4b70-85bb-9d01c9db8427/items",
+    "ruta": "/api/v1/rondas/ab0ecdb6-8314-420c-a705-98630aae4af6/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
+     "version": "ronda_lote.v1",
+     "ronda_id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "reportante": "Operario demo 06",
      "version_app": "ejemplo",
+     "confidencial": true,
      "items": [
       {
-       "id": "f7340afb-8f30-4fa2-8d28-52cf19c7137a",
-       "secuencia": 7,
-       "equipo": "V-612",
+       "id": "8a11e2ef-e4ee-423f-8b68-2de7204609ca",
+       "secuencia": 8,
+       "equipo": "TK-311",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-04T06:28:00-03:00"
+       "creado_cliente": "2026-12-04T06:32:00-03:00",
+       "huella": null
       },
       {
-       "id": "82851781-9a4e-4f4b-a850-4e849740844e",
-       "secuencia": 8,
-       "equipo": "TK-311",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-04T06:32:00-03:00"
-      },
-      {
-       "id": "aa8979d3-bad2-464f-b287-c0f2f93cdd11",
+       "id": "8f304fa2-0d28-42cf-99c7-137aa596ea14",
        "secuencia": 9,
-       "equipo": "TE-411",
+       "equipo": "C-212",
        "como": "qr",
        "resultado": "no_accesible",
        "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-04T06:36:00-03:00"
+       "creado_cliente": "2026-12-04T06:36:00-03:00",
+       "huella": null
       },
       {
-       "id": "6cb43d5d-51d0-464d-848e-a989c17511a7",
+       "id": "9a4e7f4b-2850-4e84-9740-844e3b69e677",
        "secuencia": 10,
-       "equipo": "C-212",
+       "equipo": "GEN-861",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-04T06:40:00-03:00"
+       "creado_cliente": "2026-12-04T06:40:00-03:00",
+       "huella": null
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "f7340afb-8f30-4fa2-8d28-52cf19c7137a",
+      "id": "8a11e2ef-e4ee-423f-8b68-2de7204609ca",
       "status": 201
      },
      {
-      "id": "82851781-9a4e-4f4b-a850-4e849740844e",
+      "id": "8f304fa2-0d28-42cf-99c7-137aa596ea14",
       "status": 201
      },
      {
-      "id": "aa8979d3-bad2-464f-b287-c0f2f93cdd11",
-      "status": 201
-     },
-     {
-      "id": "6cb43d5d-51d0-464d-848e-a989c17511a7",
-      "status": 201
-     }
-    ]
-   },
-   {
-    "tipo": "lote",
-    "metodo": "POST",
-    "ruta": "/api/v1/rondas/4d6042b6-60ac-4b70-85bb-9d01c9db8427/items",
-    "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
-     "version_app": "ejemplo",
-     "items": [
-      {
-       "id": "36fdf937-3fd7-435f-b9d9-b86e07263c3f",
-       "secuencia": 4,
-       "equipo": "P-113",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-04T06:16:00-03:00"
-      },
-      {
-       "id": "1a44a637-bbe7-4bc0-866a-105fb1de1bff",
-       "secuencia": 5,
-       "equipo": "C-211",
-       "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-04T06:20:00-03:00"
-      }
-     ]
-    },
-    "credencial": null,
-    "respuesta_perdida": true,
-    "esperado": [
-     {
-      "id": "36fdf937-3fd7-435f-b9d9-b86e07263c3f",
-      "status": 201
-     },
-     {
-      "id": "1a44a637-bbe7-4bc0-866a-105fb1de1bff",
+      "id": "9a4e7f4b-2850-4e84-9740-844e3b69e677",
       "status": 201
      }
     ]
@@ -959,113 +981,183 @@
    {
     "tipo": "registro",
     "metodo": "PUT",
-    "ruta": "/api/v1/registros/a7b8474b-4f2d-43cd-a095-c08718e3629b",
-    "relato_id": "CAM-22",
+    "ruta": "/api/v1/registros/959bfd56-552b-480f-bf73-31c0228f5190",
+    "relato_id": "CAM-16",
     "ronda": {
-     "id": "4d6042b6-60ac-4b70-85bb-9d01c9db8427",
-     "item_id": "be9df78e-8a11-42ef-a4ee-b23f4b682de7",
-     "secuencia": 6,
-     "como": "qr"
+     "id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "secuencia": 7,
+     "como": "selector"
     },
     "credencial": null,
-    "respuesta_perdida": true,
+    "usuario_id": null,
+    "respuesta_perdida": false,
     "esperado": 201
    },
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/4d6042b6-60ac-4b70-85bb-9d01c9db8427/items",
+    "ruta": "/api/v1/rondas/ab0ecdb6-8314-420c-a705-98630aae4af6/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
+     "version": "ronda_lote.v1",
+     "ronda_id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "reportante": "Operario demo 06",
      "version_app": "ejemplo",
+     "confidencial": true,
      "items": [
       {
-       "id": "36fdf937-3fd7-435f-b9d9-b86e07263c3f",
+       "id": "b69542f0-a72d-4b55-ba61-dc46a7112da0",
        "secuencia": 4,
-       "equipo": "P-113",
+       "equipo": "AE-911",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-04T06:16:00-03:00",
+       "huella": null
+      },
+      {
+       "id": "07263c3f-6bb0-4269-a174-09d96e897d4a",
+       "secuencia": 5,
+       "equipo": "TE-412",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-04T06:16:00-03:00"
+       "creado_cliente": "2026-12-04T06:20:00-03:00",
+       "huella": null
       },
       {
-       "id": "1a44a637-bbe7-4bc0-866a-105fb1de1bff",
-       "secuencia": 5,
-       "equipo": "C-211",
+       "id": "b1de1bff-611a-4350-a001-698b36fdf937",
+       "secuencia": 6,
+       "equipo": "PG-811",
        "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-04T06:20:00-03:00"
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-04T06:24:00-03:00",
+       "huella": null
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
+    "respuesta_perdida": true,
+    "esperado": [
+     {
+      "id": "b69542f0-a72d-4b55-ba61-dc46a7112da0",
+      "status": 201
+     },
+     {
+      "id": "07263c3f-6bb0-4269-a174-09d96e897d4a",
+      "status": 201
+     },
+     {
+      "id": "b1de1bff-611a-4350-a001-698b36fdf937",
+      "status": 201
+     }
+    ]
+   },
+   {
+    "tipo": "lote",
+    "metodo": "POST",
+    "ruta": "/api/v1/rondas/ab0ecdb6-8314-420c-a705-98630aae4af6/items",
+    "cuerpo": {
+     "version": "ronda_lote.v1",
+     "ronda_id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "reportante": "Operario demo 06",
+     "version_app": "ejemplo",
+     "confidencial": true,
+     "items": [
+      {
+       "id": "b69542f0-a72d-4b55-ba61-dc46a7112da0",
+       "secuencia": 4,
+       "equipo": "AE-911",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-04T06:16:00-03:00",
+       "huella": null
+      },
+      {
+       "id": "07263c3f-6bb0-4269-a174-09d96e897d4a",
+       "secuencia": 5,
+       "equipo": "TE-412",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-04T06:20:00-03:00",
+       "huella": null
+      },
+      {
+       "id": "b1de1bff-611a-4350-a001-698b36fdf937",
+       "secuencia": 6,
+       "equipo": "PG-811",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-04T06:24:00-03:00",
+       "huella": null
+      }
+     ]
+    },
+    "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "36fdf937-3fd7-435f-b9d9-b86e07263c3f",
+      "id": "b69542f0-a72d-4b55-ba61-dc46a7112da0",
       "status": 200
      },
      {
-      "id": "1a44a637-bbe7-4bc0-866a-105fb1de1bff",
+      "id": "07263c3f-6bb0-4269-a174-09d96e897d4a",
+      "status": 200
+     },
+     {
+      "id": "b1de1bff-611a-4350-a001-698b36fdf937",
       "status": 200
      }
     ]
    },
    {
-    "tipo": "registro",
-    "metodo": "PUT",
-    "ruta": "/api/v1/registros/a7b8474b-4f2d-43cd-a095-c08718e3629b",
-    "relato_id": "CAM-22",
-    "ronda": {
-     "id": "4d6042b6-60ac-4b70-85bb-9d01c9db8427",
-     "item_id": "be9df78e-8a11-42ef-a4ee-b23f4b682de7",
-     "secuencia": 6,
-     "como": "qr"
-    },
-    "credencial": null,
-    "respuesta_perdida": false,
-    "esperado": 200
-   },
-   {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/4d6042b6-60ac-4b70-85bb-9d01c9db8427/items",
+    "ruta": "/api/v1/rondas/ab0ecdb6-8314-420c-a705-98630aae4af6/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
+     "version": "ronda_lote.v1",
+     "ronda_id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "reportante": "Operario demo 06",
      "version_app": "ejemplo",
+     "confidencial": true,
      "items": [
       {
-       "id": "f6b0fc8d-b15e-4aa1-ad29-3c987f2db1eb",
-       "secuencia": 1,
+       "id": "7f2db1eb-78f6-4fda-ab4a-178f4d6042b6",
+       "secuencia": 2,
        "equipo": "P-112",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-04T06:04:00-03:00"
+       "como": "selector",
+       "resultado": "no_accesible",
+       "motivo": "Área vallada por otro trabajo",
+       "creado_cliente": "2026-12-04T06:08:00-03:00",
+       "huella": null
       },
       {
-       "id": "6e897d4a-5ef7-4d74-8ca6-1236b69542f0",
+       "id": "8d6ac9ba-df1a-4e41-b4fc-9b5cf6b0fc8d",
        "secuencia": 3,
-       "equipo": "P-111",
+       "equipo": "TK-312",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-04T06:12:00-03:00"
+       "creado_cliente": "2026-12-04T06:12:00-03:00",
+       "huella": null
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "f6b0fc8d-b15e-4aa1-ad29-3c987f2db1eb",
+      "id": "7f2db1eb-78f6-4fda-ab4a-178f4d6042b6",
       "status": 201
      },
      {
-      "id": "6e897d4a-5ef7-4d74-8ca6-1236b69542f0",
+      "id": "8d6ac9ba-df1a-4e41-b4fc-9b5cf6b0fc8d",
       "status": 201
      }
     ]
@@ -1076,21 +1168,21 @@
     "ruta": "/api/v1/registros/69c6417c-8271-4552-a66d-781aa7b3e564",
     "relato_id": "CAM-20",
     "ronda": {
-     "id": "4d6042b6-60ac-4b70-85bb-9d01c9db8427",
-     "item_id": "a7112da0-b1aa-4e4b-9b36-0ebe8d6ac9ba",
-     "secuencia": 2,
-     "como": "qr"
+     "id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+     "secuencia": 1,
+     "como": "selector"
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": 201
    }
   ],
   "parte_esperado": {
-   "id": "4d6042b6-60ac-4b70-85bb-9d01c9db8427",
+   "id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
    "sitio": "demo_sur",
    "firma": "declarado",
-   "reportante": "Operario demo 07",
+   "reportante": "Operario demo 06",
    "iniciada_cliente": null,
    "cerrada_cliente": null,
    "items_declarados": null,
@@ -1098,33 +1190,33 @@
    "recibida": "2026-12-04T07:30:00-03:00",
    "items": [
     {
-     "id": "f6b0fc8d-b15e-4aa1-ad29-3c987f2db1eb",
+     "id": "69c6417c-8271-4552-a66d-781aa7b3e564",
      "secuencia": 1,
-     "equipo": "P-112",
-     "como": "qr",
-     "resultado": "sin_novedad",
-     "motivo": null,
-     "creado_cliente": "2026-12-04T06:04:00-03:00",
-     "registro_id": null,
-     "recibido": "2026-12-04T07:45:00-03:00",
-     "visto": null
-    },
-    {
-     "id": "a7112da0-b1aa-4e4b-9b36-0ebe8d6ac9ba",
-     "secuencia": 2,
      "equipo": "SEP-711",
-     "como": "qr",
+     "como": "selector",
      "resultado": "con_novedad",
      "motivo": null,
-     "creado_cliente": "2026-12-04T06:08:00-03:00",
+     "creado_cliente": "2026-12-04T06:04:00-03:00",
      "registro_id": "69c6417c-8271-4552-a66d-781aa7b3e564",
      "recibido": "2026-12-04T07:45:00-03:00",
      "visto": null
     },
     {
-     "id": "6e897d4a-5ef7-4d74-8ca6-1236b69542f0",
+     "id": "7f2db1eb-78f6-4fda-ab4a-178f4d6042b6",
+     "secuencia": 2,
+     "equipo": "P-112",
+     "como": "selector",
+     "resultado": "no_accesible",
+     "motivo": "Área vallada por otro trabajo",
+     "creado_cliente": "2026-12-04T06:08:00-03:00",
+     "registro_id": null,
+     "recibido": "2026-12-04T07:45:00-03:00",
+     "visto": null
+    },
+    {
+     "id": "8d6ac9ba-df1a-4e41-b4fc-9b5cf6b0fc8d",
      "secuencia": 3,
-     "equipo": "P-111",
+     "equipo": "TK-312",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -1134,10 +1226,10 @@
      "visto": null
     },
     {
-     "id": "36fdf937-3fd7-435f-b9d9-b86e07263c3f",
+     "id": "b69542f0-a72d-4b55-ba61-dc46a7112da0",
      "secuencia": 4,
-     "equipo": "P-113",
-     "como": "qr",
+     "equipo": "AE-911",
+     "como": "selector",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-04T06:16:00-03:00",
@@ -1146,46 +1238,46 @@
      "visto": null
     },
     {
-     "id": "1a44a637-bbe7-4bc0-866a-105fb1de1bff",
+     "id": "07263c3f-6bb0-4269-a174-09d96e897d4a",
      "secuencia": 5,
-     "equipo": "C-211",
+     "equipo": "TE-412",
      "como": "qr",
-     "resultado": "no_accesible",
-     "motivo": "Área vallada por otro trabajo",
+     "resultado": "sin_novedad",
+     "motivo": null,
      "creado_cliente": "2026-12-04T06:20:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-04T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "be9df78e-8a11-42ef-a4ee-b23f4b682de7",
+     "id": "b1de1bff-611a-4350-a001-698b36fdf937",
      "secuencia": 6,
-     "equipo": "GEN-861",
+     "equipo": "PG-811",
      "como": "qr",
-     "resultado": "con_novedad",
+     "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-04T06:24:00-03:00",
-     "registro_id": "a7b8474b-4f2d-43cd-a095-c08718e3629b",
+     "registro_id": null,
      "recibido": "2026-12-04T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "f7340afb-8f30-4fa2-8d28-52cf19c7137a",
+     "id": "959bfd56-552b-480f-bf73-31c0228f5190",
      "secuencia": 7,
-     "equipo": "V-612",
-     "como": "qr",
-     "resultado": "sin_novedad",
+     "equipo": "C-211",
+     "como": "selector",
+     "resultado": "con_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-04T06:28:00-03:00",
-     "registro_id": null,
+     "registro_id": "959bfd56-552b-480f-bf73-31c0228f5190",
      "recibido": "2026-12-04T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "82851781-9a4e-4f4b-a850-4e849740844e",
+     "id": "8a11e2ef-e4ee-423f-8b68-2de7204609ca",
      "secuencia": 8,
      "equipo": "TK-311",
-     "como": "selector",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-04T06:32:00-03:00",
@@ -1194,9 +1286,9 @@
      "visto": null
     },
     {
-     "id": "aa8979d3-bad2-464f-b287-c0f2f93cdd11",
+     "id": "8f304fa2-0d28-42cf-99c7-137aa596ea14",
      "secuencia": 9,
-     "equipo": "TE-411",
+     "equipo": "C-212",
      "como": "qr",
      "resultado": "no_accesible",
      "motivo": "Área vallada por otro trabajo",
@@ -1206,9 +1298,9 @@
      "visto": null
     },
     {
-     "id": "6cb43d5d-51d0-464d-848e-a989c17511a7",
+     "id": "9a4e7f4b-2850-4e84-9740-844e3b69e677",
      "secuencia": 10,
-     "equipo": "C-212",
+     "equipo": "GEN-861",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -1224,120 +1316,71 @@
  {
   "nombre": "RON-4",
   "trampas": [
-   "cierre_primero",
+   "cierre_antes_del_final",
    "equipo_dos_veces",
    "reloj_atrasado"
   ],
   "envios": [
    {
-    "tipo": "cierre",
-    "metodo": "PUT",
-    "ruta": "/api/v1/rondas/7a2122a6-8694-499b-a682-a6226524e44f",
-    "cuerpo": {
-     "iniciada_cliente": "2026-12-05T06:00:00-03:00",
-     "cerrada_cliente": "2026-12-05T07:00:00-03:00",
-     "items_declarados": 10,
-     "huella": "0016f873672b2d0aef3a55e6313d3ae64a4657480e6d02ff480d488a205aa554"
-    },
-    "credencial": "dispositivo",
-    "respuesta_perdida": false,
-    "esperado": 201
-   },
-   {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/7a2122a6-8694-499b-a682-a6226524e44f/items",
+    "ruta": "/api/v1/rondas/ba8ec171-7403-41e3-8d7e-72c6f1b2dead/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 06",
+     "version": "ronda_lote.v1",
+     "ronda_id": "ba8ec171-7403-41e3-8d7e-72c6f1b2dead",
+     "reportante": "Operario demo 05",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "d1844370-b72a-4a98-816d-12049fd7e3c3",
+       "id": "6524e44f-6a59-4049-9416-0a391a08ca8a",
        "secuencia": 1,
+       "equipo": "C-211",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-05T06:04:00-03:00",
+       "huella": "a394eb4e6a9dcf13ad45c25ec5b9256f4ba67a1a5b55c537f2b292b75217e44e"
+      },
+      {
+       "id": "d1844370-b72a-4a98-816d-12049fd7e3c3",
+       "secuencia": 3,
        "equipo": "TE-412",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-05T06:04:00-03:00"
+       "creado_cliente": "2026-12-05T06:12:00-03:00",
+       "huella": "389a9074a5fa2a9a67ee16c2b9e8bd36bbb26f446764bb03bcbad8df00990afc"
       },
       {
        "id": "fe42c539-d0fd-49bf-b7db-77b729c726cb",
-       "secuencia": 2,
-       "equipo": "SEP-711",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-05T06:08:00-03:00"
-      },
-      {
-       "id": "d647ae06-b890-4c59-94ca-43fe84afc7cd",
-       "secuencia": 3,
+       "secuencia": 4,
        "equipo": "TK-312",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-05T06:12:00-03:00"
+       "creado_cliente": "2026-12-05T06:16:00-03:00",
+       "huella": "53077257b6a247d721665977dc9b8cab5878379625568e77a8bfca3a67e7b20c"
       },
       {
-       "id": "eda7778e-a40d-4c91-b38a-7a91f05916f7",
+       "id": "d647ae06-b890-4c59-94ca-43fe84afc7cd",
        "secuencia": 5,
-       "equipo": "PG-811",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-05T06:20:00-03:00"
-      },
-      {
-       "id": "22165d9b-072d-409d-b28d-a08cab9cbafd",
-       "secuencia": 6,
-       "equipo": "C-212",
+       "equipo": "AE-911",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-05T04:24:00-03:00"
-      },
-      {
-       "id": "ab6951d0-b18e-40fa-a866-8a2f93fa21de",
-       "secuencia": 7,
-       "equipo": "TE-411",
-       "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-05T04:28:00-03:00"
-      },
-      {
-       "id": "0b64047b-53d5-4e58-acb6-f14350708c03",
-       "secuencia": 8,
-       "equipo": "P-113",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-05T04:32:00-03:00"
-      },
-      {
-       "id": "46304c05-46f7-45c6-8662-78b1902aab1b",
-       "secuencia": 9,
-       "equipo": "TK-311",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-05T04:36:00-03:00"
-      },
-      {
-       "id": "50f0585a-aa64-4af9-8bd2-dbc46785ff74",
-       "secuencia": 10,
-       "equipo": "TE-412",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-05T04:40:00-03:00"
+       "creado_cliente": "2026-12-05T06:20:00-03:00",
+       "huella": "aff08bea91671ba69f71e57527cacf45e0061692d56341a308c3234846ee28fa"
       }
      ]
     },
     "credencial": "dispositivo",
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
+     {
+      "id": "6524e44f-6a59-4049-9416-0a391a08ca8a",
+      "status": 201
+     },
      {
       "id": "d1844370-b72a-4a98-816d-12049fd7e3c3",
       "status": 201
@@ -1348,6 +1391,108 @@
      },
      {
       "id": "d647ae06-b890-4c59-94ca-43fe84afc7cd",
+      "status": 201
+     }
+    ]
+   },
+   {
+    "tipo": "registro",
+    "metodo": "PUT",
+    "ruta": "/api/v1/registros/5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
+    "relato_id": "CAM-26",
+    "ronda": {
+     "id": "ba8ec171-7403-41e3-8d7e-72c6f1b2dead",
+     "secuencia": 2,
+     "como": "qr"
+    },
+    "credencial": "dispositivo",
+    "usuario_id": null,
+    "respuesta_perdida": false,
+    "esperado": 201
+   },
+   {
+    "tipo": "cierre",
+    "metodo": "PUT",
+    "ruta": "/api/v1/rondas/ba8ec171-7403-41e3-8d7e-72c6f1b2dead",
+    "cuerpo": {
+     "iniciada_cliente": "2026-12-05T06:00:00-03:00",
+     "cerrada_cliente": "2026-12-05T07:00:00-03:00",
+     "items_declarados": 10,
+     "huella": "0016f873672b2d0aef3a55e6313d3ae64a4657480e6d02ff480d488a205aa554"
+    },
+    "credencial": "dispositivo",
+    "usuario_id": null,
+    "respuesta_perdida": false,
+    "esperado": 201
+   },
+   {
+    "tipo": "lote",
+    "metodo": "POST",
+    "ruta": "/api/v1/rondas/ba8ec171-7403-41e3-8d7e-72c6f1b2dead/items",
+    "cuerpo": {
+     "version": "ronda_lote.v1",
+     "ronda_id": "ba8ec171-7403-41e3-8d7e-72c6f1b2dead",
+     "reportante": "Operario demo 05",
+     "version_app": "ejemplo",
+     "items": [
+      {
+       "id": "c75afca4-0476-47c7-ad50-382142706459",
+       "secuencia": 6,
+       "equipo": "PG-811",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-05T04:24:00-03:00",
+       "huella": "8a44f8f8870123566c41f8a45ccb451def6fb14322583b514bb13ac84dd63d18"
+      },
+      {
+       "id": "eda7778e-a40d-4c91-b38a-7a91f05916f7",
+       "secuencia": 7,
+       "equipo": "TK-311",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-05T04:28:00-03:00",
+       "huella": "09a40c9ce098c1310895498feed7ad70ef22a4bef2102633eeee45e4256deb2a"
+      },
+      {
+       "id": "22165d9b-072d-409d-b28d-a08cab9cbafd",
+       "secuencia": 8,
+       "equipo": "P-112",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-05T04:32:00-03:00",
+       "huella": "eeda6958822432634839c6ba2dc2c50c0e909f7954d15bd12f80ab6641e3dbe3"
+      },
+      {
+       "id": "ab6951d0-b18e-40fa-a866-8a2f93fa21de",
+       "secuencia": 9,
+       "equipo": "TE-411",
+       "como": "qr",
+       "resultado": "no_accesible",
+       "motivo": "Área vallada por otro trabajo",
+       "creado_cliente": "2026-12-05T04:36:00-03:00",
+       "huella": "ce1c14a49e61d9baf7f9394772ccd9440e9ba44339e2f5835d89cea74cefcf68"
+      },
+      {
+       "id": "0b64047b-53d5-4e58-acb6-f14350708c03",
+       "secuencia": 10,
+       "equipo": "C-211",
+       "como": "selector",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-05T04:40:00-03:00",
+       "huella": "7483906b8afadf7f8547af9f86722fa526f1bab258a7054be7bebec7ab189412"
+      }
+     ]
+    },
+    "credencial": "dispositivo",
+    "usuario_id": null,
+    "respuesta_perdida": false,
+    "esperado": [
+     {
+      "id": "c75afca4-0476-47c7-ad50-382142706459",
       "status": 201
      },
      {
@@ -1365,38 +1510,15 @@
      {
       "id": "0b64047b-53d5-4e58-acb6-f14350708c03",
       "status": 201
-     },
-     {
-      "id": "46304c05-46f7-45c6-8662-78b1902aab1b",
-      "status": 201
-     },
-     {
-      "id": "50f0585a-aa64-4af9-8bd2-dbc46785ff74",
-      "status": 201
      }
     ]
-   },
-   {
-    "tipo": "registro",
-    "metodo": "PUT",
-    "ruta": "/api/v1/registros/5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
-    "relato_id": "CAM-26",
-    "ronda": {
-     "id": "7a2122a6-8694-499b-a682-a6226524e44f",
-     "item_id": "c75afca4-0476-47c7-ad50-382142706459",
-     "secuencia": 4,
-     "como": "qr"
-    },
-    "credencial": "dispositivo",
-    "respuesta_perdida": false,
-    "esperado": 201
    }
   ],
   "parte_esperado": {
-   "id": "7a2122a6-8694-499b-a682-a6226524e44f",
+   "id": "ba8ec171-7403-41e3-8d7e-72c6f1b2dead",
    "sitio": "demo_sur",
    "firma": "dispositivo",
-   "reportante": "Operario demo 06",
+   "reportante": "Operario demo 05",
    "iniciada_cliente": "2026-12-05T06:00:00-03:00",
    "cerrada_cliente": "2026-12-05T07:00:00-03:00",
    "items_declarados": 10,
@@ -1404,9 +1526,9 @@
    "recibida": "2026-12-05T07:30:00-03:00",
    "items": [
     {
-     "id": "d1844370-b72a-4a98-816d-12049fd7e3c3",
+     "id": "6524e44f-6a59-4049-9416-0a391a08ca8a",
      "secuencia": 1,
-     "equipo": "TE-412",
+     "equipo": "C-211",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -1416,21 +1538,21 @@
      "visto": null
     },
     {
-     "id": "fe42c539-d0fd-49bf-b7db-77b729c726cb",
+     "id": "5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
      "secuencia": 2,
-     "equipo": "SEP-711",
+     "equipo": "V-611",
      "como": "qr",
-     "resultado": "sin_novedad",
+     "resultado": "con_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T06:08:00-03:00",
-     "registro_id": null,
+     "registro_id": "5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
      "recibido": "2026-12-05T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "d647ae06-b890-4c59-94ca-43fe84afc7cd",
+     "id": "d1844370-b72a-4a98-816d-12049fd7e3c3",
      "secuencia": 3,
-     "equipo": "TK-312",
+     "equipo": "TE-412",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -1440,22 +1562,22 @@
      "visto": null
     },
     {
-     "id": "c75afca4-0476-47c7-ad50-382142706459",
+     "id": "fe42c539-d0fd-49bf-b7db-77b729c726cb",
      "secuencia": 4,
-     "equipo": "V-611",
+     "equipo": "TK-312",
      "como": "qr",
-     "resultado": "con_novedad",
+     "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T06:16:00-03:00",
-     "registro_id": "5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
+     "registro_id": null,
      "recibido": "2026-12-05T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "eda7778e-a40d-4c91-b38a-7a91f05916f7",
+     "id": "d647ae06-b890-4c59-94ca-43fe84afc7cd",
      "secuencia": 5,
-     "equipo": "PG-811",
-     "como": "selector",
+     "equipo": "AE-911",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T06:20:00-03:00",
@@ -1464,63 +1586,63 @@
      "visto": null
     },
     {
-     "id": "22165d9b-072d-409d-b28d-a08cab9cbafd",
+     "id": "c75afca4-0476-47c7-ad50-382142706459",
      "secuencia": 6,
-     "equipo": "C-212",
+     "equipo": "PG-811",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T04:24:00-03:00",
      "registro_id": null,
-     "recibido": "2026-12-05T07:30:00-03:00",
+     "recibido": "2026-12-05T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "ab6951d0-b18e-40fa-a866-8a2f93fa21de",
+     "id": "eda7778e-a40d-4c91-b38a-7a91f05916f7",
      "secuencia": 7,
-     "equipo": "TE-411",
-     "como": "qr",
-     "resultado": "no_accesible",
-     "motivo": "Área vallada por otro trabajo",
+     "equipo": "TK-311",
+     "como": "selector",
+     "resultado": "sin_novedad",
+     "motivo": null,
      "creado_cliente": "2026-12-05T04:28:00-03:00",
      "registro_id": null,
-     "recibido": "2026-12-05T07:30:00-03:00",
+     "recibido": "2026-12-05T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "0b64047b-53d5-4e58-acb6-f14350708c03",
+     "id": "22165d9b-072d-409d-b28d-a08cab9cbafd",
      "secuencia": 8,
-     "equipo": "P-113",
-     "como": "selector",
+     "equipo": "P-112",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T04:32:00-03:00",
      "registro_id": null,
-     "recibido": "2026-12-05T07:30:00-03:00",
+     "recibido": "2026-12-05T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "46304c05-46f7-45c6-8662-78b1902aab1b",
+     "id": "ab6951d0-b18e-40fa-a866-8a2f93fa21de",
      "secuencia": 9,
-     "equipo": "TK-311",
+     "equipo": "TE-411",
      "como": "qr",
-     "resultado": "sin_novedad",
-     "motivo": null,
+     "resultado": "no_accesible",
+     "motivo": "Área vallada por otro trabajo",
      "creado_cliente": "2026-12-05T04:36:00-03:00",
      "registro_id": null,
-     "recibido": "2026-12-05T07:30:00-03:00",
+     "recibido": "2026-12-05T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "50f0585a-aa64-4af9-8bd2-dbc46785ff74",
+     "id": "0b64047b-53d5-4e58-acb6-f14350708c03",
      "secuencia": 10,
-     "equipo": "TE-412",
-     "como": "qr",
+     "equipo": "C-211",
+     "como": "selector",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-05T04:40:00-03:00",
      "registro_id": null,
-     "recibido": "2026-12-05T07:30:00-03:00",
+     "recibido": "2026-12-05T07:35:00-03:00",
      "visto": null
     }
    ],
@@ -1533,215 +1655,235 @@
    "cortes",
    "incompleta",
    "invalidos",
-   "repetidos"
+   "repetidos",
+   "sobre_invalido"
   ],
   "envios": [
    {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23/items",
+    "ruta": "/api/v1/rondas/22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
+     "version": "ronda_lote.v1",
+     "ronda_id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
+     "reportante": "Operario demo 05",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "96e84894-1349-4965-8fc3-d6f42a5829ca",
+       "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
        "secuencia": 1,
-       "equipo": "P-112",
-       "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-06T06:04:00-03:00"
-      },
-      {
-       "id": "76da53a0-ab31-4915-a237-bae0d3caeb84",
-       "secuencia": 2,
-       "equipo": "TK-312",
+       "equipo": "V-611",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:08:00-03:00"
+       "creado_cliente": "2026-12-06T06:04:00-03:00",
+       "huella": "0362f823e2cc6b4fce199e27519e4038e146cea758604cee2af38270fd144726"
       },
       {
-       "id": "3377b862-6aca-49dc-a244-8c285dbbf804",
+       "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
        "secuencia": 3,
-       "equipo": "PG-811",
+       "equipo": "P-112",
        "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-06T06:12:00-03:00"
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-06T06:12:00-03:00",
+       "huella": "05fc7ccca7206a8424dadc9cd36fc6821be93de27e20cf333e89b1b0eb395abe"
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": true,
     "esperado": [
      {
-      "id": "96e84894-1349-4965-8fc3-d6f42a5829ca",
+      "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
       "status": 201
      },
      {
-      "id": "76da53a0-ab31-4915-a237-bae0d3caeb84",
-      "status": 201
-     },
-     {
-      "id": "3377b862-6aca-49dc-a244-8c285dbbf804",
+      "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
       "status": 201
      }
     ]
    },
    {
+    "tipo": "registro",
+    "metodo": "PUT",
+    "ruta": "/api/v1/registros/a7b8474b-4f2d-43cd-a095-c08718e3629b",
+    "relato_id": "CAM-22",
+    "ronda": {
+     "id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
+     "secuencia": 2,
+     "como": "qr"
+    },
+    "credencial": null,
+    "usuario_id": null,
+    "respuesta_perdida": true,
+    "esperado": 201
+   },
+   {
     "tipo": "lote",
     "metodo": "POST",
-    "ruta": "/api/v1/rondas/28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23/items",
+    "ruta": "/api/v1/rondas/22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781/items",
     "cuerpo": {
-     "sitio": "demo_sur",
-     "reportante": "Operario demo 07",
+     "version": "ronda_lote.v1",
+     "ronda_id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
+     "reportante": "Operario demo 05",
      "version_app": "ejemplo",
      "items": [
       {
-       "id": "96e84894-1349-4965-8fc3-d6f42a5829ca",
+       "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
        "secuencia": 1,
+       "equipo": "V-611",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-06T06:04:00-03:00",
+       "huella": "0362f823e2cc6b4fce199e27519e4038e146cea758604cee2af38270fd144726"
+      },
+      {
+       "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
+       "secuencia": 3,
        "equipo": "P-112",
        "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-06T06:04:00-03:00"
-      },
-      {
-       "id": "76da53a0-ab31-4915-a237-bae0d3caeb84",
-       "secuencia": 2,
-       "equipo": "TK-312",
-       "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:08:00-03:00"
+       "creado_cliente": "2026-12-06T06:12:00-03:00",
+       "huella": "05fc7ccca7206a8424dadc9cd36fc6821be93de27e20cf333e89b1b0eb395abe"
       },
       {
-       "id": "3377b862-6aca-49dc-a244-8c285dbbf804",
-       "secuencia": 3,
-       "equipo": "PG-811",
-       "como": "qr",
-       "resultado": "no_accesible",
-       "motivo": "Área vallada por otro trabajo",
-       "creado_cliente": "2026-12-06T06:12:00-03:00"
-      },
-      {
-       "id": "463b1624-75cd-4d27-a7c4-9aec455a4111",
+       "id": "d3caeb84-a702-465e-855e-d50c96e84894",
        "secuencia": 5,
-       "equipo": "TE-411",
-       "como": "qr",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-06T06:20:00-03:00"
+       "equipo": "TK-312",
+       "como": "selector",
+       "resultado": "no_accesible",
+       "motivo": "Área vallada por otro trabajo",
+       "creado_cliente": "2026-12-06T06:20:00-03:00",
+       "huella": "11cfb57a1128baf401f486432ead49cd8886acde54982b7b0d42661bd2faef51"
       },
       {
-       "id": "3a322ac9-c848-4482-b0f7-5477902361ce",
+       "id": "5dbbf804-25d7-437d-bdc0-d58576da53a0",
        "secuencia": 6,
-       "equipo": "TE-412",
+       "equipo": "V-612",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:24:00-03:00"
+       "creado_cliente": "2026-12-06T06:24:00-03:00",
+       "huella": "3214bd75a2a7445319fe7404365e5b04599387b7d6a54dbcb96babb67425f678"
       },
       {
-       "id": "00ac601f-1ef1-4b40-8b18-749ae5e9a58d",
+       "id": "8b2fc400-9db7-4bf0-93e9-95c83377b862",
        "secuencia": 7,
        "equipo": "SEP-711",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:28:00-03:00"
+       "creado_cliente": "2026-12-06T06:28:00-03:00",
+       "huella": "db8b71a5e706267ede2b38c460897ed00a2ecff4ce9a85ee1d377dc6905082f5"
       },
       {
-       "id": "c57b2990-7ba6-4668-83d5-e22e19860c3a",
+       "id": "902361ce-2afb-439e-ba21-6811463b1624",
        "secuencia": 9,
-       "equipo": "P-111",
-       "como": "selector",
-       "resultado": "sin_novedad",
-       "motivo": null,
-       "creado_cliente": "2026-12-06T06:36:00-03:00"
-      },
-      {
-       "id": "2d213e65-ad47-4979-b287-20980b202b17",
-       "secuencia": 10,
        "equipo": "C-212",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:40:00-03:00"
+       "creado_cliente": "2026-12-06T06:36:00-03:00",
+       "huella": "621a7078763a8f4834f5b3271eed5f13f2f943f505e88b22ff6135a51ae72ca0"
       },
       {
-       "id": "4b98651f-339f-4681-a563-8882086958e4",
+       "id": "e5e9a58d-729f-45a8-8143-6a3f3a322ac9",
+       "secuencia": 10,
+       "equipo": "C-211",
+       "como": "qr",
+       "resultado": "no_accesible",
+       "motivo": "Área vallada por otro trabajo",
+       "creado_cliente": "2026-12-06T06:40:00-03:00",
+       "huella": "d219bcbf58e3758b4227de01ed4deef332d59bea92d32de789f644ba88999264"
+      },
+      {
+       "id": "012c5ea6-230c-4651-822e-822d36c4ff81",
        "secuencia": 11,
-       "equipo": "P-112",
+       "equipo": "V-611",
        "como": "qr",
        "resultado": "sin_novedad",
        "motivo": null,
        "creado_cliente": "2026-12-06T06:04:00-03:00",
-       "texto": "un sin novedad no lleva texto"
+       "texto": "un sin novedad no lleva texto",
+       "huella": "9a917ae7bd569d6ca84c6c11d70d3f89842acdd6fa66fc31c61b4ed3d867ca0f"
       },
       {
-       "id": "f340ca6f-af6c-4a7b-bbe9-965f00e9a2b1",
+       "id": "19860c3a-7dc5-4697-983f-26b56e7c69f4",
        "secuencia": 12,
-       "equipo": "P-112",
+       "equipo": "V-611",
        "como": "qr",
        "resultado": "no_accesible",
        "motivo": null,
-       "creado_cliente": "2026-12-06T06:04:00-03:00"
+       "creado_cliente": "2026-12-06T06:04:00-03:00",
+       "huella": "fa68f31dae6522d76d27869bceece6b85ba305b78f8ab0a70eda3619248b4161"
       }
      ]
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": [
      {
-      "id": "96e84894-1349-4965-8fc3-d6f42a5829ca",
+      "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
       "status": 200
      },
      {
-      "id": "76da53a0-ab31-4915-a237-bae0d3caeb84",
+      "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
       "status": 200
      },
      {
-      "id": "3377b862-6aca-49dc-a244-8c285dbbf804",
-      "status": 200
-     },
-     {
-      "id": "463b1624-75cd-4d27-a7c4-9aec455a4111",
+      "id": "d3caeb84-a702-465e-855e-d50c96e84894",
       "status": 201
      },
      {
-      "id": "3a322ac9-c848-4482-b0f7-5477902361ce",
+      "id": "5dbbf804-25d7-437d-bdc0-d58576da53a0",
       "status": 201
      },
      {
-      "id": "00ac601f-1ef1-4b40-8b18-749ae5e9a58d",
+      "id": "8b2fc400-9db7-4bf0-93e9-95c83377b862",
       "status": 201
      },
      {
-      "id": "c57b2990-7ba6-4668-83d5-e22e19860c3a",
+      "id": "902361ce-2afb-439e-ba21-6811463b1624",
       "status": 201
      },
      {
-      "id": "2d213e65-ad47-4979-b287-20980b202b17",
+      "id": "e5e9a58d-729f-45a8-8143-6a3f3a322ac9",
       "status": 201
      },
      {
-      "id": "4b98651f-339f-4681-a563-8882086958e4",
+      "id": "012c5ea6-230c-4651-822e-822d36c4ff81",
       "status": 400
      },
      {
-      "id": "f340ca6f-af6c-4a7b-bbe9-965f00e9a2b1",
+      "id": "19860c3a-7dc5-4697-983f-26b56e7c69f4",
       "status": 400
      }
     ]
    },
    {
+    "tipo": "registro",
+    "metodo": "PUT",
+    "ruta": "/api/v1/registros/a7b8474b-4f2d-43cd-a095-c08718e3629b",
+    "relato_id": "CAM-22",
+    "ronda": {
+     "id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
+     "secuencia": 2,
+     "como": "qr"
+    },
+    "credencial": null,
+    "usuario_id": null,
+    "respuesta_perdida": false,
+    "esperado": 200
+   },
+   {
     "tipo": "cierre",
     "metodo": "PUT",
-    "ruta": "/api/v1/rondas/28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
+    "ruta": "/api/v1/rondas/22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
     "cuerpo": {
      "iniciada_cliente": "2026-12-06T06:00:00-03:00",
      "cerrada_cliente": "2026-12-06T07:00:00-03:00",
@@ -1749,15 +1891,46 @@
      "huella": "cec76398093981af8bfd77cc483397a76c363b59a88b1d759b7fc0926030d101"
     },
     "credencial": null,
+    "usuario_id": null,
     "respuesta_perdida": false,
     "esperado": 201
+   },
+   {
+    "tipo": "lote",
+    "metodo": "POST",
+    "ruta": "/api/v1/rondas/22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781/items",
+    "cuerpo": {
+     "version": "ronda_lote.v1",
+     "ronda_id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
+     "reportante": "Operario demo 05",
+     "version_app": "ejemplo",
+     "sitio": "demo_sur",
+     "items": [
+      {
+       "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
+       "secuencia": 1,
+       "equipo": "V-611",
+       "como": "qr",
+       "resultado": "sin_novedad",
+       "motivo": null,
+       "creado_cliente": "2026-12-06T06:04:00-03:00",
+       "huella": "0362f823e2cc6b4fce199e27519e4038e146cea758604cee2af38270fd144726"
+      }
+     ]
+    },
+    "credencial": null,
+    "usuario_id": null,
+    "respuesta_perdida": false,
+    "esperado": {
+     "status": 400
+    }
    }
   ],
   "parte_esperado": {
-   "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
+   "id": "22a2a7a9-2c25-4a3a-8c8e-0340e9bcb781",
    "sitio": "demo_sur",
    "firma": "declarado",
-   "reportante": "Operario demo 07",
+   "reportante": "Operario demo 05",
    "iniciada_cliente": "2026-12-06T06:00:00-03:00",
    "cerrada_cliente": "2026-12-06T07:00:00-03:00",
    "items_declarados": 10,
@@ -1765,57 +1938,57 @@
    "recibida": "2026-12-06T07:30:00-03:00",
    "items": [
     {
-     "id": "96e84894-1349-4965-8fc3-d6f42a5829ca",
+     "id": "718a930c-b5a8-411d-887e-dc5d8be33e7f",
      "secuencia": 1,
-     "equipo": "P-112",
+     "equipo": "V-611",
      "como": "qr",
-     "resultado": "no_accesible",
-     "motivo": "Área vallada por otro trabajo",
+     "resultado": "sin_novedad",
+     "motivo": null,
      "creado_cliente": "2026-12-06T06:04:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-06T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "76da53a0-ab31-4915-a237-bae0d3caeb84",
+     "id": "a7b8474b-4f2d-43cd-a095-c08718e3629b",
      "secuencia": 2,
-     "equipo": "TK-312",
+     "equipo": "GEN-861",
      "como": "qr",
-     "resultado": "sin_novedad",
+     "resultado": "con_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-06T06:08:00-03:00",
-     "registro_id": null,
+     "registro_id": "a7b8474b-4f2d-43cd-a095-c08718e3629b",
      "recibido": "2026-12-06T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "3377b862-6aca-49dc-a244-8c285dbbf804",
+     "id": "28f6b0fc-7030-4cfd-b1ea-51fe54ab6e23",
      "secuencia": 3,
-     "equipo": "PG-811",
+     "equipo": "P-112",
      "como": "qr",
-     "resultado": "no_accesible",
-     "motivo": "Área vallada por otro trabajo",
+     "resultado": "sin_novedad",
+     "motivo": null,
      "creado_cliente": "2026-12-06T06:12:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-06T07:30:00-03:00",
      "visto": null
     },
     {
-     "id": "463b1624-75cd-4d27-a7c4-9aec455a4111",
+     "id": "d3caeb84-a702-465e-855e-d50c96e84894",
      "secuencia": 5,
-     "equipo": "TE-411",
-     "como": "qr",
-     "resultado": "sin_novedad",
-     "motivo": null,
+     "equipo": "TK-312",
+     "como": "selector",
+     "resultado": "no_accesible",
+     "motivo": "Área vallada por otro trabajo",
      "creado_cliente": "2026-12-06T06:20:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-06T07:35:00-03:00",
      "visto": null
     },
     {
-     "id": "3a322ac9-c848-4482-b0f7-5477902361ce",
+     "id": "5dbbf804-25d7-437d-bdc0-d58576da53a0",
      "secuencia": 6,
-     "equipo": "TE-412",
+     "equipo": "V-612",
      "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
@@ -1825,7 +1998,7 @@
      "visto": null
     },
     {
-     "id": "00ac601f-1ef1-4b40-8b18-749ae5e9a58d",
+     "id": "8b2fc400-9db7-4bf0-93e9-95c83377b862",
      "secuencia": 7,
      "equipo": "SEP-711",
      "como": "qr",
@@ -1837,10 +2010,10 @@
      "visto": null
     },
     {
-     "id": "c57b2990-7ba6-4668-83d5-e22e19860c3a",
+     "id": "902361ce-2afb-439e-ba21-6811463b1624",
      "secuencia": 9,
-     "equipo": "P-111",
-     "como": "selector",
+     "equipo": "C-212",
+     "como": "qr",
      "resultado": "sin_novedad",
      "motivo": null,
      "creado_cliente": "2026-12-06T06:36:00-03:00",
@@ -1849,12 +2022,12 @@
      "visto": null
     },
     {
-     "id": "2d213e65-ad47-4979-b287-20980b202b17",
+     "id": "e5e9a58d-729f-45a8-8143-6a3f3a322ac9",
      "secuencia": 10,
-     "equipo": "C-212",
+     "equipo": "C-211",
      "como": "qr",
-     "resultado": "sin_novedad",
-     "motivo": null,
+     "resultado": "no_accesible",
+     "motivo": "Área vallada por otro trabajo",
      "creado_cliente": "2026-12-06T06:40:00-03:00",
      "registro_id": null,
      "recibido": "2026-12-06T07:35:00-03:00",

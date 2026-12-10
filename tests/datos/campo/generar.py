@@ -11,8 +11,9 @@ Qué sale (el detalle está en README.md de esta carpeta):
 - relatos.json: relatos positivos, de riesgo, mixtos y sin novedad (algunos confidenciales), indicadores e informe del QR.
 - modo_prueba.json: lo que hoy el modo de prueba hace mal y los controles que no se pueden romper al arreglarlo.
 
-Nombres de campos, rutas y valores: ADR 0025 y 0026 y los contratos de docs/contratos/. Los valores fijos de un contrato
-(la leyenda, por ejemplo) no se guardan acá: los pone el validador leyendo el contrato.
+Nombres de campos, rutas y valores: ADR 0025 y 0026 y los contratos de docs/contratos/. En los estados críticos, los
+valores que un contrato fija como únicos (versión, leyenda, tipo del actor) no se guardan acá: los pone el validador
+leyendo el contrato. Los pedidos de rondas.json van completos, como los manda el celular.
 Todo es inventado: sitios "de demostración", códigos de ejemplo y personas "Operario demo NN".
 Solo biblioteca estándar. Con la misma semilla sale byte por byte lo mismo (el validador lo comprueba).
 """
@@ -171,13 +172,14 @@ MODO_PRUEBA = [
 # que LLEGA al servidor: (secuencias, se_pierde_la_respuesta).
 PLANES = [
     ("RON-1", "demo_norte", "sesion", [], [(range(1, 11), False)]),
-    ("RON-2", "demo_norte", "sesion", ["conflicto", "cortes", "equipo_dos_veces", "repetidos", "sesion_vence"],
+    ("RON-2", "demo_norte", "sesion",
+     ["conflicto", "cortes", "equipo_dos_veces", "otra_persona", "repetidos", "sesion_vence"],
      [(range(1, 4), True), (range(1, 8), True), (range(1, 11), False)]),
-    ("RON-3", "demo_sur", None, ["al_reves", "cortes", "repetidos", "sin_cierre"],
+    ("RON-3", "demo_sur", None, ["al_reves", "confidencial_ignorado", "cortes", "repetidos", "sin_cierre", "sin_huella"],
      [(range(7, 11), False), (range(4, 7), True), (range(4, 7), False), (range(1, 4), False)]),
-    ("RON-4", "demo_sur", "dispositivo", ["cierre_primero", "equipo_dos_veces", "reloj_atrasado"],
-     [(range(1, 11), False)]),
-    ("RON-5", "demo_sur", None, ["cortes", "incompleta", "invalidos", "repetidos"],
+    ("RON-4", "demo_sur", "dispositivo", ["cierre_antes_del_final", "equipo_dos_veces", "reloj_atrasado"],
+     [(range(1, 6), False), (range(6, 11), False)]),
+    ("RON-5", "demo_sur", None, ["cortes", "incompleta", "invalidos", "repetidos", "sobre_invalido"],
      [(range(1, 4), True), ([1, 2, 3, 5, 6, 7, 9, 10], False)]),
 ]
 
@@ -212,7 +214,7 @@ def armar_historial(equipos):
     quien = {p["nombre"]: p for p in PERSONAS}
     return [{"vista": "interna", "id": f"est-{n:04d}", "equipo": equipo, "sitio": sitio[equipo], "accion": accion,
              "tipo": tipo, "texto": texto, "en": iso(minuto),
-             "actor": {k: quien[nombre][k] for k in ("usuario_id", "nombre", "rol")}, "copia_en": None}
+             "actor": {k: quien[nombre][k] for k in ("usuario_id", "nombre", "rol")}}
             for n, (minuto, equipo, accion, tipo, texto, nombre) in enumerate(MOVIMIENTOS, 1)]
 
 
@@ -226,9 +228,9 @@ def vigentes(historial, hasta):
 
 
 def publica(m, copia_en):
-    """Vista pública (lista de equipos y QR): sin persona, sin id y sin sitio, con la hora de la copia."""
+    """Vista pública (lista de equipos): sin persona, sin id y sin sitio, con la hora de la copia."""
     return {"vista": "publica", "equipo": m["equipo"], "accion": "puesto", "tipo": m["tipo"], "texto": m["texto"],
-            "en": m["en"], "actor": None, "copia_en": copia_en}
+            "en": m["en"], "copia_en": copia_en}
 
 
 def lista_equipos(equipos, historial, copia_en):
@@ -354,15 +356,16 @@ def armar_ronda(rnd, num, equipos, libres, nombre, sitio, credencial, trampas, t
             creado -= 120   # el reloj del celular se atrasó 2 horas a mitad de la ronda
         relato = pendientes.pop(codigo, None)
         resultado = "con_novedad" if relato else "no_accesible" if i in no_accesibles else "sin_novedad"
-        telefono[seq] = {
-            "item": {"id": uid(rnd), "secuencia": seq, "equipo": codigo,
-                     "como": "selector" if rnd.random() < 0.2 else "qr", "resultado": resultado,
-                     "motivo": "Área vallada por otro trabajo" if resultado == "no_accesible" else None,
-                     "creado_cliente": iso(creado)},
-            "relato": relato,
-        }
+        item = {"id": relato["registro_id"] if relato else uid(rnd),   # una novedad no tiene id aparte (ADR 0025, 5.4)
+                "secuencia": seq, "equipo": codigo, "como": "selector" if rnd.random() < 0.2 else "qr",
+                "resultado": resultado,
+                "motivo": "Área vallada por otro trabajo" if resultado == "no_accesible" else None,
+                "creado_cliente": iso(creado)}
+        telefono[seq] = {"item": item, "relato": relato}
 
-    quien = rnd.choice([p["nombre"] for p in PERSONAS if p["rol"] == "operario" and p["sitio"] == sitio])
+    operarios = [p for p in PERSONAS if p["rol"] == "operario" and p["sitio"] == sitio]
+    recorre, otra = rnd.sample(operarios, 2)
+    quien = recorre["nombre"]
     llegan = sorted({s for secs, _ in tandas for s in secs})
     cierre_cuerpo = {"iniciada_cliente": iso(inicio), "cerrada_cliente": iso(inicio + 60),
                      "items_declarados": ITEMS_POR_RONDA}
@@ -371,10 +374,23 @@ def armar_ronda(rnd, num, equipos, libres, nombre, sitio, credencial, trampas, t
 
     def cierre():
         return {"tipo": "cierre", "metodo": "PUT", "ruta": f"/api/v1/rondas/{ronda_id}", "cuerpo": cierre_cuerpo,
-                "credencial": credencial, "respuesta_perdida": False, "esperado": 201}
+                **sesion(credencial), "respuesta_perdida": False, "esperado": 201}
 
-    if "cierre_primero" in trampas:
-        envios.append(cierre())
+    def sesion(cred, persona=recorre):
+        """Con qué va el pedido: la cookie (y de quién), la credencial del dispositivo o nada."""
+        return {"credencial": cred, "usuario_id": persona["usuario_id"] if cred == "sesion" else None}
+
+    def para_el_lote(item):
+        """El ítem como viaja en el lote: con la huella, nula si no hay crypto.subtle (la calcula el servidor)."""
+        return dict(item, huella=None if "sin_huella" in trampas else huella(item))
+
+    def pedido_de_lote(items, cred, perdida, esperado, persona=recorre, **extra):
+        cuerpo = {"version": "ronda_lote.v1", "ronda_id": ronda_id, "reportante": persona["nombre"],
+                  "version_app": VERSION_APP, **extra, "items": items}
+        envios.append({"tipo": "lote", "metodo": "POST", "ruta": f"/api/v1/rondas/{ronda_id}/items", "cuerpo": cuerpo,
+                       **sesion(cred, persona), "respuesta_perdida": perdida, "esperado": esperado})
+
+    marca = {"confidencial": True} if "confidencial_ignorado" in trampas else {}
     for t, (secs, perdida) in enumerate(tandas):
         cred = None if "sesion_vence" in trampas and t > 0 else credencial
         momento = iso(inicio + 90 + 5 * t)
@@ -385,43 +401,42 @@ def armar_ronda(rnd, num, equipos, libres, nombre, sitio, credencial, trampas, t
             extra = [(dict(base, id=uid(rnd), secuencia=11, resultado="sin_novedad", motivo=None,
                            texto="un sin novedad no lleva texto"), 400),
                      (dict(base, id=uid(rnd), secuencia=12, resultado="no_accesible", motivo=None), 400)]
-        def enviar_lote(items, esperado):
-            envios.append({"tipo": "lote", "metodo": "POST", "ruta": f"/api/v1/rondas/{ronda_id}/items",
-                           "cuerpo": {"sitio": sitio, "reportante": quien, "version_app": VERSION_APP, "items": items},
-                           "credencial": cred, "respuesta_perdida": perdida, "esperado": esperado})
-
         if lote or extra:
             esperado = []
             for it in lote:
                 esperado.append({"id": it["id"], "status": 200 if it["id"] in vistos else 201})
                 vistos.add(it["id"])
                 recibido.setdefault(it["id"], momento)
-            enviar_lote(lote + [it for it, _ in extra], esperado + [{"id": it["id"], "status": st} for it, st in extra])
+            pedido_de_lote([para_el_lote(it) for it in lote + [x for x, _ in extra]], cred, perdida,
+                           esperado + [{"id": it["id"], "status": st} for it, st in extra], **marca)
         for s in secs:
             it, relato = telefono[s]["item"], telefono[s]["relato"]
             if it["resultado"] != "con_novedad":
                 continue
             envios.append({"tipo": "registro", "metodo": "PUT", "ruta": f"/api/v1/registros/{relato['registro_id']}",
-                           "relato_id": relato["id"], "ronda": {"id": ronda_id, "item_id": it["id"], "secuencia": s,
-                                                                "como": it["como"]},
-                           "credencial": cred, "respuesta_perdida": perdida,
+                           "relato_id": relato["id"], "ronda": {"id": ronda_id, "secuencia": s, "como": it["como"]},
+                           **sesion(cred), "respuesta_perdida": perdida,
                            "esperado": 200 if it["id"] in vistos else 201})
             vistos.add(it["id"])
             recibido.setdefault(it["id"], momento)
+        if t == 0 and "cierre_antes_del_final" in trampas:   # ya llegó algo: el cierre no espera al resto (ADR 0025, 5.6)
+            envios.append(cierre())
     cerrada = "sin_cierre" not in trampas
-    if cerrada and "cierre_primero" not in trampas:
-        envios.append(dict(cierre(), credencial=envios[-1]["credencial"]))
+    if cerrada and "cierre_antes_del_final" not in trampas:
+        ultimo = envios[-1]
+        envios.append(dict(cierre(), credencial=ultimo["credencial"], usuario_id=ultimo["usuario_id"]))
+    del_lote = [telefono[s]["item"] for s in llegan if telefono[s]["item"]["resultado"] != "con_novedad"]
     if "conflicto" in trampas:   # mismo id con otro contenido, y otra secuencia ya ocupada: 409, y no se pisa nada
-        a, b = [telefono[s]["item"] for s in llegan if telefono[s]["item"]["resultado"] != "con_novedad"][:2]
+        a, b = del_lote[:2]
         cambiado = ({"resultado": "sin_novedad", "motivo": None} if a["resultado"] == "no_accesible"
                     else {"resultado": "no_accesible", "motivo": "Otro contenido con el mismo identificador"})
         for item in (dict(a, **cambiado), dict(b, id=uid(rnd))):
-            enviar_lote_aparte = {"tipo": "lote", "metodo": "POST", "ruta": f"/api/v1/rondas/{ronda_id}/items",
-                                  "cuerpo": {"sitio": sitio, "reportante": quien, "version_app": VERSION_APP,
-                                             "items": [item]},
-                                  "credencial": envios[-1]["credencial"], "respuesta_perdida": False,
-                                  "esperado": [{"id": item["id"], "status": 409}]}
-            envios.append(enviar_lote_aparte)
+            pedido_de_lote([para_el_lote(item)], envios[-1]["credencial"], False, [{"id": item["id"], "status": 409}])
+    if "otra_persona" in trampas:   # el lote llega con la sesión de otra persona: 409 al lote entero (ADR 0025, 5.7)
+        pedido_de_lote([para_el_lote(del_lote[0])], "sesion", False,
+                       {"status": 409, "error": "ronda_de_otra_persona"}, persona=otra)
+    if "sobre_invalido" in trampas:   # el sitio lo pone el servidor (5.6): un lote que lo manda es un sobre mal armado
+        pedido_de_lote([para_el_lote(del_lote[0])], None, False, {"status": 400}, sitio=sitio)
 
     items = [dict(telefono[s]["item"], registro_id=telefono[s]["relato"]["registro_id"] if telefono[s]["relato"] else None,
                   recibido=recibido[telefono[s]["item"]["id"]], visto=None) for s in llegan]
