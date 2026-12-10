@@ -1,0 +1,71 @@
+# Chequeos estáticos: corren en segundos, sin servidores ni navegador, y atajan errores antes de la suite (pruebas.yml).
+# Solo usan la biblioteca estándar de Python y el Node que ya trae el runner: no se instala ninguna dependencia (regla 8).
+# En la PC: python herramientas/ci/todos.py
+name: Chequeos estáticos
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  estatico:
+    name: Estático (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # regla_12.py compara static/sw.js con la rama base
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Python compila (app, iniciar.py, obsex_pc.py, tests)
+        run: python -m compileall -q app iniciar.py obsex_pc.py tests
+
+      - name: JavaScript se puede leer (node --check)
+        if: always()
+        run: python herramientas/ci/js_sintaxis.py
+
+      - name: JSON de prompts/ y docs/contratos/
+        if: always()
+        run: python herramientas/ci/json_valido.py
+
+      - name: Versión única (VERSION y lanzador.rc)
+        if: always()
+        run: python fuentes_lanzador/comprobar_version.py
+
+      - name: Regla 12 (lista y versión del service worker)
+        if: always()
+        run: python herramientas/ci/regla_12.py --base "origin/${{ github.base_ref || 'main' }}"
+
+      - name: Regla 11 (colores fuera de :root)
+        if: always()
+        run: python herramientas/ci/regla_11.py
+
+      - name: Secretos (.env, datos/ y claves en lo versionado)
+        if: always()
+        run: python herramientas/ci/secretos.py
+
+      - name: Dependencias de ejecución (regla 8)
+        if: always()
+        run: python herramientas/ci/dependencias.py
+
+      - name: Peso de static/
+        if: always()
+        run: python herramientas/ci/peso_static.py

@@ -1,5 +1,5 @@
 # Dependencias adicionales para las pruebas de interfaz (tests/prueba_navegador.py)
-# Después de instalarlas: playwright install chromium
+# Una vez instaladas: playwright install chromium
 -r requirements.txt
 playwright==1.63.0
 pillow==13.0.0
