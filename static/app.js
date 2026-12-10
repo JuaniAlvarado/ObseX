@@ -155,6 +155,7 @@ async function reducirFoto(file) {
 }
 
 /* ---------------------------------------------------------------- captura nueva */
+let sinFirma = false;   // con ingreso configurado y "Registrar sin entrar": el registro sale sin nombre ni sesión
 const nuevo = { entrada: entradaInicial(), vozElegida: false, audio: null, foto: null, urlAudio: null, urlFoto: null, grabando: false };
 
 function pintarCaptura() {
@@ -236,12 +237,12 @@ function quitarFoto() {
 async function guardarYEnviar() {
   const texto = nuevo.entrada === 'texto' ? $('texto').value.trim() : '';
   if (!nuevo.audio && !texto) return;
-  const nombre = $('reportante').value.trim();
-  try { localStorage.setItem('obsex.nombre', nombre); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+  const nombre = sinFirma ? '' : $('reportante').value.trim();
+  if (!sinFirma) { try { localStorage.setItem('obsex.nombre', nombre); } catch (e) { /* sin almacenamiento: no pasa nada */ } }
   const it = {
     uuid: uuid(), tipo: 'registro', creado: new Date().toISOString(), reportante: nombre, texto, equipo: eq.codigo || '',
     audio: nuevo.audio ? nuevo.audio.blob : null, duracion: nuevo.audio ? nuevo.audio.seg : 0, foto: nuevo.foto,
-    estado: 'pendiente', intentos: 0, ultimo_error: '', server: null,
+    estado: 'pendiente', intentos: 0, ultimo_error: '', server: null, sinFirma,
   };
   try { await guardar(it); }
   catch (e) { toast('No se pudo guardar en este navegador.'); $('aviso-mic').textContent = 'No se pudo guardar en el celular: ' + (e && e.message ? e.message : e); $('aviso-mic').hidden = false; return; }
@@ -273,7 +274,8 @@ async function enviarItem(it) {
   const ctl = new AbortController();
   const corte = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(url, { method: 'POST', body: fd, signal: ctl.signal });
+    // Lo registrado sin entrar se manda sin la sesión: si después alguien inicia sesión en el celular, no queda a su nombre.
+    const r = await fetch(url, { method: 'POST', body: fd, signal: ctl.signal, credentials: it.sinFirma ? 'omit' : 'same-origin' });
     redOk = true;
     if (r.ok) return { ok: true, datos: await r.json() };
     let det = 'HTTP ' + r.status;
@@ -607,12 +609,21 @@ function iniciar() {
   try { $('reportante').value = localStorage.getItem('obsex.nombre') || ''; } catch (e) { /* ignorar */ }
   const saludar = () => { const n = $('reportante').value.trim(); $('saludo').textContent = n ? 'Hola, ' + n : 'Hola'; };
   $('reportante').addEventListener('input', saludar); saludar();
-  // inicio de sesión: si está configurado, la pantalla de ingreso aparece antes de usar la aplicación
+  // inicio de sesión: si está configurado, la pantalla de ingreso aparece primero, pero se puede "Registrar sin entrar"
   $('btn-salir').addEventListener('click', async () => { await window.ObsexAcceso.salir(); location.reload(); });
-  if (window.ObsexAcceso) window.ObsexAcceso.exigir({}).then((s) => {
-    if (!s) return;
+  const conSesion = (s) => {
+    sinFirma = false; $('btn-entrar').hidden = true;
     $('reportante').value = s.nombre; $('fila-nombre').hidden = true; $('btn-salir').hidden = false; saludar();
+  };
+  const sinSesion = () => {   // sin entrar el registro no lleva nombre: no se usa el que haya quedado guardado en el celular
+    sinFirma = true; $('reportante').value = ''; $('fila-nombre').hidden = true; $('btn-entrar').hidden = false; saludar();
+  };
+  const pedirIngreso = () => window.ObsexAcceso.exigir({ permitirSinEntrar: true }).then((s) => {
+    if (!s) return;
+    if (s.sinEntrar) sinSesion(); else conSesion(s);
   }).catch(() => {});
+  $('btn-entrar').addEventListener('click', () => { window.ObsexAcceso.olvidarSinEntrar(); pedirIngreso(); });
+  if (window.ObsexAcceso) pedirIngreso();
   pintarCaptura(); pintarRed();
   leerRuta(); cargarEquiposGuardados(); pintarEquipo(); refrescarEquipos();
   $('equipo').addEventListener('change', (e) => elegirEquipo(e.target.value, 'registrar'));

@@ -132,11 +132,19 @@
   };
 
   /* ------------------------------------------------------------ dibujo */
-  const CIAN = '61,230,255', AMBAR = '255,196,77', CLARO = '205,250,255';
+  // Los colores salen de las variables de :root en estilos.css (regla 11). El holograma es oscuro en los dos temas.
+  function colores() {
+    const s = getComputedStyle(document.documentElement);
+    const v = (nombre) => s.getPropertyValue(nombre).trim();
+    const terna = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');   // '#rrggbb' -> 'r,g,b'
+    return { fondo: v('--holo-fondo'), sobreAmbar: v('--ambar-950'),
+      cian: terna(v('--holo-rotulo')), ambar: terna(v('--ambar-400')), claro: terna(v('--gris-0')) };
+  }
 
   function Holo(canvas, def, onSel) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.def = def; this.onSel = onSel;
     this.m = def.modelo();
+    this.col = colores();
     this.yaw = -0.6; this.pitch = 0.34; this.t = 0; this.tPrev = 0;
     this.sel = null; this.selPunto = null; this.objetivo = null;
     this.activo = false; this.raf = 0; this.arrastrando = false; this.ultimoToque = -1e9; this.pp = [];
@@ -164,6 +172,7 @@
 
   Holo.prototype.dibujar = function (ts) {
     const g = this.g, W = this.w, H = this.h;
+    const { fondo, sobreAmbar, cian: CIAN, ambar: AMBAR, claro: CLARO } = this.col;
     const dt = Math.min(0.05, Math.max(0, (ts - (this.tPrev || ts)) / 1000)); this.tPrev = ts;
     if (!this.quieto) {
       this.t += dt;
@@ -178,9 +187,9 @@
     }
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    g.fillStyle = '#020a0f'; g.fillRect(0, 0, W, H);
+    g.fillStyle = fondo; g.fillRect(0, 0, W, H);
     const rg = g.createRadialGradient(W / 2, H * 0.5, 10, W / 2, H * 0.5, Math.max(W, H) * 0.62);
-    rg.addColorStop(0, 'rgba(30,150,180,0.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    rg.addColorStop(0, 'rgba(' + CIAN + ',0.12)'); rg.addColorStop(1, 'rgba(' + CIAN + ',0)');
     g.fillStyle = rg; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'lighter';
     g.lineCap = 'round'; g.lineJoin = 'round';
@@ -274,9 +283,10 @@
       const color = elegido ? AMBAR : CIAN;
       const pulso = this.quieto ? 0 : 2.5 * (0.5 + 0.5 * Math.sin(this.t * 3 + i));
       g.beginPath(); g.arc(q[0], q[1], 13 + pulso, 0, TAU); g.strokeStyle = 'rgba(' + color + ',0.45)'; g.lineWidth = 1; g.stroke();
-      g.beginPath(); g.arc(q[0], q[1], 10.5, 0, TAU); g.fillStyle = elegido ? 'rgba(' + AMBAR + ',0.95)' : 'rgba(2,14,20,0.88)'; g.fill();
+      g.beginPath(); g.arc(q[0], q[1], 10.5, 0, TAU);
+      g.globalAlpha = elegido ? 0.95 : 0.88; g.fillStyle = elegido ? 'rgb(' + AMBAR + ')' : fondo; g.fill(); g.globalAlpha = 1;
       g.strokeStyle = 'rgba(' + color + ',1)'; g.lineWidth = 1.4; g.stroke();
-      g.fillStyle = elegido ? '#1a1200' : 'rgb(' + CIAN + ')';
+      g.fillStyle = elegido ? sobreAmbar : 'rgb(' + CIAN + ')';
       g.font = '700 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(String(i + 1), q[0], q[1] + 0.5);
     });
