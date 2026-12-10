@@ -63,6 +63,7 @@ estimaciones, no compromisos. "Área" es el agente dueño según `equipo-y-proce
 | 0.1 | **Falla crítica S1 y S2:** nombre y tipo de la foto con datos del cliente (`app/main.py:310-312`); en Windows se escribe fuera de `datos/`. Tipo por los primeros bytes, lista fija, `nosniff`. | seguridad-datos (revisa backend-ia) | S | Un envío con `Content-Type` `image/..\..\x` responde y guarda `{id}.jpg`, `.png` o `.webp` según los bytes; la prueba de API verifica el nombre guardado en la base. |
 | 0.2 | Archivo `VERSION`, `CHANGELOG.md` y **publicar 2.4.2** con aviso a quien tenga 2.4.x con el túnel abierto. | plataforma-entrega y producto-docs | S | `VERSION`, `/api/estado` y `lanzador.rc` dicen lo mismo; CHANGELOG con la entrada de Seguridad; paquete probado a mano en Windows. La publicación la ordena una persona. |
 | 0.3 | Confirmar la ficha de Claude con claves reales (Pendiente 1 de `docs/ESTADO.md`). | una persona del equipo (no un agente) | S | Resultado y tiempo anotados en `docs/ESTADO.md`. |
+| 0.3b | **Reintentar** los registros que quedaron "a mano" por una falla del servicio (adelantado desde la Etapa 1 por pedido del equipo: va junto con 0.3). Toca `app/main.py`: empieza cuando se fusione 0.1. | backend-ia y frontend-campo | S | Botón en la bandeja; prueba contra el servidor simulado para la falla y la recuperación. |
 | 0.4 | S5: el revisor sale de la sesión (`app/main.py:605`). | seguridad-datos; pantalla frontend-campo | S | Con sesión se guarda el correo de la sesión aunque el cuerpo diga otra cosa; prueba en `prueba_acceso.py`. |
 | 0.5 | S10: retomar al arrancar lo que quedó en `recibido` o `procesando`. | backend-ia | S | Prueba que corta la instancia a mitad del procesamiento y al volver la ficha sale o pasa a "a mano" con motivo. |
 | 0.6 | S3: límite de intentos al PIN y PIN fuera de la URL (audio, foto y CSV, `static/revisor.js:56,77,92,213,266`). | seguridad-datos y frontend-campo | S–M | `?pin=` rechazado; audio, foto y CSV siguen andando en la prueba de interfaz. |
@@ -76,7 +77,7 @@ estimaciones, no compromisos. "Área" es el agente dueño según `equipo-y-proce
 
 | # | Qué | Área | Esf. | Hecho cuando |
 |---|---|---|---|---|
-| 1.1 | Reintentar los "a mano" por falla del servicio. | backend-ia y frontend-campo | S | Prueba contra el servidor simulado para la falla y la recuperación. |
+| 1.1 | Modelo alternativo automático si el principal falla (la otra mitad de "Reintentar" en `docs/HOJA_DE_RUTA.md`; el botón pasó a 0.3b). | backend-ia | S | Prueba contra el servidor simulado: el principal falla y el alternativo ordena la ficha, rotulada con el modelo que la hizo. |
 | 1.2 | Versiones de la ficha (no perder la primera propuesta al responder la repregunta, `app/main.py:251`) y registro de auditoría de solo agregado. | backend-ia y seguridad-datos | M | Cada propuesta y cada cambio quedan con quién, cuándo, antes y después; migración sin romper datos. |
 | 1.3 | Asignar el seguimiento y resumen de cambio de turno. | backend-ia y frontend-campo | M | Criterios de `docs/HOJA_DE_RUTA.md`, sección 1. |
 | 1.4 | Indicadores del piloto, solo sobre `modo = 'real'` y con el N. | backend-ia, frontend-campo; define producto-docs | M | Las métricas de `producto.md`, sección 4, salen de la base sin estimar. |
@@ -85,6 +86,8 @@ estimaciones, no compromisos. "Área" es el agente dueño según `equipo-y-proce
 | 1.7 | Fases 2 y 3 de diseño (semántica de color, tema campo, tamaños para guantes, marca) y "Registrar sin entrar". | diseno-ux y frontend-campo | M | Contrastes de `diseno.md` 3.2 medidos en la aplicación; probado al sol en un teléfono de gama baja. |
 | 1.8 | Plan de prueba manual y prueba en campo (ruido, guantes, señal real, QR impreso). | calidad-pruebas | M | Resultado fechado en `docs/ESTADO.md`. |
 | 1.9 | Acuerdo de datos tipo, texto para el trabajador, pedido de retención cero a los proveedores, consulta legal. | personas, con apoyo de seguridad-datos | — | Firmado antes de cargar datos reales de un cliente. |
+| 1.11 | **Condiciones repetidas:** avisar en la bandeja y en el informe del equipo cuando el mismo equipo o lugar acumula observaciones abiertas. | backend-ia y frontend-campo | S–M | Umbral configurable; el aviso dice cuántas y desde cuándo; prueba de API. |
+| 1.12 | **Aviso al supervisor** por prioridad alta (sin reemplazar la radio, regla 5) y **manos libres** (lee la pregunta que falta y acepta la respuesta hablada). Adelantado desde la Etapa 2 (antes 2.8) por pedido del equipo. | backend-ia y frontend-campo | M | La pantalla sigue diciendo que no reemplaza la radio; manos libres probado con guantes en la prueba de campo (1.8). |
 | 1.10 | Diccionario de la planta y piloto de 8 semanas con línea de base. | backend-ia; producto-docs | M | Criterios de éxito firmados con el cliente antes de empezar. |
 
 ### Etapa 2: venta a la primera operadora (2 a 4 meses)
@@ -97,10 +100,10 @@ Si la decisión 3 elige empezar por un contratista, esta etapa se hace igual per
 | 2.2 | Roles ampliados, permisos por sitio, multi-sitio con una base por cliente. | backend-ia y seguridad-datos | L | Prueba que recorre la matriz rol por ruta; un revisor de un sitio no ve otro. |
 | 2.3 | Despliegue en nube administrada (C) con `/api/salud`, registros rotados y monitoreo. | plataforma-entrega | M–L | Depende de la decisión 4. |
 | 2.4 | Exporte para auditoría (PDF y CSV, con rótulo de simulado cuando corresponde). | backend-ia y frontend-campo | M | Por rango y sitio, con relato, propuesta, cambios, quién y cuándo. |
-| 2.5 | Plantilla de la operadora y su matriz de riesgo. | backend-ia | L | Se cambia sin tocar código; todo campo nuevo admite "no dicho" (regla 3). |
+| 2.5 | Plantilla de la operadora y su matriz de riesgo. El equipo la quiere para el piloto: ver decisión 15. | backend-ia | L | Se cambia sin tocar código; todo campo nuevo admite "no dicho" (regla 3). |
 | 2.6 | Retención y borrado configurables; paquete de seguridad para compradores (cuestionario tipo 27001, anexo 45001). | seguridad-datos y producto-docs | M | Documentos listos y borrado probado. |
 | 2.7 | Releases automáticas, `.exe` firmado. Interfaz en módulos (pasos 12 y 13) y fase 4 de diseño. | plataforma-entrega; frontend-campo y diseno-ux | M | Release armada por el CI; `prueba_navegador.py` con recarga sin conexión verde. |
-| 2.8 | Aviso al supervisor por prioridad alta y manos libres. | backend-ia y frontend-campo | M | La pantalla sigue diciendo que no reemplaza la radio (regla 5). |
+| 2.8 | (Pasó a 1.12.) | | | |
 
 ### Etapa 3: escala (6 meses o más, según clientes)
 
@@ -147,6 +150,13 @@ Recomendación de los agentes y alternativa. Ninguna está tomada.
     "sin ordenar", hasta que una persona las complete. Alternativa: dejar el orden actual con un aviso.
 14. **Imágenes en el repositorio.** `docs/propuestas/diseno/actual/` y las capturas de la guía suman varios MB. Recomendación:
     conservarlas mientras dure la discusión y después moverlas a la Release o borrarlas.
+15. **Campos de la operadora en el piloto.** La lista del equipo pone la plantilla configurable y la matriz de riesgo en
+    el piloto; el plan la tenía en la Etapa 2 por su esfuerzo (L) y porque necesita la estructura nueva de `app/`.
+    Recomendación: para el piloto, cargar a mano la plantilla y la matriz de ese cliente en `prompts/` (sin pantalla para
+    editarla) y dejar la versión configurable para la Etapa 2. Alternativa: hacerla completa antes del piloto y correrlo después.
+16. **"Se arman en horas" y la decisión 12.** Resumen de turno, asignar seguimiento e indicadores son chicos, pero la decisión
+    12 propone que nazcan en la estructura nueva de `app/` y no en `app/main.py`. Recomendación: si hay una demostración o un
+    piloto con fecha, hacerlos ya en `app/main.py` y moverlos después; si no, esperar al paso 0.10.
 
 ---
 

@@ -53,6 +53,13 @@ def captura(pag, nombre):
         pag.screenshot(path=str(capturas / nombre), full_page=True)
 
 
+def escribir(pag, texto):
+    """Pasa a la vista de texto (si no está ya: sin transcripción es la primera) y escribe el relato."""
+    if pag.is_visible("#btn-escribir"):
+        pag.click("#btn-escribir")
+    pag.fill("#texto", texto)
+
+
 def esperar(cond, seg=25, paso=0.4):
     t0 = time.time()
     while time.time() - t0 < seg:
@@ -77,8 +84,19 @@ with sync_playwright() as pw:
 
     print("Carga y service worker")
     pag.goto(base + "/")
-    pag.wait_for_selector("#btn-grabar")
+    pag.wait_for_selector("#captura")
     pag.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    sin_voz = estado()["modo_transcripcion"] != "real"
+    if sin_voz:
+        print("Sin transcripción: escribir primero")
+        chequeo("sin transcripción, abre en la vista de texto", esperar(lambda: pag.is_visible("#vista-texto"), 8) is not None)
+        chequeo("y el botón de grabar no es lo primero que se ofrece", pag.is_hidden("#btn-grabar"))
+        chequeo("la bajada invita a escribir", "Escribí qué viste" in pag.inner_text("#bajada"), pag.inner_text("#bajada"))
+        chequeo("el rótulo de modo de prueba sigue a la vista", pag.is_visible("#modo") and "Modo de prueba" in pag.inner_text("#modo"), pag.inner_text("#modo"))
+        chequeo("se puede grabar igual, avisando que no se pasa a texto", "no se pasa a texto" in pag.inner_text("#btn-voz"), pag.inner_text("#btn-voz"))
+        pag.click("#btn-voz")
+        chequeo("al elegir voz aparece el botón de grabar", pag.is_visible("#btn-grabar"))
+        chequeo("con la explicación de que queda solo el audio", "no se pasa a texto" in pag.inner_text("#ayuda"), pag.inner_text("#ayuda"))
     chequeo("la página abre y tiene botón de grabar", pag.is_visible("#btn-grabar"))
     chequeo("la barra de peligro inmediato está", "Peligro inmediato" in pag.inner_text(".peligro"))
     chequeo("muestra 'Conectado'", esperar(lambda: "Conectado" in pag.inner_text("#red")) is not None, pag.inner_text("#red"))
@@ -106,9 +124,10 @@ with sync_playwright() as pw:
     esperar(lambda: pag.locator(".reg").count() >= 1, 8)
     esperar(lambda: "Guardado en el celular" in pag.inner_text("#lista"), 5)
     chequeo("aparece en la lista como guardado en el celular", "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista"))
+    if sin_voz:
+        chequeo("después de guardar vuelve a ofrecer escribir primero", pag.is_visible("#vista-texto") and pag.is_hidden("#btn-grabar"))
     # segundo registro, escrito
-    pag.click("#btn-escribir")
-    pag.fill("#texto", "Hay una pérdida en una manguera.")
+    escribir(pag, "Hay una pérdida en una manguera.")
     pag.click("#btn-enviar")
     esperar(lambda: pag.locator(".reg").count() >= 2, 8)
     chequeo("dos registros guardados sin conexión", pag.locator(".reg").count() == 2, pag.locator(".reg").count())
@@ -118,8 +137,10 @@ with sync_playwright() as pw:
 
     print("Recargar sin conexión")
     pag.reload()
-    pag.wait_for_selector("#btn-grabar", timeout=8000)
-    chequeo("la aplicación abre sin conexión (service worker)", pag.is_visible("#btn-grabar"))
+    pag.wait_for_selector("#vista-texto" if sin_voz else "#btn-grabar", timeout=8000)
+    chequeo("la aplicación abre sin conexión (service worker)", pag.is_visible("#captura") and pag.is_visible(".peligro"))
+    if sin_voz:
+        chequeo("sin conexión recuerda que no hay transcripción y ofrece escribir", pag.is_visible("#vista-texto") and pag.is_hidden("#btn-grabar"))
     chequeo("la cola sobrevive a la recarga", pag.locator(".reg").count() == 2, pag.locator(".reg").count())
 
     print("Vuelve la conexión")
@@ -138,7 +159,11 @@ with sync_playwright() as pw:
     chequeo("aparece la pregunta para completar un dato", pag.locator(".pregunta").count() >= 1, pag.inner_text("#lista"))
     captura(pag, "04_con_repregunta.png")
     if pag.locator(".pregunta").count():
-        pag.locator(".pregunta button.enlace").first.click()
+        if sin_voz:
+            chequeo("sin transcripción, la repregunta no ofrece 'Responder con voz'", "Responder con voz" not in pag.inner_text("#lista"), pag.inner_text("#lista"))
+            chequeo("y muestra directamente dónde escribir la respuesta", pag.locator(".pregunta textarea").first.is_visible())
+        else:
+            pag.locator(".pregunta button.enlace").first.click()
         pag.locator(".pregunta textarea").first.fill("Es una manguera hidráulica en el pad 3, sin nadie cerca.")
         pag.locator(".pregunta button.secundario").last.click()
         esperar(lambda: pag.locator(".pregunta").count() == 0, 15)
@@ -146,8 +171,7 @@ with sync_playwright() as pw:
         esperar(lambda: "pad 3" in json.dumps(json.loads(urllib.request.urlopen(base + "/api/bandeja?filtro=todas").read())), 20)
 
     print("Urgente en pantalla")
-    pag.click("#btn-escribir")
-    pag.fill("#texto", "Siento olor a gas fuerte cerca del separador y hay dos personas al lado.")
+    escribir(pag, "Siento olor a gas fuerte cerca del separador y hay dos personas al lado.")
     pag.click("#btn-enviar")
     chequeo("se muestra 'Avisar ya' en rojo", esperar(lambda: pag.locator(".avisar").count() >= 1, 25) is not None)
     captura(pag, "05_avisar_ya.png")
@@ -160,6 +184,18 @@ with sync_playwright() as pw:
     esperar(lambda: rev.locator(".item").count() >= 3, 15)
     chequeo("la bandeja lista las observaciones", rev.locator(".item").count() >= 3, rev.locator(".item").count())
     chequeo("lo urgente aparece primero", "AVISAR YA" in rev.locator(".item").first.inner_text(), rev.locator(".item").first.inner_text())
+
+    print("Revisor: el detalle no queda colgado al filtrar")
+    rev.locator(".item").first.click()
+    rev.wait_for_selector("#f-resumen", timeout=8000)
+    vacia = estado()["aprobadas"] == 0
+    rev.click('#tabs button[data-f="aprobadas"]')
+    chequeo("al filtrar y no quedar el registro abierto, el detalle se vacía", esperar(lambda: rev.locator("#f-resumen").count() == 0, 8) is not None, rev.inner_text("#detalle")[:200])
+    esperado = "No hay observaciones en este filtro" if vacia else "no está en este filtro"
+    chequeo("y muestra un estado vacío claro", esperado in rev.inner_text("#detalle"), rev.inner_text("#detalle")[:200])
+    captura(rev, "06a_revisor_filtro_vacio.png")
+    rev.click('#tabs button[data-f="pendientes"]')
+    esperar(lambda: rev.locator(".item").count() >= 3, 8)
     rev.locator(".item").first.click()
     rev.wait_for_selector("#f-resumen", timeout=8000)
     captura(rev, "06_revisor_detalle.png")
@@ -170,6 +206,13 @@ with sync_playwright() as pw:
     chequeo("queda corregida", esperar(lambda: "corregida" in rev.inner_text("#detalle"), 8) is not None, rev.inner_text("#detalle")[:200])
     n_apr = estado()["aprobadas"]
     chequeo("el servidor cuenta 1 aprobada más", n_apr == aprobadas_antes + 1, (aprobadas_antes, n_apr))
+    time.sleep(4.5)  # un refresco de la bandeja: ya no está en "Pendientes", pero el resultado propio sigue a la vista
+    chequeo("lo que se acaba de aprobar sigue a la vista aunque salió de 'Pendientes'", "corregida" in rev.inner_text("#detalle"), rev.inner_text("#detalle")[:200])
+    rev.locator(".item").first.click()
+    rev.wait_for_selector("#f-resumen", timeout=8000)
+    rev.click('#tabs button[data-f="aprobadas"]')
+    chequeo("con otra en la lista, avisa que la abierta no está en este filtro", esperar(lambda: "no está en este filtro" in rev.inner_text("#detalle"), 8) is not None, rev.inner_text("#detalle")[:200])
+    chequeo("y ningún ítem queda marcado como abierto", rev.locator(".item.sel").count() == 0)
     # un item con foto
     rev.click('#tabs button[data-f="pendientes"]')
     esperar(lambda: rev.locator(".item").count() >= 1, 8)
@@ -194,8 +237,7 @@ with sync_playwright() as pw:
     pag.goto(base + "/e/P-102")          # un QR que este celular nunca abrió, sin conexión
     pag.wait_for_selector("#equipo-cab:not([hidden])", timeout=8000)
     chequeo("sin conexión, otro QR igual abre y conoce el equipo (lista guardada)", "Bomba centrífuga de reserva P-102" in pag.inner_text("#equipo-cab"), pag.inner_text("#equipo-cab"))
-    pag.click("#btn-escribir")
-    pag.fill("#texto", "Hay una pérdida de aceite debajo del sello y el operador está limpiando al lado.")
+    escribir(pag, "Hay una pérdida de aceite debajo del sello y el operador está limpiando al lado.")
     pag.click("#btn-enviar")
     esperar(lambda: "P-102" in pag.inner_text("#lista"), 8)
     chequeo("el registro queda en la cola con el código del equipo", "P-102" in pag.inner_text("#lista") and "Guardado en el celular" in pag.inner_text("#lista"), pag.inner_text("#lista")[:200])

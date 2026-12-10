@@ -195,6 +195,32 @@ def _limpio(v, largo=90):
     return re.sub(r"[\[\]\r\n]+", " ", str(v or "")).strip()[:largo]
 
 
+def cortar_por_palabra(texto, largo=90):
+    """Deja el texto en una línea de hasta `largo` caracteres sin partir palabras.
+    Si hay que cortar, termina en '…' (cuenta dentro del largo) para que se vea que sigue.
+    No agrega contenido: solo quita lo que sobra. Una palabra que sola no entra se corta igual, con '…'."""
+    texto = re.sub(r"\s+", " ", str(texto or "")).strip()
+    if len(texto) <= largo:
+        return texto
+    if largo < 2:
+        return texto[:largo]
+    corte = texto[:largo - 1]
+    if texto[largo - 1] != " ":
+        espacio = corte.rfind(" ")
+        if espacio >= largo // 2:  # si no hay un espacio razonable, la palabra es demasiado larga: corte duro
+            corte = corte[:espacio]
+    corte = corte.rstrip(" ,;:-–—(")
+    return corte + "…"
+
+
+def primera_oracion(texto):
+    """Primera oración no vacía. Corta en . ! ? seguidos de espacio o del final, así '2.5 m' o 'P-101.A' no se parten."""
+    for parte in re.split(r"[.!?]+(?:\s|$)", str(texto or "").strip()):
+        if parte.strip():
+            return parte.strip()
+    return ""
+
+
 def bloque_equipo(equipo):
     """Encabezado que recibe el modelo cuando el registro viene de un QR de equipo."""
     if not equipo:
@@ -232,7 +258,7 @@ def estructurar_simulado(relato, equipo=None):
               "Es un tema de orden o señalización. ") + "(Regla simulada)"
     if urgente:
         motivo = "Avisar ya. " + motivo
-    resumen = ("Revisar: " + relato.strip().split(".")[0])[:90]
+    resumen = cortar_por_palabra("Revisar: " + primera_oracion(relato), 90)
     obs = {
         "resumen": resumen,
         "tipo_condicion": tipo,
@@ -304,7 +330,7 @@ def observacion_manual(relato, motivo_error, equipo=None):
     """Estructura vacía para que el revisor complete a mano cuando la IA no pudo."""
     texto = (relato or "").strip()
     return {
-        "resumen": ("Completar a mano: " + (texto or "sin texto"))[:90],
+        "resumen": cortar_por_palabra("Completar a mano: " + (texto or "sin texto"), 90),
         "tipo_condicion": "otra",
         "lugar": texto_equipo(equipo) if equipo else None,
         "tarea_en_curso": None,

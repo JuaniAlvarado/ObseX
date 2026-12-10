@@ -175,7 +175,9 @@ with sync_playwright() as pw:
     pc3.route("**/api/acceso/estado", lambda ruta: ruta.abort())
     pc3.goto(base + "/")
     pc3.wait_for_timeout(900)
-    chequeo("si no puede consultar al servidor, no bloquea la captura", pc3.locator(".acc").count() == 0 and pc3.is_visible("#btn-grabar"))
+    # en modo de prueba sin transcripción la captura abre en texto: vale grabar o escribir, lo que importa es poder capturar
+    chequeo("si no puede consultar al servidor, no bloquea la captura",
+            pc3.locator(".acc").count() == 0 and (pc3.is_visible("#btn-grabar") or pc3.is_visible("#texto")))
 
     chequeo("sin errores de JavaScript", not errores, errores)
     nav.close()

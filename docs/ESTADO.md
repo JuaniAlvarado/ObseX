@@ -41,6 +41,20 @@ En una computadora con Windows del equipo:
 - **Cómo se probó:** contra un servidor simulado que devuelve ese mismo error (`tests/prueba_modelo_sin_forzar.py`, 8 chequeos).
 - **Sin confirmar con la API real.** Es lo primero que hay que hacer (ver Pendientes).
 
+## Falla de seguridad corregida (10/12/2026, sin publicar todavía)
+
+- **Qué pasaba (hasta 2.4.1):** el nombre de la foto se armaba con el `Content-Type` que manda el celular. En Windows, un envío
+  (que no exige sesión) con `image/..\..\..\..\x.txt` escribía un archivo fuera de `datos/`. Además, audio y foto se servían
+  con el tipo que había mandado el cliente: una "foto" `text/html` se abría como página.
+- **Cómo quedó:** el tipo de la foto se decide por sus primeros bytes (JPG, PNG o WebP); el nombre es siempre `{id}.{ext}` de una
+  lista fija; si no es imagen, el registro entra sin la foto. El audio usa un tipo de la lista fija. Al servir, ambos llevan
+  `X-Content-Type-Options: nosniff` y se comprueba que el archivo esté dentro de su carpeta.
+- **Cómo se probó:** `tests/prueba_api.py` envía ese `Content-Type` y revisa el disco y el nombre guardado en la base (con
+  `OBSEX_DATOS`). Contra el código 2.4.1 en Windows la prueba falla y el archivo aparece en la carpeta que contiene a la de datos;
+  con la corrección pasa entera.
+- **Pendiente:** publicar una versión con la corrección y avisar a quien tenga la 2.4.x con el túnel abierto. Registros
+  viejos con un nombre de foto fuera de la carpeta no se sirven (dan error), pero el archivo que se haya escrito afuera no se borra solo.
+
 ## Sin verificar
 
 - La ficha ordenada por Claude con claves reales, y cuánto tarda con un modelo que razona.
