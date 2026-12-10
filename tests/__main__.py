@@ -351,6 +351,7 @@ PRUEBAS = {
     "ia_simulada": ("prueba_ia_simulada.py", preparar_ia_simulada),
     "config": ("prueba_config.py", preparar_ia_simulada),   # también sin servidor: H20a, dónde quedan .env, datos y registro
     "migraciones": ("prueba_migraciones.py", preparar_ia_simulada),   # sin servidor, como ia_simulada
+    "rutas": ("prueba_rutas.py", preparar_ia_simulada),   # sin servidor: app.routes igual antes y después de partir main.py
     "conjunto_ia": ("datos/ia_proactiva/validar_conjunto.py", preparar_conjunto_ia),
     "api": ("prueba_api.py", preparar_api),
     "navegador": ("prueba_navegador.py", preparar_navegador),
