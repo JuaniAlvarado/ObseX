@@ -4,16 +4,22 @@
   python tests/prueba_api.py http://127.0.0.1:8000            # modo simulado o real: chequeos que valen para ambos
   python tests/prueba_api.py http://127.0.0.1:8000 --pin 1234 # si el servidor tiene PIN_REVISOR
 
+Si OBSEX_DATOS (o --datos) apunta a la carpeta de datos del servidor, también revisa el disco y la base
+(archivos subidos: que nada quede fuera de la carpeta y qué nombre quedó guardado).
+
 Con un modelo real, los chequeos de contenido (prioridad, lugar) pueden variar: el script solo exige
 lo que no depende del modelo (formato, idempotencia, estados, bandeja, revisión, exportación).
 """
 import argparse
 import json
+import os
+import sqlite3
 import sys
 import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 
 ok_total = fallos = 0
 
@@ -74,6 +80,12 @@ class Cliente:
         s, j = self.json("POST", "/api/registros", cuerpo, ct)
         return rid, s, j
 
+    def alta_archivos(self, archivos, texto="Prueba de archivos subidos."):
+        rid = str(uuid.uuid4())
+        cuerpo, ct = multipart({"id": rid, "creado": "2026-12-09T12:00:00Z", "reportante": "Prueba", "texto": texto}, archivos)
+        s, j = self.json("POST", "/api/registros", cuerpo, ct)
+        return rid, s, j
+
     def esperar(self, rid, estados=("listo", "a_mano"), seg=90):
         t0 = time.time()
         while time.time() - t0 < seg:
@@ -84,10 +96,75 @@ class Cliente:
         return None
 
 
+PNG_MIN = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+           b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
+
+
+def _fila_db(datos, rid):
+    if not datos:
+        return None
+    con = sqlite3.connect(str(Path(datos) / "obsex.db"), timeout=15)
+    con.row_factory = sqlite3.Row
+    try:
+        return con.execute("SELECT foto, foto_tipo, audio, audio_tipo FROM registros WHERE id=?", (rid,)).fetchone()
+    finally:
+        con.close()
+
+
+def archivos_subidos(c, datos):
+    """S1 y S2: el Content-Type del cliente no arma rutas ni se devuelve al servir audio y foto."""
+    marca = "poc-" + uuid.uuid4().hex[:12]
+    # En Windows la barra invertida separa carpetas: hasta 2.4.1 el nombre quedaba "{id}..\..\..\..\poc-….txt"
+    # y el archivo se escribía en la carpeta que contiene a la de datos. En Linux (CI) no escapa, pero el nombre
+    # guardado en la base igual delata la falla.
+    malicioso = "image/" + "\\".join([".."] * 4) + "\\" + marca + ".txt"
+    rid, s, j = c.alta_archivos([("foto", "foto.jpg", PNG_MIN, malicioso)])
+    chequeo("foto con Content-Type malicioso: el registro entra (201)", s == 201 and j.get("duplicado") is False, (s, j))
+    s, cuerpo, h = c.pedir("GET", f"/api/registros/{rid}/foto")
+    chequeo("la foto se sirve como image/png (por sus bytes, no por el cliente)",
+            s == 200 and (h.get("Content-Type") or "").startswith("image/png") and cuerpo == PNG_MIN, (s, h.get("Content-Type")))
+    chequeo("la foto se sirve con X-Content-Type-Options: nosniff", (h.get("X-Content-Type-Options") or "").lower() == "nosniff", dict(h or {}))
+
+    html = b"<html><script>alert(1)</script></html>"
+    rid_h, s, j = c.alta_archivos([("foto", "foto.html", html, "text/html")])
+    chequeo("una 'foto' que no es imagen no traba el envío (201) y se descarta", s == 201 and j.get("foto_descartada") is True, (s, j))
+    s, _, _ = c.pedir("GET", f"/api/registros/{rid_h}/foto")
+    chequeo("la 'foto' descartada no se sirve (404)", s == 404, s)
+
+    rid_a, s, j = c.alta_archivos([("audio", "audio.html", b"RIFF....audio-falso" * 50, "text/html")], texto="")
+    chequeo("audio con Content-Type raro: el registro entra (201)", s == 201, (s, j))
+    s, _, h = c.pedir("GET", f"/api/registros/{rid_a}/audio")
+    chequeo("el audio se sirve con un tipo de la lista fija y nosniff",
+            s == 200 and (h.get("Content-Type") or "").startswith("audio/webm")
+            and (h.get("X-Content-Type-Options") or "").lower() == "nosniff", (s, h.get("Content-Type")))
+
+    if not datos:
+        print("   (sin OBSEX_DATOS ni --datos: se omiten los chequeos del disco y de la base)")
+        return
+    base = Path(datos)
+    fila = _fila_db(datos, rid)
+    chequeo("en la base la foto quedó como {id}.png con tipo image/png",
+            bool(fila) and fila["foto"] == f"{rid}.png" and fila["foto_tipo"] == "image/png", dict(fila) if fila else None)
+    chequeo("el archivo quedó en datos/fotos/{id}.png", (base / "fotos" / f"{rid}.png").read_bytes() == PNG_MIN
+            if (base / "fotos" / f"{rid}.png").is_file() else False)
+    fuera = list(base.parent.glob(marca + "*")) + list(base.rglob(marca + "*"))
+    chequeo("nada se escribió con el nombre del Content-Type (ni fuera ni dentro de la carpeta)", not fuera, fuera)
+    for x in fuera:                      # si la falla volviera, no dejar el marcador tirado
+        x.unlink(missing_ok=True)
+    fila = _fila_db(datos, rid_h)
+    chequeo("la 'foto' descartada no quedó en la base", bool(fila) and fila["foto"] is None and fila["foto_tipo"] is None,
+            dict(fila) if fila else None)
+    fila = _fila_db(datos, rid_a)
+    chequeo("en la base el audio quedó como {id}.webm con tipo audio/webm",
+            bool(fila) and fila["audio"] == f"{rid_a}.webm" and fila["audio_tipo"] == "audio/webm", dict(fila) if fila else None)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
     ap.add_argument("--pin", default="")
+    ap.add_argument("--datos", default=os.environ.get("OBSEX_DATOS", ""),
+                    help="carpeta de datos del servidor (por defecto, OBSEX_DATOS)")
     a = ap.parse_args()
     c = Cliente(a.base, a.pin)
 
@@ -129,6 +206,9 @@ def main():
         chequeo("sin clave de voz queda 'a_mano' y lo dice", bool(ra) and ra["estado"] == "a_mano" and "transcrip" in (ra["error"] or "").lower(), ra)
     else:
         chequeo("con audio inválido no se rompe (listo o a_mano)", bool(ra) and ra["estado"] in ("listo", "a_mano"), ra)
+
+    print("Archivos subidos: tipo y nombre no salen del cliente")
+    archivos_subidos(c, a.datos)
 
     print("Bandeja")
     s, b = c.json("GET", "/api/bandeja?filtro=pendientes")

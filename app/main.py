@@ -105,9 +105,29 @@ def _tipo_base(tipo):
     return (tipo or "").split(";")[0].strip().lower()
 
 
+# Fotos que se aceptan, por sus primeros bytes. El nombre y el tipo guardados salen de esta tabla, nunca del cliente.
+EXT_FOTO = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+NOSNIFF = {"X-Content-Type-Options": "nosniff"}
+
+
+def _ruta_datos(carpeta, nombre):
+    """Ruta de un archivo guardado; falla si el nombre se sale de la carpeta (segunda barrera)."""
+    base = (config.datos_dir() / carpeta).resolve()
+    ruta = (base / nombre).resolve()
+    if ruta.parent != base:
+        raise HTTPException(400, "Nombre de archivo inválido")
+    return ruta
+
+
 def _guardar_archivo(carpeta, nombre, datos):
-    (config.datos_dir() / carpeta / nombre).write_bytes(datos)
+    _ruta_datos(carpeta, nombre).write_bytes(datos)
     return nombre
+
+
+def _tipo_audio(tipo_cliente):
+    """Tipo del audio dentro de la lista fija; lo que no se conoce queda como audio/webm (igual que la extensión)."""
+    tipo = _tipo_base(tipo_cliente)
+    return tipo if tipo in EXT_AUDIO else "audio/webm"
 
 
 def _fila(c, rid):
@@ -302,14 +322,20 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
     if existente:
         return {"id": id, "estado": existente["estado"], "duplicado": True}
     a_nombre = a_tipo = f_nombre = f_tipo = None
+    foto_descartada = False
     if audio_datos:
-        a_tipo = _tipo_base(audio.content_type)
-        a_nombre = f"{id}.{EXT_AUDIO.get(a_tipo, 'webm')}"
+        a_tipo = _tipo_audio(audio.content_type)
+        a_nombre = f"{id}.{EXT_AUDIO[a_tipo]}"
         _guardar_archivo("audios", a_nombre, audio_datos)
     if foto_datos:
-        f_tipo = _tipo_base(foto.content_type) or "image/jpeg"
-        f_nombre = f"{id}.jpg" if f_tipo == "image/jpeg" else f"{id}.{f_tipo.split('/')[-1]}"
-        _guardar_archivo("fotos", f_nombre, foto_datos)
+        # El tipo sale de los bytes, no del Content-Type del cliente. Si no es JPG, PNG ni WebP, el registro
+        # entra igual sin la foto (regla 4: un 4xx haría que el celular lo descarte entero).
+        f_tipo = _tipo_foto(foto_datos[:16])
+        if f_tipo:
+            f_nombre = f"{id}.{EXT_FOTO[f_tipo]}"
+            _guardar_archivo("fotos", f_nombre, foto_datos)
+        else:
+            foto_descartada = True
     try:
         with db.conexion() as c:
             c.execute("INSERT INTO registros (id, creado_cliente, recibido, reportante, texto_tipeado, audio, audio_tipo, "
@@ -319,7 +345,10 @@ async def crear_registro(request: Request, bg: BackgroundTasks, id: str = Form(.
     except sqlite3.IntegrityError:
         return {"id": id, "estado": "recibido", "duplicado": True}
     bg.add_task(procesar, id)
-    return JSONResponse({"id": id, "estado": "recibido", "duplicado": False}, status_code=201)
+    resp = {"id": id, "estado": "recibido", "duplicado": False}
+    if foto_descartada:
+        resp["foto_descartada"] = True
+    return JSONResponse(resp, status_code=201)
 
 
 def _vista_registro(c, row):
@@ -379,8 +408,8 @@ async def responder(rid: str, bg: BackgroundTasks, resp_id: str = Form(""), text
             raise HTTPException(409, "Este registro ya no admite respuesta")
     nombre = tipo = None
     if audio_datos:
-        tipo = _tipo_base(audio.content_type)
-        nombre = f"{rid}-respuesta.{EXT_AUDIO.get(tipo, 'webm')}"
+        tipo = _tipo_audio(audio.content_type)
+        nombre = f"{rid}-respuesta.{EXT_AUDIO[tipo]}"
         _guardar_archivo("audios", nombre, audio_datos)
     with db.conexion() as c:
         c.execute("UPDATE registros SET respondido=1, estado='procesando', respuesta_texto=?, respuesta_audio=?, "
@@ -613,7 +642,11 @@ def ver_audio(request: Request, rid: str):
         row = _fila(c, rid)
     if not row or not row["audio"]:
         raise HTTPException(404, "Sin audio")
-    return FileResponse(config.datos_dir() / "audios" / row["audio"], media_type=row["audio_tipo"] or "audio/webm")
+    ruta = _ruta_datos("audios", row["audio"])
+    if not ruta.is_file():
+        raise HTTPException(404, "Sin audio")
+    # Los registros guardados hasta 2.4.1 tienen el tipo que mandaba el cliente: se sirve solo uno de la lista fija.
+    return FileResponse(ruta, media_type=_tipo_audio(row["audio_tipo"]), headers=NOSNIFF)
 
 
 @app.get("/api/registros/{rid}/foto")
@@ -623,7 +656,15 @@ def ver_foto(request: Request, rid: str):
         row = _fila(c, rid)
     if not row or not row["foto"]:
         raise HTTPException(404, "Sin foto")
-    return FileResponse(config.datos_dir() / "fotos" / row["foto"], media_type=row["foto_tipo"] or "image/jpeg")
+    ruta = _ruta_datos("fotos", row["foto"])
+    if not ruta.is_file():
+        raise HTTPException(404, "Sin foto")
+    # El tipo se vuelve a decidir por los bytes: los guardados hasta 2.4.1 pueden tener cualquier cosa guardada.
+    with open(ruta, "rb") as f:
+        tipo = _tipo_foto(f.read(16))
+    if not tipo:
+        raise HTTPException(404, "Sin foto")
+    return FileResponse(ruta, media_type=tipo, headers=NOSNIFF)
 
 
 COLUMNAS = ["registro_id", "n", "recibido", "reportante", "equipo_codigo", "equipo_nombre", "estado_revision",
