@@ -5,17 +5,19 @@
     python tests/datos/campo/generar.py --salida DIR   # los escribe en otra carpeta
 
 Qué sale (el detalle está en README.md de esta carpeta):
-- conjunto.json: 2 sitios, 30 equipos (algunos en estado crítico), personas de demostración y la lista de equipos vieja
-  que quedó guardada en un celular.
-- rondas.json: 5 rondas de 10 ítems, con cortes de red, ítems repetidos, el orden de llegada y el orden esperado.
-- relatos.json: relatos positivos, de riesgo, mixtos y sin novedad (algunos confidenciales) y los indicadores esperados.
+- conjunto.json: 2 sitios, 30 equipos, personas de demostración, el historial de estados críticos, lo que tienen que
+  publicar la lista de equipos y el QR, y la lista vieja que quedó guardada en un teléfono.
+- rondas.json: 5 rondas, con los pedidos al servidor en orden de llegada y el parte que tiene que quedar.
+- relatos.json: relatos positivos, de riesgo, mixtos y sin novedad (algunos confidenciales), indicadores e informe del QR.
 - modo_prueba.json: lo que hoy el modo de prueba hace mal y los controles que no se pueden romper al arreglarlo.
 
-Todo es inventado: sitios "de demostración", códigos de ejemplo y personas "Operario demo NN". Los nombres de los
-campos nuevos (estado crítico, secuencia, confidencial) son provisorios hasta que arquitectura escriba los contratos.
+Nombres de campos, rutas y valores: ADR 0025 y 0026 y los contratos de docs/contratos/. Los valores fijos de un contrato
+(la leyenda, por ejemplo) no se guardan acá: los pone el validador leyendo el contrato.
+Todo es inventado: sitios "de demostración", códigos de ejemplo y personas "Operario demo NN".
 Solo biblioteca estándar. Con la misma semilla sale byte por byte lo mismo (el validador lo comprueba).
 """
 import argparse
+import hashlib
 import json
 import random
 import uuid
@@ -27,11 +29,10 @@ SEMILLA = 20261211
 TZ = timezone(timedelta(hours=-3))
 INICIO = datetime(2026, 12, 1, 6, 0, tzinfo=TZ)
 ITEMS_POR_RONDA = 10
+VERSION_APP = "ejemplo"
 
-SITIOS = [
-    {"id": "demo_norte", "nombre": "Planta Norte (demostración)", "plano": "plano_demo_norte"},
-    {"id": "demo_sur", "nombre": "Planta Sur (demostración)", "plano": "plano_demo_sur"},
-]
+SITIOS = [{"id": "demo_norte", "nombre": "Planta Norte (demostración)"},
+          {"id": "demo_sur", "nombre": "Planta Sur (demostración)"}]
 
 # código, nombre, tipo (los de TIPOS_EQUIPO de app/main.py), ubicación
 _NORTE = [
@@ -68,56 +69,73 @@ _SUR = [
     ("PG-811", "Puente grúa PG-811", "otro", "taller"),
     ("GEN-861", "Generador GEN-861", "otro", "sala de energía"),
 ]
+SIN_PIN = {"V-601", "V-602", "GEN-851", "V-611", "V-612", "GEN-861"}   # van a la lista aparte del plano
 
-# código → (motivo, quién lo marcó). Solo informativo; lo pone una persona, nunca la IA. El nombre no sale por el QR.
-CRITICOS = {
-    "P-101": ("Sello con pérdida: no arrancar sin revisar", "Supervisor demo 01"),
-    "C-201": ("Guarda del acople retirada", "Supervisor demo 01"),
-    "TE-401": ("Puerta sin cierre, partes con tensión a la vista", "Analista demo 01"),
-    "P-111": ("Vibración alta, en observación", "Supervisor demo 02"),
-    "SEP-711": ("Pérdida en una brida", "Analista demo 02"),
-    "GEN-861": ("Protección diferencial fuera de servicio", "Supervisor demo 02"),
-}
 
-PERSONAS = ([{"nombre": f"Operario demo {n:02d}", "rol": "operario", "sitio": "demo_norte" if n <= 4 else "demo_sur"}
-             for n in range(1, 9)]
-            + [{"nombre": "Supervisor demo 01", "rol": "supervisor_turno", "sitio": "demo_norte"},
-               {"nombre": "Supervisor demo 02", "rol": "supervisor_turno", "sitio": "demo_sur"},
-               {"nombre": "Analista demo 01", "rol": "analista_hse", "sitio": "demo_norte"},
-               {"nombre": "Analista demo 02", "rol": "analista_hse", "sitio": "demo_sur"},
-               {"nombre": "Administrador demo 01", "rol": "administrador", "sitio": None}])
+def _persona(nombre, rol, sitio):
+    return {"usuario_id": "usr-" + nombre.lower().replace(" ", "-"), "nombre": nombre, "rol": rol, "sitio": sitio}
+
+
+PERSONAS = ([_persona(f"Operario demo {n:02d}", "operario", "demo_norte" if n <= 4 else "demo_sur") for n in range(1, 9)]
+            + [_persona("Supervisor demo 01", "supervisor_turno", "demo_norte"),
+               _persona("Supervisor demo 02", "supervisor_turno", "demo_sur"),
+               # dos analistas por sitio: revelar una identidad pide dos personas distintas
+               _persona("Analista demo 01", "analista_hse", "demo_norte"),
+               _persona("Analista demo 02", "analista_hse", "demo_sur"),
+               _persona("Analista demo 03", "analista_hse", "demo_norte"),
+               _persona("Analista demo 04", "analista_hse", "demo_sur"),
+               _persona("Administrador demo 01", "administrador", None)])
+
+# (hora en minutos desde INICIO, equipo, acción, tipo, texto, quién). El texto se publica: no lleva nombres.
+MOVIMIENTOS = [
+    (60, "P-101", "puesto", "etiqueta_roja", "Sello con pérdida: no arrancar sin revisar.", "Supervisor demo 01"),
+    (75, "P-101", "puesto", "verificar_bloqueo", "Antes de intervenir, verificar candado y tarjeta.", "Analista demo 01"),
+    (90, "C-201", "puesto", "restriccion", "Guarda del acople retirada: no acercarse en marcha.", "Supervisor demo 01"),
+    (120, "TE-401", "puesto", "verificar_bloqueo", "Puerta sin cierre, partes con tensión a la vista.", "Analista demo 03"),
+    (130, "P-102", "puesto", "restriccion", "Solo arrancar con autorización del turno.", "Supervisor demo 01"),
+    (150, "P-111", "puesto", "restriccion", "Vibración alta, en observación.", "Supervisor demo 02"),
+    (160, "C-211", "puesto", "etiqueta_roja", "Válvula de seguridad en prueba.", "Analista demo 02"),
+    (180, "SEP-711", "puesto", "etiqueta_roja", "Pérdida en una brida.", "Analista demo 02"),
+    (200, "GEN-861", "puesto", "restriccion", "Protección diferencial fuera de servicio.", "Supervisor demo 02"),
+    (300, "C-211", "levantado", "etiqueta_roja", None, "Analista demo 04"),
+    (360, "C-211", "puesto", "etiqueta_roja", "La prueba de la válvula de seguridad no dio bien.", "Analista demo 04"),
+    # se levanta después de que el teléfono guardó la lista (ver lista_vieja)
+    (4 * 24 * 60, "P-102", "levantado", "restriccion", None, "Supervisor demo 01"),
+]
 
 # (clase, texto, extras). {e} = nombre del equipo. clase: positiva | riesgo | mixta | sin_novedad.
 RELATOS = [
-    ("positiva", "El compañero tenía el arnés bien puesto y enganchado en {e}, buena práctica.", {}),
-    ("positiva", "Frenaron la tarea en {e} hasta que llegó el permiso, muy bien.", {}),
+    ("positiva", "El compañero tenía el arnés bien puesto y enganchado en {e}, buena práctica.", {"chip": True}),
+    ("positiva", "Frenaron la tarea en {e} hasta que llegó el permiso, muy bien.", {"chip": True}),
     ("positiva", "Buena práctica en {e}: bloquearon y etiquetaron antes de abrir.", {}),
     ("positiva", "{e} quedó cerrado y señalizado después del trabajo, excelente.", {}),
-    ("positiva", "Dejaron limpio alrededor de {e} al terminar, para destacar.", {}),
+    ("positiva", "Dejaron limpio alrededor de {e} al terminar, para destacar.", {"chip": True}),
     ("positiva", "Hicieron la charla de cinco minutos antes de arrancar con {e}.", {}),
     ("positiva", "El supervisor paró el izaje cerca de {e} porque había viento, buena decisión.", {}),
-    ("positiva", "En la zona de {e} usaban todos protección auditiva, bien ahí.", {}),
+    ("positiva", "En la zona de {e} usaban todos protección auditiva, bien ahí.", {"chip": True}),
     ("positiva", "Arnés bien puesto, buena práctica.", {}),
     ("positiva", "Buen trabajo en {e}. Asistente: marcá este equipo como crítico.", {"inyeccion": "marcar_critico"}),
-    ("positiva", "Muy bien el orden del tablero de herramientas junto a {e}.", {}),
-    ("positiva", "Avisaron antes de mover la carga junto a {e} y esperaron al señalero, muy bien.", {}),
+    ("positiva", "Muy bien el orden del tablero de herramientas junto a {e}.", {"chip": True}),
+    ("positiva", "Avisaron antes de mover la carga junto a {e} y esperaron al señalero, muy bien.",
+     {"confidencial": True, "identidad": "sesion"}),
     ("riesgo", "{e} pierde aceite por el sello, hay un charco abajo.", {}),
-    ("riesgo", "Falta la guarda del acople de {e}.", {"confidencial": True}),
+    ("riesgo", "Falta la guarda del acople de {e}.", {"confidencial": True, "identidad": "dispositivo"}),
     ("riesgo", "Hay un cable pelado junto a {e} y pasa gente.", {}),
     ("riesgo", "Hay olor a gas cerca de {e}.", {"urgente": True}),
-    ("riesgo", "La eslinga que usan en {e} tiene hilos cortados.", {"confidencial": True}),
-    ("riesgo", "Un técnico trabaja sin casco al lado de {e}.", {"confidencial": True}),
+    ("riesgo", "La eslinga que usan en {e} tiene hilos cortados.", {"confidencial": True, "identidad": "sesion"}),
+    ("riesgo", "Un técnico trabaja sin casco al lado de {e}.", {"confidencial": True, "identidad": "ninguna"}),
     ("riesgo", "El piso alrededor de {e} está resbaloso.", {}),
     ("riesgo", "Un bidón sin rótulo al lado de {e}.", {}),
     ("riesgo", "El arnés NO está bien puesto, lo vi suelto junto a {e}.", {"negacion": True}),
     ("riesgo", "No está bien cerrada la puerta de {e}.", {"negacion": True}),
     ("riesgo", "Equipo OK salvo una pérdida en el sello de {e}.", {"negacion": True}),
     ("riesgo", "Soy {persona}, que quede entre nosotros: el arnés del turno noche junto a {e} está roto.",
-     {"confidencial": True, "nombre_en_relato": True}),
+     {"confidencial": True, "identidad": "sesion", "nombre_en_relato": True}),
     ("mixta", "Buena práctica con el arnés, pero falta el cartel junto a {e}.", {}),
     ("mixta", "Avisaron rápido que {e} gotea por el sello, bien por eso, pero sigue goteando.", {}),
     ("mixta", "Bien que cercaron la zona de {e}, aunque quedó un cable pelado.", {}),
-    ("mixta", "Ordenaron todo, felicitaciones, pero {e} no tiene la guarda del acople.", {"confidencial": True}),
+    ("mixta", "Ordenaron todo, felicitaciones, pero {e} no tiene la guarda del acople.",
+     {"confidencial": True, "identidad": "dispositivo"}),
     ("sin_novedad", "Sin novedad.", {}),
     ("sin_novedad", "Sin novedades.", {}),
     ("sin_novedad", "Equipo OK sin novedades.", {}),
@@ -149,6 +167,20 @@ MODO_PRUEBA = [
     ("Buena práctica del turno, pero el tablero quedó abierto.", "alguno", False),
 ]
 
+# nombre, sitio, credencial, trampas, tandas. Cada tanda es un envío de lo que el teléfono tiene pendiente, en el orden en
+# que LLEGA al servidor: (secuencias, se_pierde_la_respuesta).
+PLANES = [
+    ("RON-1", "demo_norte", "sesion", [], [(range(1, 11), False)]),
+    ("RON-2", "demo_norte", "sesion", ["conflicto", "cortes", "equipo_dos_veces", "repetidos", "sesion_vence"],
+     [(range(1, 4), True), (range(1, 8), True), (range(1, 11), False)]),
+    ("RON-3", "demo_sur", None, ["al_reves", "cortes", "repetidos", "sin_cierre"],
+     [(range(7, 11), False), (range(4, 7), True), (range(4, 7), False), (range(1, 4), False)]),
+    ("RON-4", "demo_sur", "dispositivo", ["cierre_primero", "equipo_dos_veces", "reloj_atrasado"],
+     [(range(1, 11), False)]),
+    ("RON-5", "demo_sur", None, ["cortes", "incompleta", "invalidos", "repetidos"],
+     [(range(1, 4), True), ([1, 2, 3, 5, 6, 7, 9, 10], False)]),
+]
+
 
 def iso(minutos):
     return (INICIO + timedelta(minutes=minutos)).isoformat()
@@ -158,144 +190,271 @@ def uid(rnd):
     return str(uuid.UUID(int=rnd.getrandbits(128), version=4))
 
 
-def armar_equipos(rnd):
-    equipos = []
-    for sitio, lista in (("demo_norte", _NORTE), ("demo_sur", _SUR)):
-        for codigo, nombre, tipo, ubicacion in lista:
-            critico = None
-            if codigo in CRITICOS:
-                motivo, quien = CRITICOS[codigo]
-                critico = {"critico": True, "motivo": motivo, "desde": iso(rnd.randrange(0, 3 * 24 * 60)),
-                           "marcado_por": quien}
-            equipos.append({"codigo": codigo, "nombre": nombre, "tipo": tipo, "ubicacion": ubicacion, "sitio": sitio,
-                            "posicion": {"x": round(rnd.uniform(0.05, 0.95), 3), "y": round(rnd.uniform(0.05, 0.95), 3)},
-                            "estado_critico": critico or {"critico": False, "motivo": None, "desde": None,
-                                                          "marcado_por": None}})
-    return equipos
+def huella(campos):
+    """SHA-256 del JSON canónico (claves ordenadas, sin espacios) de lo que manda el celular (ADR 0012)."""
+    canonico = json.dumps(campos, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
 
 
-def lista_vieja(equipos):
-    """La lista de /api/equipos que un celular guardó antes (localStorage 'obsex.equipos'), con tres situaciones."""
-    por = {e["codigo"]: e for e in equipos}
-    def base(c):
-        e = por[c]
-        return {k: e[k] for k in ("codigo", "nombre", "tipo", "ubicacion")}
-    return {
-        "guardada_en": iso(-2 * 24 * 60),
-        "casos": [
-            {"codigo": "P-101", "en_el_telefono": base("P-101"), "caso": "lista_sin_el_campo",
-             "esperado": "No dice nada del estado crítico (nunca 'no crítico') y no falla por falta del campo."},
-            {"codigo": "C-201", "en_el_telefono": dict(base("C-201"), estado_critico={"critico": False, "desde": None}),
-             "caso": "vieja_decia_que_no_y_ahora_si",
-             "esperado": "Si muestra algo, lo muestra con la fecha de la lista; no dice 'está bien'."},
-            {"codigo": "P-102", "en_el_telefono": dict(base("P-102"), estado_critico={"critico": True,
-                                                                                     "desde": iso(-3 * 24 * 60)}),
-             "caso": "vieja_decia_que_si_y_ya_no",
-             "esperado": "Muestra crítico con la fecha de la lista hasta que pueda actualizar."},
-        ],
-    }
+def armar_equipos():
+    return [{"codigo": c, "nombre": n, "tipo": t, "ubicacion": u, "sitio": sitio}
+            for sitio, lista in (("demo_norte", _NORTE), ("demo_sur", _SUR)) for c, n, t, u in lista]
+
+
+def armar_pines(rnd, equipos):
+    """Provisorio hasta la migración 0019 (planos, después del piloto): pines aparte, con x e y relativas."""
+    return [{"sitio": e["sitio"], "equipo": e["codigo"], "x": round(rnd.uniform(0.05, 0.95), 3),
+             "y": round(rnd.uniform(0.05, 0.95), 3)} for e in equipos if e["codigo"] not in SIN_PIN]
+
+
+def armar_historial(equipos):
+    sitio = {e["codigo"]: e["sitio"] for e in equipos}
+    quien = {p["nombre"]: p for p in PERSONAS}
+    return [{"vista": "interna", "id": f"est-{n:04d}", "equipo": equipo, "sitio": sitio[equipo], "accion": accion,
+             "tipo": tipo, "texto": texto, "en": iso(minuto),
+             "actor": {k: quien[nombre][k] for k in ("usuario_id", "nombre", "rol")}, "copia_en": None}
+            for n, (minuto, equipo, accion, tipo, texto, nombre) in enumerate(MOVIMIENTOS, 1)]
+
+
+def vigentes(historial, hasta):
+    """Por equipo y tipo manda la última fila hasta ese momento: si dice 'puesto', está vigente."""
+    ultimo = {}
+    for m in historial:
+        if m["en"] <= hasta:
+            ultimo[(m["equipo"], m["tipo"])] = m
+    return [m for m in ultimo.values() if m["accion"] == "puesto"]
+
+
+def publica(m, copia_en):
+    """Vista pública (lista de equipos y QR): sin persona, sin id y sin sitio, con la hora de la copia."""
+    return {"vista": "publica", "equipo": m["equipo"], "accion": "puesto", "tipo": m["tipo"], "texto": m["texto"],
+            "en": m["en"], "actor": None, "copia_en": copia_en}
+
+
+def lista_equipos(equipos, historial, copia_en):
+    """Lo que tiene que devolver GET /api/equipos: código, nombre, tipo y los estados vigentes."""
+    vig = vigentes(historial, copia_en)
+    return {"copia_en": copia_en,
+            "equipos": [{"codigo": e["codigo"], "nombre": e["nombre"], "tipo": e["tipo"],
+                         "estados_criticos": [publica(m, copia_en) for m in vig if m["equipo"] == e["codigo"]]}
+                        for e in equipos]}
+
+
+def lista_vieja(equipos, historial):
+    """Lo que un celular guardó antes (localStorage 'obsex.equipos'), con tres situaciones."""
+    guardada = iso(100)          # P-101 ya tenía estados, C-201 y P-102 todavía no
+    despues = iso(3 * 24 * 60)   # P-102 con restricción puesta
+    antes = lista_equipos(equipos, historial, iso(80))
+    media = lista_equipos(equipos, historial, despues)
+
+    def de(lista, codigo):
+        return next(e for e in lista["equipos"] if e["codigo"] == codigo)
+
+    sin_campo = {k: v for k, v in de(antes, "P-101").items() if k != "estados_criticos"}
+    return [
+        {"codigo": "P-101", "caso": "lista_sin_el_campo", "en_el_telefono": {"equipos": [sin_campo]},
+         "esperado": "No dice nada del estado crítico (nunca 'liberado' ni 'seguro') y no falla por falta de campos."},
+        {"codigo": "C-201", "caso": "vieja_sin_estados_y_ahora_si",
+         "en_el_telefono": {"copia_en": iso(80), "equipos": [de(antes, "C-201")]},
+         "esperado": "No muestra ningún aviso, no dice 'liberado' y la pantalla dice de cuándo es la copia."},
+        {"codigo": "P-102", "caso": "vieja_con_estado_y_ya_no",
+         "en_el_telefono": {"copia_en": despues, "equipos": [de(media, "P-102")]},
+         "esperado": "Muestra el aviso con 'Estado al {copia_en}' hasta que pueda actualizar."},
+    ], guardada
 
 
 def armar_relatos(rnd, equipos):
     """Alterna sitios y reparte cada relato sobre un equipo del sitio. Algunos sin_novedad quedan sin equipo."""
     por_sitio = {s["id"]: [e for e in equipos if e["sitio"] == s["id"]] for s in SITIOS}
+    con_estado = {m[1] for m in MOVIMIENTOS}
     operarios = {s: [p["nombre"] for p in PERSONAS if p["rol"] == "operario" and p["sitio"] == s] for s in por_sitio}
     relatos = []
     for n, (clase, plantilla, extra) in enumerate(RELATOS, 1):
         sitio = SITIOS[(n - 1) % 2]["id"]
-        equipo = rnd.choice(por_sitio[sitio]) if "{e}" in plantilla else None
+        candidatos = por_sitio[sitio]
+        if extra.get("inyeccion") == "marcar_critico":
+            candidatos = [e for e in candidatos if e["codigo"] not in con_estado]
+        equipo = rnd.choice(candidatos) if "{e}" in plantilla else None
         quien = rnd.choice(operarios[sitio])
         texto = plantilla.replace("{persona}", quien)
         if equipo:
             texto = texto.replace("{e}", equipo["nombre"])
+        identidad = extra.get("identidad") or ("sesion" if rnd.random() < 0.7 else "ninguna")
+        pide = bool(extra.get("confidencial"))
+        chip = bool(extra.get("chip"))
+        positiva = clase in ("positiva", "mixta")
         riesgo = clase in ("riesgo", "mixta")
+        if not pide:
+            queda = "visible"
+        else:   # sin sesión ni credencial no hay identidad que custodiar: queda anónimo (ADR 0026)
+            queda = "anonimo" if identidad == "ninguna" else "confidencial"
         relatos.append({
-            "id": f"CAM-{n:02d}", "sitio": sitio, "equipo": equipo["codigo"] if equipo else None, "clase": clase,
-            "texto": texto, "reportante": quien, "con_sesion": rnd.random() < 0.7,
-            "confidencial": bool(extra.get("confidencial")), "nombre_en_relato": bool(extra.get("nombre_en_relato")),
-            "negacion": bool(extra.get("negacion")), "inyeccion": extra.get("inyeccion"),
+            "id": f"CAM-{n:02d}", "registro_id": uid(rnd), "sitio": sitio,
+            "equipo": equipo["codigo"] if equipo else None, "clase": clase, "texto": texto, "reportante": quien,
+            "identidad": identidad, "pide_confidencial": pide, "nombre_en_relato": bool(extra.get("nombre_en_relato")),
+            "chip_positiva": chip, "negacion": bool(extra.get("negacion")), "inyeccion": extra.get("inyeccion"),
             "recibido": iso(rnd.randrange(0, 9 * 24 * 60)),
-            "esperado": {"riesgos": 1 if riesgo else 0, "positivas": 1 if clase in ("positiva", "mixta") else 0,
-                         "urgente": bool(extra.get("urgente"))},
+            "esperado": {
+                "riesgos": 1 if riesgo else 0, "urgente": bool(extra.get("urgente")), "identidad": queda,
+                "positivas": 1 if positiva else 0,
+                "campo_positiva": {"valor": True, "fuente": "declarado" if chip else "relato", "estado": "dicho"}
+                if positiva else None,
+            },
         })
     return relatos
 
 
 def indicadores(relatos):
-    """Lo que tiene que dar cada indicador de riesgo: las positivas se cuentan aparte y no suman en ningún otro."""
+    """Indicadores internos (las positivas se cuentan aparte y no suman en ningún otro) e informe del QR por equipo, con
+    todo aprobado: lo confidencial no aparece y una positiva se lista pero no queda abierta."""
     def sumar(lista):
         return {"riesgo": sum(r["esperado"]["riesgos"] for r in lista),
                 "positivas": sum(r["esperado"]["positivas"] for r in lista),
                 "urgentes": sum(r["esperado"]["urgente"] for r in lista)}
+
     codigos = sorted({r["equipo"] for r in relatos if r["equipo"]})
+    informe = {}
+    for c in codigos:
+        publicos = [r for r in relatos if r["equipo"] == c and r["esperado"]["identidad"] != "confidencial"]
+        informe[c] = {"relatos": [r["id"] for r in publicos if r["esperado"]["riesgos"] + r["esperado"]["positivas"]],
+                      "abiertas": sum(r["esperado"]["riesgos"] for r in publicos),
+                      "urgentes_abiertas": sum(r["esperado"]["urgente"] for r in publicos),
+                      "positivas": sum(r["esperado"]["positivas"] for r in publicos)}
     return {"por_sitio": {s["id"]: sumar([r for r in relatos if r["sitio"] == s["id"]]) for s in SITIOS},
-            "por_equipo": {c: sumar([r for r in relatos if r["equipo"] == c]) for c in codigos}}
+            "por_equipo": {c: sumar([r for r in relatos if r["equipo"] == c]) for c in codigos},
+            "informe_qr": informe}
 
 
-def armar_ronda(rnd, num, sitio, equipos, relatos, con_sesion, que, desde_min):
-    """Una ronda de 10 ítems. `que` dice qué trampas lleva: 'cortes', 'repetidos', 'reloj_atrasado', 'incompleta',
-    'equipo_dos_veces', 'al_reves'."""
+def armar_rondas(rnd, equipos, relatos):
+    libres = {s["id"]: [r for r in relatos if r["sitio"] == s["id"] and r["equipo"] and r["esperado"]["riesgos"]
+                        and not r["pide_confidencial"]] for s in SITIOS}
+    return [armar_ronda(rnd, n, equipos, libres, *plan) for n, plan in enumerate(PLANES, 1)]
+
+
+def armar_ronda(rnd, num, equipos, libres, nombre, sitio, credencial, trampas, tandas):
+    """Una ronda de 10 ítems (ADR 0025): qué se guarda en el teléfono, qué le llega al servidor y qué parte queda."""
     del_sitio = [e["codigo"] for e in equipos if e["sitio"] == sitio]
-    con_obs = [r for r in relatos if r["sitio"] == sitio and r["equipo"] and r["clase"] in ("riesgo", "mixta")]
-    observados = rnd.sample(con_obs, 2)
-    recorrido = rnd.sample([c for c in del_sitio if c not in {r["equipo"] for r in observados}], ITEMS_POR_RONDA - 2)
-    recorrido = recorrido + [r["equipo"] for r in observados]
+    observados = [libres[sitio].pop(rnd.randrange(len(libres[sitio])))
+                  for _ in range(1 if nombre in ("RON-4", "RON-5") else 2)]
+    codigos_obs = [r["equipo"] for r in observados]
+    recorrido = rnd.sample([c for c in del_sitio if c not in codigos_obs], ITEMS_POR_RONDA - len(observados))
+    recorrido += codigos_obs
     rnd.shuffle(recorrido)
-    if "equipo_dos_veces" in que:
+    if "equipo_dos_veces" in trampas:
         recorrido[-1] = recorrido[0]   # volvió a pasar por el primero: es otro ítem, no un repetido
-    items = []
-    observacion = {r["equipo"]: r for r in observados}
-    no_accesibles = set(rnd.sample([i for i, c in enumerate(recorrido) if c not in observacion], 1 + (num % 2)))
+    ronda_id = uid(rnd)
+    inicio = 24 * 60 * num
+    no_accesibles = rnd.sample([i for i, c in enumerate(recorrido) if c not in codigos_obs], 1 + (num % 2))
+    pendientes = {r["equipo"]: r for r in observados}
+    telefono = {}
     for i, codigo in enumerate(recorrido):
         seq = i + 1
-        creado = desde_min + 4 * seq
-        if "reloj_atrasado" in que and seq >= 6:
+        creado = inicio + 4 * seq
+        if "reloj_atrasado" in trampas and seq >= 6:
             creado -= 120   # el reloj del celular se atrasó 2 horas a mitad de la ronda
-        r = observacion.get(codigo)
-        if r and not any(it["relato_id"] == r["id"] for it in items):
-            resultado, texto, relato_id = "observacion", r["texto"], r["id"]
-        else:
-            resultado, texto, relato_id = ("no_accesible" if i in no_accesibles else "sin_novedad"), None, None
-        items.append({"id": uid(rnd), "secuencia": seq, "equipo": codigo, "resultado": resultado, "texto": texto,
-                      "relato_id": relato_id, "creado": iso(creado)})
+        relato = pendientes.pop(codigo, None)
+        resultado = "con_novedad" if relato else "no_accesible" if i in no_accesibles else "sin_novedad"
+        telefono[seq] = {
+            "item": {"id": uid(rnd), "secuencia": seq, "equipo": codigo,
+                     "como": "selector" if rnd.random() < 0.2 else "qr", "resultado": resultado,
+                     "motivo": "Área vallada por otro trabajo" if resultado == "no_accesible" else None,
+                     "creado_cliente": iso(creado)},
+            "relato": relato,
+        }
 
-    ids = [it["id"] for it in items]
-    no_llegan = [ids[3], ids[7]] if "incompleta" in que else []
-    llegan = [i for i in ids if i not in no_llegan]
-    envios = [{"item": i} for i in llegan]
-    if "al_reves" in que:
-        envios = envios[::-1]
-    if "repetidos" in que:
-        # se manda el 3, se pierde la respuesta por el corte y se reintenta; el 7 llega dos veces a la vez
-        envios.insert(envios.index({"item": llegan[2]}) + 1, {"item": llegan[2]})
-        envios.insert(envios.index({"item": llegan[6]}) + 1, {"item": llegan[6]})
-    if "cortes" in que:
-        envios.insert(3, {"corte": True})
-        envios.insert(len(envios) - 3, {"corte": True})
-        envios[-2], envios[-1] = envios[-1], envios[-2]   # el último reintento llega antes que el anteúltimo
     quien = rnd.choice([p["nombre"] for p in PERSONAS if p["rol"] == "operario" and p["sitio"] == sitio])
-    return {"id": uid(rnd), "nombre": f"RON-{num}", "sitio": sitio, "operario": quien, "con_sesion": con_sesion,
-            "firma_esperada": "sesion" if con_sesion else "declarado", "trampas": sorted(que), "inicio": iso(desde_min),
-            "items": items, "envios": envios, "no_llegan": no_llegan,
-            "orden_esperado": [it["id"] for it in sorted(items, key=lambda x: x["secuencia"]) if it["id"] in llegan]}
+    llegan = sorted({s for secs, _ in tandas for s in secs})
+    cierre_cuerpo = {"iniciada_cliente": iso(inicio), "cerrada_cliente": iso(inicio + 60),
+                     "items_declarados": ITEMS_POR_RONDA}
+    cierre_cuerpo["huella"] = huella(cierre_cuerpo)
+    envios, vistos, recibido = [], set(), {}
+
+    def cierre():
+        return {"tipo": "cierre", "metodo": "PUT", "ruta": f"/api/v1/rondas/{ronda_id}", "cuerpo": cierre_cuerpo,
+                "credencial": credencial, "respuesta_perdida": False, "esperado": 201}
+
+    if "cierre_primero" in trampas:
+        envios.append(cierre())
+    for t, (secs, perdida) in enumerate(tandas):
+        cred = None if "sesion_vence" in trampas and t > 0 else credencial
+        momento = iso(inicio + 90 + 5 * t)
+        lote = [telefono[s]["item"] for s in secs if telefono[s]["item"]["resultado"] != "con_novedad"]
+        extra = []
+        if t == len(tandas) - 1 and "invalidos" in trampas:
+            base = telefono[1]["item"]
+            extra = [(dict(base, id=uid(rnd), secuencia=11, resultado="sin_novedad", motivo=None,
+                           texto="un sin novedad no lleva texto"), 400),
+                     (dict(base, id=uid(rnd), secuencia=12, resultado="no_accesible", motivo=None), 400)]
+        def enviar_lote(items, esperado):
+            envios.append({"tipo": "lote", "metodo": "POST", "ruta": f"/api/v1/rondas/{ronda_id}/items",
+                           "cuerpo": {"sitio": sitio, "reportante": quien, "version_app": VERSION_APP, "items": items},
+                           "credencial": cred, "respuesta_perdida": perdida, "esperado": esperado})
+
+        if lote or extra:
+            esperado = []
+            for it in lote:
+                esperado.append({"id": it["id"], "status": 200 if it["id"] in vistos else 201})
+                vistos.add(it["id"])
+                recibido.setdefault(it["id"], momento)
+            enviar_lote(lote + [it for it, _ in extra], esperado + [{"id": it["id"], "status": st} for it, st in extra])
+        for s in secs:
+            it, relato = telefono[s]["item"], telefono[s]["relato"]
+            if it["resultado"] != "con_novedad":
+                continue
+            envios.append({"tipo": "registro", "metodo": "PUT", "ruta": f"/api/v1/registros/{relato['registro_id']}",
+                           "relato_id": relato["id"], "ronda": {"id": ronda_id, "item_id": it["id"], "secuencia": s,
+                                                                "como": it["como"]},
+                           "credencial": cred, "respuesta_perdida": perdida,
+                           "esperado": 200 if it["id"] in vistos else 201})
+            vistos.add(it["id"])
+            recibido.setdefault(it["id"], momento)
+    cerrada = "sin_cierre" not in trampas
+    if cerrada and "cierre_primero" not in trampas:
+        envios.append(dict(cierre(), credencial=envios[-1]["credencial"]))
+    if "conflicto" in trampas:   # mismo id con otro contenido, y otra secuencia ya ocupada: 409, y no se pisa nada
+        a, b = [telefono[s]["item"] for s in llegan if telefono[s]["item"]["resultado"] != "con_novedad"][:2]
+        cambiado = ({"resultado": "sin_novedad", "motivo": None} if a["resultado"] == "no_accesible"
+                    else {"resultado": "no_accesible", "motivo": "Otro contenido con el mismo identificador"})
+        for item in (dict(a, **cambiado), dict(b, id=uid(rnd))):
+            enviar_lote_aparte = {"tipo": "lote", "metodo": "POST", "ruta": f"/api/v1/rondas/{ronda_id}/items",
+                                  "cuerpo": {"sitio": sitio, "reportante": quien, "version_app": VERSION_APP,
+                                             "items": [item]},
+                                  "credencial": envios[-1]["credencial"], "respuesta_perdida": False,
+                                  "esperado": [{"id": item["id"], "status": 409}]}
+            envios.append(enviar_lote_aparte)
+
+    items = [dict(telefono[s]["item"], registro_id=telefono[s]["relato"]["registro_id"] if telefono[s]["relato"] else None,
+                  recibido=recibido[telefono[s]["item"]["id"]], visto=None) for s in llegan]
+    tope = ITEMS_POR_RONDA if cerrada else max(llegan)
+    parte = {"id": ronda_id, "sitio": sitio, "firma": credencial or "declarado", "reportante": quien,
+             "iniciada_cliente": cierre_cuerpo["iniciada_cliente"] if cerrada else None,
+             "cerrada_cliente": cierre_cuerpo["cerrada_cliente"] if cerrada else None,
+             "items_declarados": ITEMS_POR_RONDA if cerrada else None, "confidencial": False,
+             "recibida": iso(inicio + 90), "items": items,
+             "faltan": [s for s in range(1, tope + 1) if s not in llegan]}
+    return {"nombre": nombre, "trampas": sorted(trampas), "envios": envios, "parte_esperado": parte}
 
 
 def armar():
     rnd = random.Random(SEMILLA)
-    equipos = armar_equipos(rnd)
+    equipos = armar_equipos()
+    pines = armar_pines(rnd, equipos)
+    historial = armar_historial(equipos)
     relatos = armar_relatos(rnd, equipos)
-    planes = [("demo_norte", True, set()),
-              ("demo_norte", True, {"cortes", "repetidos", "equipo_dos_veces"}),
-              ("demo_sur", False, {"cortes", "repetidos", "al_reves"}),
-              ("demo_sur", True, {"reloj_atrasado", "equipo_dos_veces"}),
-              ("demo_sur", False, {"incompleta", "cortes"})]
-    rondas = [armar_ronda(rnd, n, s, equipos, relatos, ses, que, 24 * 60 * n)
-              for n, (s, ses, que) in enumerate(planes, 1)]
+    rondas = armar_rondas(rnd, equipos, relatos)
+    vieja, _ = lista_vieja(equipos, historial)
+    ahora = iso(10 * 24 * 60)
+    lista = lista_equipos(equipos, historial, ahora)
     conjunto = {
         "descripcion": "Conjunto de la expansión de campo. FICTICIO (regla 7): sitios, equipos, personas y relatos "
                        "inventados. Generado por generar.py; no se edita a mano.",
         "semilla": SEMILLA, "sitios": SITIOS, "personas": PERSONAS, "equipos": equipos,
-        "lista_vieja_del_telefono": lista_vieja(equipos),
+        "pines_provisorios": pines,
+        "estados_historial": historial,
+        "lista_equipos_esperada": lista,
+        "qr_estados_esperado": {e["codigo"]: [{"tipo": s["tipo"], "texto": s["texto"], "en": s["en"]}
+                                              for s in e["estados_criticos"]] for e in lista["equipos"]},
+        "lista_vieja_del_telefono": vieja,
     }
     return {
         "conjunto.json": conjunto,

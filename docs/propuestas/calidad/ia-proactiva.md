@@ -5,9 +5,9 @@
 - **Rama:** `calidad-pruebas/ia-proactiva-ola1`.
 - **Conjunto:** [`tests/datos/ia_proactiva/`](../../../tests/datos/ia_proactiva/README.md). Validador:
   `python tests/datos/ia_proactiva/validar_conjunto.py`, que también corre en `python -m tests` como `conjunto_ia`.
-- **Depende de:** los contratos que escribe arquitectura (ADR 0020 a 0022) y el de seguridad-datos (ADR 0023). Todavía no
-  están en `docs/decisiones/`. Acá se prueban **comportamientos**. Cuando lleguen los contratos, se ponen los nombres reales
-  de rutas y campos y se revisa cada caso contra ellos.
+- **Depende de:** los ADR de arquitectura (0020 a 0022) y de seguridad-datos (0023), que ya están en `docs/decisiones/`, en
+  Propuesta. Este plan se escribió antes y prueba **comportamientos**: falta poner los nombres reales de rutas y campos y
+  revisar cada caso contra los contratos.
 
 ## Qué se prueba y qué no
 
