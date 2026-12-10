@@ -15,6 +15,8 @@ Acompañan a este documento:
   dos temas (empezar por su `README.md`).
 - `docs/propuestas/diseno/campo/`: prototipos de la expansión de campo (ronda, parte, estado crítico, buenas prácticas, reporte
   confidencial y mapa de calor), en los dos temas (empezar por su `README.md`).
+- `docs/propuestas/diseno/integraciones/`: prototipos de reglas de aviso y escalamiento, destinos y entregas de webhooks,
+  importación de equipos por CSV y planchas de QR, en los dos temas (empezar por su `README.md`).
 
 Cómo leer este documento:
 
