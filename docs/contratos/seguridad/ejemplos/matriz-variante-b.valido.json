@@ -703,7 +703,7 @@
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0022: vista, descartada (con motivo) o convertida."
+      "nota": "ADR 0022: vista, util, no_util o descartada (con motivo)."
     },
     {
       "metodo": "GET",

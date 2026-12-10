@@ -66,7 +66,7 @@ evidencia (opción a); la auditoría guarda hashes y no contenido (ADR 0017).
 | `grupo.vincular` | Vincular un reporte a un grupo o aceptar una sugerencia; título y cierre del grupo (ADR 0020) | sitio | sitio | no |
 | `grupo.desvincular` | Rechazar una sugerencia o sacar un reporte de un grupo, con motivo (ADR 0020) | sitio | sitio | no |
 | `patron.ver` | Alertas de patrón y resumen semanal del sitio (ADR 0022) | sitio | sitio | no |
-| `patron.revisar` | Marcar una alerta como vista, descartada (con motivo) o convertida (ADR 0022) | no | sitio | no |
+| `patron.revisar` | Marcar una alerta como `vista`, `util`, `no_util` o `descartada` (con motivo) (ADR 0022) | no | sitio | no |
 | `capa.sugerir` | Pedir "Ver casos parecidos" al crear una acción CAPA (ADR 0022) | no | sitio | no |
 
 - **Reglas fijas** en `matriz_permisos.schema.json`: el anónimo, el Operario y el Administrador tienen `no` en las siete (el
@@ -123,10 +123,15 @@ Defensas en capas. Ninguna depende de que el modelo obedezca:
 - **AAIP y transferencia internacional:** el copiloto es una **finalidad nueva** del tratamiento (consultar el historial), que
   hay que sumar a las cláusulas modelo (Res. AAIP 198/2023) o al mecanismo que se elija con Anthropic, y a la evaluación de
   impacto que recomienda la guía de IA de la AAIP. Hasta que eso esté firmado, **el copiloto viene apagado**
-  (`COPILOTO=no`) y lo enciende el Administrador en la configuración, con un evento `config.cambiada`.
-- **Modo "sin IA externa"** (ADR 0011, H24): el copiloto y la sugerencia de CAPA no están disponibles y la pantalla lo dice. La
-  agrupación y los patrones siguen con reglas del servidor sin modelo (mismo código de equipo, misma condición, ventana de días),
-  rotuladas "sin IA".
+  (`IA_COPILOTO=no`) y lo enciende el Administrador en la configuración, con un evento `config.cambiada`. Las otras
+  capacidades tienen su propio interruptor, también apagado por defecto y con el mismo evento: `IA_AGRUPAR` (ADR 0020),
+  `IA_SUGERENCIA_CAPA` e `IA_RESUMEN` (ADR 0022). Con un interruptor apagado, esa capacidad no manda nada a Claude.
+- **Modo "sin IA externa"** (ADR 0011, H24): **solo el copiloto** queda no disponible, y la pantalla lo dice. Lo demás sigue
+  con reglas del servidor, sin modelo y sin que ningún dato salga del servidor:
+  - la agrupación y los patrones (mismo código de equipo, misma condición, ventana de días), rotulados "por reglas, sin IA";
+  - la sugerencia de CAPA, como **lista de casos parecidos por reglas** (modo `sin_ia`, rótulo "Casos parecidos por reglas, sin
+    IA."), sin texto redactado: el ADR 0022 lo asegura con un `CHECK` (en `sin_ia`, contención y causa raíz vacías y sin modelo).
+  El mismo comportamiento vale con el interruptor de esa capacidad apagado.
 
 ### 5. Límites contra la extracción
 
@@ -163,10 +168,9 @@ la extracción de a poco: mil preguntas de una fila cada una chocan con él al l
 ### 7. Agrupación
 
 - **Un grupo es de un solo sitio.** Al crear el grupo se fija su sitio; vincular exige que la observación sea del mismo sitio, en
-  la misma transacción, y la base lo refuerza (la tabla de vínculos lleva `sitio` y un trigger o `CHECK` lo compara con el del
-  grupo). El ADR 0020 deja `grupos.sitio` pero `grupo_miembros` no tiene sitio: falta un trigger que, al insertar o al pasar a
-  `vinculado`, compare el sitio del registro con el del grupo y aborte si difieren (pedido a arquitectura y backend-ia para la
-  migración 0016). Las sugerencias de la IA se calculan dentro de un sitio: nunca proponen juntar
+  la misma transacción, y la base lo refuerza: en la migración 0016 (ADR 0020) `grupo_miembros` lleva `sitio`, y los
+  triggers `grupo_miembros_mismo_sitio` (al insertar) y `grupo_miembros_mismo_sitio_vincular` (al pasar a `vinculado`) abortan
+  si el sitio del registro no es el del grupo, aunque el servicio tenga un error. Las sugerencias de la IA se calculan dentro de un sitio: nunca proponen juntar
   observaciones de sitios distintos.
 - **La IA propone, una persona vincula** (regla 2): una sugerencia de grupo no vincula nada hasta que una persona con `grupo.vincular` la acepta.
   Rechazarla deja `grupo.sugerencia_rechazada`.
