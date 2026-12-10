@@ -61,7 +61,8 @@
     },
     "creado_por": {
       "type": "string",
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "creado_en": {
       "type": "string",
@@ -190,7 +191,8 @@
         "string",
         "null"
       ],
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "confirmado_en": {
       "type": [
@@ -204,7 +206,8 @@
         "string",
         "null"
       ],
-      "maxLength": 120
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
     },
     "recibido_en": {
       "type": [

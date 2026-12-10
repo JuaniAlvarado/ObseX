@@ -33,7 +33,7 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0010](0010-migraciones-numeradas-sqlite.md) | Migraciones numeradas en SQLite, con copia previa | Propuesta |
 | [0011](0011-herramientas-de-entrega-y-de-integracion.md) | Herramientas de entrega y de integración: de construcción (instalador, SBOM) y de ejecución (servicio, contenedor, criptografía, IA local, SFTP, TWA) | Propuesta |
 | [0012](0012-sincronizacion-sin-senal-e-idempotencia.md) | Sincronización sin señal e idempotencia: ids del cliente, metadatos y adjuntos separados, máquina de estados de la cola | Propuesta |
-| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, sincronización, CAPA, traspaso y recurrencia, con sus migraciones | Propuesta |
+| [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia; orden único de las migraciones de la Ola 2 | Propuesta |
 | [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Propuesta |
 | [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Propuesta |
 | [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Propuesta |

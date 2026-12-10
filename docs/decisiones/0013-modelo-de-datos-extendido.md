@@ -1,4 +1,4 @@
-# 0013. Modelo de datos extendido: sitio, sincronización, CAPA, traspaso y recurrencia
+# 0013. Modelo de datos extendido: sitio, usuarios, auditoría, sincronización, CAPA, traspaso y recurrencia
 
 - **Estado:** Propuesta
 - **Fecha:** 10/12/2026
@@ -6,9 +6,12 @@
 - **Origen:** Ola 1 del plan enterprise (pedido del director, 10/12/2026); hitos H5, H11, H13 y H14 de
   `docs/propuestas/enterprise/roadmap.md`; decisiones confirmadas 1 (CAPA acotado) y 7 (plazos de ejemplo)
 - **Relacionado:** ADR 0010 (forma de las migraciones), ADR 0012 (subidas y aclaraciones), ADR 0014 (aclaraciones de un toque),
-  contratos `docs/contratos/capa.schema.json` y `docs/contratos/traspaso.schema.json`. **La auditoría no está acá:** la diseña
-  seguridad-datos (H7, `docs/contratos/seguridad/`); las tablas de este ADR no escriben en ella por su cuenta, lo hacen los
-  servicios con la función que defina ese diseño.
+  ADR 0016 (roles, permisos y sitios) y ADR 0017 (auditoría), ambos de seguridad-datos; contratos `docs/contratos/capa.schema.json`,
+  `docs/contratos/traspaso.schema.json` y `docs/contratos/seguridad/evento_auditoria.schema.json`
+- **Conciliación (10/12/2026):** la primera versión de este ADR dejaba la auditoría afuera. Ahora suma las tablas que piden los
+  ADR 0016 y 0017 (`usuarios`, `usuarios_sitios`, `dispositivos`, `versiones_ficha`, `auditoria`), fija el orden único de las
+  migraciones de la Ola 2 y resuelve los choques en la sección "Choques con los ADR 0016 y 0017". **Qué** se audita y **cómo**
+  se calcula la cadena sigue siendo de seguridad-datos (ADR 0017); acá están la tabla y sus triggers.
 
 ## Contexto
 
@@ -26,51 +29,76 @@
   - **Traspaso de turno (H13):** la lista de lo abierto que se entrega, el borrador opcional de la IA y la confirmación.
   - **Recurrencia por equipo QR (H14):** el maestro ampliado de equipos y el registro de cuándo se detectó una recurrencia,
     para no avisar dos veces.
+  - **Usuarios, sitios y dispositivos (H6, ADR 0016):** personas con rol, activas o no, con sus sitios; credencial de dispositivo.
+  - **Versiones de la ficha y auditoría (H7, ADR 0017):** el texto completo de cada versión de la ficha y la cadena de eventos de
+    solo agregado, con triggers que abortan `UPDATE` y `DELETE`.
 
 ## Opciones
 
 | Opción | Qué es | Costo | Riesgo | Dependencias |
 |---|---|---|---|---|
-| **A. Tablas propias, todas `SOLO_AGREGA` (recomendada)** | Tablas nuevas y columnas con `DEFAULT` o que admiten NULL; reglas con `CHECK` y un trigger | Cinco migraciones chicas | `CHECK` y triggers no protegen contra quien edita el archivo (lo mismo que dice H7) | Ninguna |
+| **A. Tablas propias, todas `SOLO_AGREGA` (recomendada)** | Tablas nuevas y columnas con `DEFAULT` o que admiten NULL; reglas con `CHECK` y un trigger | Ocho migraciones chicas escritas acá, cinco que escriben sus dueños y la 0001 del ADR 0010 | `CHECK` y triggers no protegen contra quien edita el archivo (lo mismo que dice H7) | Ninguna |
 | **B. Una columna JSON por registro** | CAPA, traspaso y recurrencia dentro de `registros` como JSON | Menos tablas | Consultas por estado y vencimiento imposibles de indexar; el traspaso cruza registros | Ninguna |
 | **C. Esperar a PostgreSQL (3.2)** | Diseñar recién con la base nueva | Cero hoy | Frena H11, H13 y H14 | `psycopg` (**excepción**, descartada para este plan) |
 
 ## Recomendación
 
-**A.** Cinco migraciones, todas `SOLO_AGREGA` (ADR 0010, garantía 3: la versión anterior del programa sigue abriendo la base).
+**A.** Catorce migraciones en la Ola 2 (ocho escritas en este ADR), todas `SOLO_AGREGA` (ADR 0010, garantía 3: la versión anterior del programa sigue abriendo la base).
 
-**Números:** los da el orden de fusión (ADR 0010). El roadmap tenía reservados 0007 para H11, 0009 para H13 y 0010 para H14;
-`sitio` y `sincronizacion` no tenían número. Lo único que importa es el orden relativo de esta tabla: `sitio` va antes que
-cualquier migración que cree una tabla con columna `sitio`.
+### Orden único de las migraciones de la Ola 2
 
-| Orden | Nombre | Hito | Crea | Solo agrega |
-|---|---|---|---|---|
-| 1 | `sitio` | Ola 2 (antes de H11) | `sitios`; `registros.sitio`, `equipos.sitio` | sí |
-| 2 | `sincronizacion` | H5 (lado servidor) y H15 | `subidas`, `aclaraciones`; `registros.huella`, `version_app`, `adjuntos_esperados`, `plazo_adjuntos`, `chips`, `hora_declarada` | sí |
-| 3 | `capa` | H11 | `plazos_riesgo`, `acciones`, `evidencias`; trigger de cierre | sí |
-| 4 | `traspasos` | H13 | `traspasos`, `traspaso_items` | sí |
-| 5 | `activos_y_recurrencia` | H14 | columnas del maestro en `equipos`; `parametros`, `recurrencias` | sí |
+Este orden **reemplaza** los números que reservaba el roadmap (H6 0002-0003, H7 0004-0005, H9 0006, H11 0007, H12 0008,
+H13 0009, H14 0010, H21 0011-0012). Sigue el orden de los hitos en el roadmap y respeta las dependencias de la última columna.
 
-Las cinco se probaron en esta sesión (ver "Cómo se verifica"): `subir` sobre el esquema de hoy y después `bajar` deja el
-esquema igual al de antes.
+| N.º | Nombre | Hito | Escribe el SQL | Crea | Depende de |
+|---|---|---|---|---|---|
+| 0001 | `esquema_2_4_1` | H4 | arquitectura (ADR 0010) | las tres tablas de hoy y la tabla `migraciones` | — |
+| 0002 | `sitio` | Ola 2 | arquitectura (acá) | `sitios` (con `principal` y `sin_sitio`); `registros.sitio`, `equipos.sitio` | 0001 |
+| 0003 | `sincronizacion` | H5 (servidor) y H15 | arquitectura (acá) | `subidas`, `aclaraciones`; columnas de captura en `registros` | 0002 |
+| 0004 | `usuarios_y_dispositivos` | H6 | arquitectura (acá), revisa seguridad-datos | `usuarios`, `usuarios_sitios`, `dispositivos`; firma del registro y rol del revisor | 0002 |
+| 0005 | `sesiones_y_credenciales` | H6 | **seguridad-datos** | `sesiones`, `intentos_fallidos`, `codigos_alta`, `uso_diario` (roadmap, H6) | 0004 |
+| 0006 | `versiones_ficha` | H7 | arquitectura (acá), revisa seguridad-datos | `versiones_ficha` con carga inicial; trigger contra `UPDATE` | 0001 |
+| 0007 | `auditoria` | H7 | arquitectura (acá), revisa seguridad-datos | `auditoria` y sus tres triggers | 0002 |
+| 0008 | `trabajos_ia` | H9 | **backend-ia** | `trabajos_ia`, `registros.stt_keyterms` (roadmap, H9) | 0001 |
+| 0009 | `capa` | H11 | arquitectura (acá) | `plazos_riesgo`, `acciones`, `evidencias`; trigger de cierre | 0002, 0004 |
+| 0010 | `escalamientos` | H12 | **backend-ia** | `escalamientos` (roadmap, H12) | 0009 |
+| 0011 | `traspasos` | H13 | arquitectura (acá) | `traspasos`, `traspaso_items` | 0009 |
+| 0012 | `activos_y_recurrencia` | H14 | arquitectura (acá) | columnas del maestro en `equipos`; `parametros`, `recurrencias` | 0009 |
+| 0013 | `integracion_salida` | H21 | **backend-ia** | `envios`, `vinculos_externos`, `observaciones.modificado_en` (roadmap, H21) | 0007 |
+| 0014 | `claves_integracion` | H21 | **seguridad-datos** | claves por integración con hash, alcance y revocación (roadmap, H21) | 0004 |
+
+**Regla para no pisarse:** el número de cada migración es el de esta tabla, no el del orden de fusión (esto ajusta ADR 0010
+para la Ola 2). Una migración se fusiona solo cuando todas las de número menor ya están en `equipo-y-propuestas` (la prueba de
+ADR 0010 exige números seguidos). Si una se atrasa y otra de número mayor está lista, se cambia **esta tabla** en un pull request
+de arquitectura antes de fusionar, intercambiando los números de las dos sin fusionar, respetando la columna "Depende de"; nunca
+se renumera una ya fusionada. Las filas marcadas en negrita las escribe su dueño con el formato de ADR 0010; acá solo se reserva
+el número. Todas son `SOLO_AGREGA`.
+
+Las ocho que están escritas acá se prueban con `python docs/contratos/comprobar.py` (ver "Cómo se verifica"): `subir` sobre el
+esquema de hoy, en el orden de la tabla, y después `bajar` en orden inverso deja el esquema igual al de antes.
 
 **Claves foráneas:** se declaran porque documentan la relación, pero SQLite solo las hace cumplir con `PRAGMA foreign_keys=ON`
 en cada conexión, y hoy no está (`app/db.py:67-76`). Encenderlo es una decisión de H4 con su prueba; mientras tanto, los
 servicios verifican que la observación exista antes de insertar.
 
-### Migración 1: `sitio`
+### 0002 `sitio`
 
 El valor por defecto `'principal'` hace que todo lo de hoy quede en un sitio sin tocar ninguna fila. `observaciones` no lleva
-columna: hereda el sitio de su registro. **El aislamiento no se activa acá:** ninguna consulta filtra por sitio todavía.
+columna: hereda el sitio de su registro. **El aislamiento no se activa acá:** ninguna consulta filtra por sitio todavía. Cuando
+se active (ADR 0016, punto 4), el servicio de alta elige el sitio: el del equipo del QR, si no el del dispositivo, si no el del
+usuario, y si no `sin_sitio`, un sitio reservado que solo ve quien tiene alcance `todos`. El largo máximo de 40 es el de
+`sitio` en `evento_auditoria.schema.json`.
 
 ```sql
 -- subir sitio
 CREATE TABLE sitios (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY CHECK (length(id) <= 40),
   nombre TEXT NOT NULL,
   creado TEXT NOT NULL
 );
-INSERT INTO sitios (id, nombre, creado) VALUES ('principal', 'Sitio principal', '2026-12-10T00:00:00+00:00');
+INSERT INTO sitios (id, nombre, creado) VALUES
+  ('principal', 'Sitio principal', '2026-12-10T00:00:00+00:00'),
+  ('sin_sitio', 'Sin sitio asignado', '2026-12-10T00:00:00+00:00');
 ALTER TABLE registros ADD COLUMN sitio TEXT NOT NULL DEFAULT 'principal';
 ALTER TABLE equipos ADD COLUMN sitio TEXT NOT NULL DEFAULT 'principal';
 CREATE INDEX registros_sitio_recibido ON registros (sitio, recibido);
@@ -90,7 +118,7 @@ Límite que queda escrito: `equipos.codigo` es clave primaria global. Con varios
 `P-101` cada una. Cambiar la clave a `(sitio, codigo)` obliga a reconstruir la tabla (no es `SOLO_AGREGA`): va con el
 aislamiento, en su propio ADR.
 
-### Migración 2: `sincronizacion`
+### 0003 `sincronizacion`
 
 Para ADR 0012 y para H15. Las columnas `respondido` y `respuesta_*` de `registros` se quedan: las respuestas de antes se
 siguen leyendo de ahí y las nuevas van a `aclaraciones` (no se copian datos, por eso es `SOLO_AGREGA`).
@@ -152,7 +180,194 @@ DROP TABLE subidas;
   (H15), en ISO 8601; no es la hora de captura (`creado_cliente`) ni la de recepción (`recibido`).
 - `subidas.dueno_id` es el id de un registro o de una aclaración (ADR 0012, sección 1).
 
-### Migración 3: `capa`
+### 0004 `usuarios_y_dispositivos`
+
+Para H6 y ADR 0016. Los nombres de rol son los de la matriz (`operario`, `supervisor_turno`, `analista_hse`, `administrador`);
+el pase de `operador` a `operario` y de `revisor` a `analista_hse` se hace en Python al importar los usuarios de `.env` la
+primera vez (hoy viven ahí, `app/acceso.py`), no en este SQL. La columna de sitio se llama `sitio` en todas las tablas, como el
+alcance `sitio` de la matriz.
+
+```sql
+-- subir usuarios_y_dispositivos
+CREATE TABLE usuarios (
+  id TEXT PRIMARY KEY CHECK (length(id) <= 64),
+  correo TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  nombre TEXT NOT NULL,
+  rol TEXT NOT NULL CHECK (rol IN ('operario', 'supervisor_turno', 'analista_hse', 'administrador')),
+  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  todos_los_sitios INTEGER NOT NULL DEFAULT 0 CHECK (todos_los_sitios IN (0, 1)),
+  clave TEXT,
+  creado TEXT NOT NULL,
+  modificado_en TEXT NOT NULL,
+  CHECK (todos_los_sitios = 0 OR rol IN ('analista_hse', 'administrador'))
+);
+CREATE TABLE usuarios_sitios (
+  usuario_id TEXT NOT NULL REFERENCES usuarios (id),
+  sitio TEXT NOT NULL REFERENCES sitios (id),
+  PRIMARY KEY (usuario_id, sitio)
+);
+CREATE TABLE dispositivos (
+  id TEXT PRIMARY KEY CHECK (length(id) <= 64),
+  nombre TEXT,
+  sitio TEXT NOT NULL DEFAULT 'principal' REFERENCES sitios (id),
+  token_hash TEXT NOT NULL UNIQUE CHECK (length(token_hash) = 64),
+  estado TEXT NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'revocado')),
+  creado_por TEXT,
+  creado_en TEXT NOT NULL,
+  revocado_por TEXT,
+  revocado_en TEXT,
+  motivo TEXT,
+  ultimo_uso TEXT,
+  CHECK (estado <> 'revocado' OR (revocado_en IS NOT NULL AND motivo IS NOT NULL))
+);
+ALTER TABLE registros ADD COLUMN usuario_id TEXT;
+ALTER TABLE registros ADD COLUMN dispositivo_id TEXT;
+ALTER TABLE registros ADD COLUMN firma TEXT CHECK (firma IS NULL OR firma IN ('sesion', 'dispositivo', 'declarado'));
+ALTER TABLE registros ADD COLUMN cuarentena INTEGER NOT NULL DEFAULT 0 CHECK (cuarentena IN (0, 1));
+ALTER TABLE observaciones ADD COLUMN revisor_id TEXT;
+ALTER TABLE observaciones ADD COLUMN revisor_rol TEXT
+  CHECK (revisor_rol IS NULL OR revisor_rol IN ('supervisor_turno', 'analista_hse'));
+```
+
+```sql
+-- bajar usuarios_y_dispositivos
+ALTER TABLE observaciones DROP COLUMN revisor_rol;
+ALTER TABLE observaciones DROP COLUMN revisor_id;
+ALTER TABLE registros DROP COLUMN cuarentena;
+ALTER TABLE registros DROP COLUMN firma;
+ALTER TABLE registros DROP COLUMN dispositivo_id;
+ALTER TABLE registros DROP COLUMN usuario_id;
+DROP TABLE dispositivos;
+DROP TABLE usuarios_sitios;
+DROP TABLE usuarios;
+```
+
+- `clave` guarda la contraseña de cada persona en el formato que fije seguridad-datos (hoy PBKDF2, `app/acceso.py`); la base no
+  lo interpreta. `token_hash` es el SHA-256 de la credencial de dispositivo (decisión técnica 16): el token nunca se guarda.
+- `todos_los_sitios` es el alcance `todos` de ADR 0016; el `CHECK` impide dárselo a un Operario o a un Supervisor de turno.
+  Las demás personas tienen sus sitios en `usuarios_sitios`.
+- `firma` es la de `registro.recibido` en la auditoría (`sesion`, `dispositivo` o `declarado`); `cuarentena` es la de H6 (202
+  sin IA). Ninguna de las dos rechaza un registro (regla 4).
+- `observaciones.revisor_rol` es el rol con el que se aprobó. El `CHECK` deja en la base la decisión confirmada 5 (el
+  Administrador no aprueba) y que el Operario tampoco; quién de los dos roles que quedan puede aprobar lo decide la matriz
+  (variante A o B). `revisor`, la columna de hoy, sigue con el nombre para las fichas viejas.
+
+### 0006 `versiones_ficha`
+
+Para H7 y ADR 0017: el texto completo de cada versión (la auditoría guarda solo hashes). Una fila por propuesta o cambio. Trae
+la carga inicial desde `datos_ia` y `datos_final` (lo que se perdió antes de esta migración no se recupera, roadmap H7).
+
+```sql
+-- subir versiones_ficha
+CREATE TABLE versiones_ficha (
+  registro_id TEXT NOT NULL,
+  idx INTEGER NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 1),
+  origen TEXT NOT NULL CHECK (origen IN ('ia', 'ia_repregunta', 'ia_reintento', 'manual', 'revisor')),
+  esquema TEXT NOT NULL DEFAULT 'ficha.v1' CHECK (esquema IN ('ficha.v1', 'ficha.v2')),
+  datos TEXT NOT NULL,
+  crudo TEXT,
+  modo TEXT CHECK (modo IS NULL OR modo IN ('real', 'simulado')),
+  modelo TEXT,
+  pregunta TEXT,
+  respuesta TEXT,
+  aclaracion_id TEXT,
+  creada_por TEXT,
+  creada_rol TEXT,
+  creada_en TEXT NOT NULL,
+  hash TEXT CHECK (hash IS NULL OR length(hash) = 64),
+  PRIMARY KEY (registro_id, idx, version),
+  FOREIGN KEY (registro_id, idx) REFERENCES observaciones (registro_id, idx)
+);
+CREATE TRIGGER versiones_ficha_sin_update
+BEFORE UPDATE ON versiones_ficha
+BEGIN
+  SELECT RAISE(ABORT, 'versiones_ficha es de solo agregado');
+END;
+INSERT INTO versiones_ficha (registro_id, idx, version, origen, datos, modo, creada_en)
+  SELECT o.registro_id, o.idx, 1, CASE o.origen WHEN 'manual' THEN 'manual' ELSE 'ia' END, o.datos_ia, r.modo, r.recibido
+  FROM observaciones o JOIN registros r ON r.id = o.registro_id;
+INSERT INTO versiones_ficha (registro_id, idx, version, origen, datos, creada_por, creada_en)
+  SELECT o.registro_id, o.idx, 2, 'revisor', o.datos_final, o.revisor, COALESCE(o.revisado_en, r.recibido)
+  FROM observaciones o JOIN registros r ON r.id = o.registro_id
+  WHERE o.datos_final <> o.datos_ia;
+```
+
+```sql
+-- bajar versiones_ficha
+DROP TRIGGER versiones_ficha_sin_update;
+DROP TABLE versiones_ficha;
+```
+
+- `crudo` es lo que devolvió el modelo tal cual, aunque no haya validado (ADR 0014, sección 7).
+- `hash` es el SHA-256 de `datos` que la auditoría guarda como `hash_ficha`. SQLite no calcula SHA-256: en el módulo de la
+  migración, `subir` completa el `hash` de las filas cargadas con `hashlib` antes del `COMMIT`; en el bloque de arriba queda nulo.
+- En las filas cargadas desde la base vieja, `creada_por` es el texto de `observaciones.revisor` (hoy un nombre, no un id).
+- **`UPDATE` está prohibido; `DELETE` no.** El contenido sigue la retención de los registros (ADR 0017: al vencer un registro
+  se borra su relato y su ficha; la auditoría queda con los hashes). Ver el choque 3.
+
+### 0007 `auditoria`
+
+La tabla de ADR 0017: una columna por campo de `evento_auditoria.schema.json`; `actor`, `objeto` y `datos` como JSON. La cadena
+la calcula `servicios/auditoria.py` (ADR 0009, "Transacciones y auditoría"); la base además la hace cumplir.
+
+```sql
+-- subir auditoria
+CREATE TABLE auditoria (
+  secuencia INTEGER PRIMARY KEY CHECK (secuencia >= 1),
+  id TEXT NOT NULL CHECK (length(id) <= 36),
+  momento TEXT NOT NULL CHECK (length(momento) <= 30),
+  tipo TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  objeto TEXT NOT NULL,
+  sitio TEXT CHECK (sitio IS NULL OR length(sitio) <= 40),
+  datos TEXT NOT NULL,
+  hash_anterior TEXT NOT NULL CHECK (length(hash_anterior) = 64),
+  hash TEXT NOT NULL CHECK (length(hash) = 64),
+  sello TEXT,
+  version_esquema TEXT NOT NULL DEFAULT '1'
+);
+CREATE INDEX auditoria_sitio_momento ON auditoria (sitio, momento);
+CREATE TRIGGER auditoria_sin_update
+BEFORE UPDATE ON auditoria
+BEGIN
+  SELECT RAISE(ABORT, 'auditoria es de solo agregado');
+END;
+CREATE TRIGGER auditoria_sin_delete
+BEFORE DELETE ON auditoria
+BEGIN
+  SELECT RAISE(ABORT, 'auditoria es de solo agregado');
+END;
+CREATE TRIGGER auditoria_encadenada
+BEFORE INSERT ON auditoria
+WHEN NEW.secuencia IS NOT COALESCE((SELECT MAX(secuencia) FROM auditoria), 0) + 1
+  OR NEW.hash_anterior IS NOT COALESCE((SELECT hash FROM auditoria ORDER BY secuencia DESC LIMIT 1),
+                                       '0000000000000000000000000000000000000000000000000000000000000000')
+  OR EXISTS (SELECT 1 FROM auditoria WHERE id = NEW.id OR hash = NEW.hash)
+BEGIN
+  SELECT RAISE(ABORT, 'auditoria: el evento no sigue la cadena');
+END;
+```
+
+```sql
+-- bajar auditoria
+DROP TRIGGER auditoria_encadenada;
+DROP TRIGGER auditoria_sin_delete;
+DROP TRIGGER auditoria_sin_update;
+DROP INDEX auditoria_sitio_momento;
+DROP TABLE auditoria;
+```
+
+- **Sin `UNIQUE` a propósito.** Con una restricción `UNIQUE`, un `INSERT OR REPLACE` que choca borra la fila vieja **sin**
+  disparar el trigger de `DELETE` (SQLite solo lo dispara con `recursive_triggers`). Por eso `id` y `hash` se controlan en el
+  trigger de `INSERT`, y `secuencia` (clave primaria) no puede chocar porque el mismo trigger exige `MAX + 1`.
+- El trigger de `INSERT` frena un evento fuera de orden o con un `hash_anterior` que no es el `hash` del último: la cadena no
+  se puede cortar desde la aplicación aunque `servicios/auditoria.py` tenga un error. Que el `hash` sea el SHA-256 correcto lo
+  verifica `verificar_auditoria.py` (la base no calcula SHA-256).
+- `bajar()` existe por la regla de ADR 0010 (toda migración `SOLO_AGREGA` la tiene) y es solo para pruebas y desarrollo. En el
+  módulo, `bajar()` se niega si la tabla tiene filas: borrar la auditoría nunca es una vuelta atrás.
+
+### 0009 `capa`
 
 CAPA acotado (decisión confirmada 1): una acción **siempre** nace de una observación, que tiene que estar aprobada o corregida
 (lo verifica el servicio: crear sobre una pendiente da 409, H11). Los plazos son de ejemplo (decisión confirmada 7): la tabla
@@ -245,9 +460,11 @@ DROP TABLE plazos_riesgo;
   422 con un mensaje claro (H11).
 - Quien propuso el cierre no puede verificarlo (`CHECK`). Que el Administrador no verifique (decisión confirmada 5) es una
   regla de permisos de H6, no de la tabla.
+- `creada_por`, `cierre_propuesto_por`, `verificada_por`, `subida_por` (y en `traspasos`, `creado_por`, `confirmado_por` y
+  `recibido_por`) guardan `usuarios.id`, no el correo ni el nombre (minimización, ADR 0017). Se muestran resolviendo el id.
 - Lo que pasó con cada acción (quién, cuándo, de qué estado a cuál) va a la auditoría de seguridad-datos.
 
-### Migración 4: `traspasos`
+### 0011 `traspasos`
 
 La lista es **determinística**: la arma el servidor con lo aprobado sin resolver y las acciones abiertas del sitio (H13). El
 borrador de la IA es opcional, queda rotulado con modo y modelo (regla 1), solo puede citar ids que estén en `traspaso_items`
@@ -296,7 +513,7 @@ DROP INDEX traspasos_sitio_creado;
 DROP TABLE traspasos;
 ```
 
-### Migración 5: `activos_y_recurrencia`
+### 0012 `activos_y_recurrencia`
 
 El maestro ampliado de H14 y lo necesario para la recurrencia. **La recurrencia se calcula al leer** (fichas aprobadas o
 corregidas del mismo equipo en la ventana, separando las simuladas, regla 1); la tabla `recurrencias` solo guarda cuándo se
@@ -361,6 +578,23 @@ ALTER TABLE equipos DROP COLUMN estado;
 - La `UNIQUE` hace que correr la detección dos veces no cree dos filas (idempotente, como H12).
 - Un equipo en `baja` sigue aceptando registros por QR (regla 4, "hecho cuando" de H14).
 
+## Choques con los ADR 0016 y 0017 (conciliación del 10/12/2026)
+
+| # | Choque | Cómo queda | Qué tiene que cambiar seguridad-datos |
+|---|---|---|---|
+| 1 | ADR 0016 (punto 4) deja un registro "sin sitio" cuando no hay equipo, dispositivo ni usuario; este ADR pone `sitio NOT NULL DEFAULT 'principal'` para que el programa de hoy siga insertando | `sin_sitio` es un **sitio reservado** (fila en `sitios`), no un nulo. Con un solo sitio todo cae en `principal` como hoy; con el aislamiento activo, el servicio de alta asigna `sin_sitio` explícitamente | ADR 0016 punto 4 y `casos-negativos.md`: "sin sitio" se escribe `sitio = 'sin_sitio'`, visible solo con alcance `todos` |
+| 2 | ADR 0016 da a cada usuario "una lista de sitios (o `todos`)" sin decir cómo se guarda `todos` | Columna `usuarios.todos_los_sitios` (0 o 1), con `CHECK` que solo la permite a `analista_hse` y `administrador`; el resto, en `usuarios_sitios (usuario_id, sitio)` | Usar esos nombres en `app/permisos.py` (H6) |
+| 3 | H7 dice que `versiones_ficha` es "de solo agregado"; ADR 0017 dice que el contenido sigue la retención de los registros (se borra al vencer) | Trigger contra `UPDATE`; `DELETE` permitido, solo para la retención. La auditoría queda con los hashes | Sumar a `evento_auditoria.schema.json` un tipo para el borrado por retención (por ejemplo `registro.purgado`, `datos.motivo`), para que ese `DELETE` quede en la cadena |
+| 4 | La auditoría y la matriz no tienen eventos ni acciones para lo nuevo de la Ola 1: acciones CAPA, evidencias, traspasos, recurrencias, aclaraciones y subidas | Las tablas están; los servicios llaman a `servicios/auditoria.agregar` con los tipos que fije seguridad-datos | Sumar tipos de evento (`accion.creada`, `accion.cierre_propuesto`, `accion.verificada`, `accion.rechazada`, `accion.anulada`, `evidencia.agregada`, `traspaso.confirmado`, `recurrencia.detectada`, `aclaracion.recibida`), valores de `objeto.tipo` (`accion`, `traspaso`, `aclaracion`) y acciones de la matriz (`accion.crear`, `accion.proponer_cierre`, `accion.verificar`, `accion.anular`, `traspaso.crear`, `traspaso.confirmar`, `recurrencia.revisar`, y `aclaracion.crear` con `por_id` para el anónimo, regla 4) |
+| 5 | ADR 0016 llama `observacion.resolver` al "cierre de CAPA en campo" del Supervisor; este ADR separa proponer el cierre de verificarlo, con personas distintas | `observacion.resolver` sigue marcando `resuelta_en` en una ficha **sin** acciones. Con acciones, el Supervisor de turno propone el cierre (`accion.proponer_cierre`) y otra persona con permiso lo verifica (`accion.verificar`); el `CHECK` impide que sea la misma | En la matriz, `accion.proponer_cierre` para `supervisor_turno` y `analista_hse` (sitio) y `accion.verificar` para `analista_hse` (sitio); el Administrador, `no` en las dos |
+| 6 | ADR 0017 pide triggers que aborten `UPDATE` y `DELETE`; con una restricción `UNIQUE`, `INSERT OR REPLACE` borra sin disparar el trigger de `DELETE` | La tabla no tiene `UNIQUE`: el trigger de `INSERT` controla `id`, `hash`, `secuencia` y `hash_anterior`. `comprobar.py` prueba que un `INSERT OR REPLACE` no borra nada | Sumar el caso a `casos-negativos.md` |
+| 7 | Los ADR 0013 (primera versión) y 0012 guardaban quién creó, cerró o verificó como texto libre (correos en los ejemplos) | Esas columnas guardan `usuarios.id`; los ejemplos de `capa.schema.json` y `traspaso.schema.json` pasan a ids ficticios | Nada |
+| 8 | El roadmap reservaba otros números (H6 0002-0003, H7 0004-0005, …) y ADR 0010 dejaba el número al orden de fusión | Rige la tabla "Orden único" de este ADR; ADR 0010 sigue para todo lo demás | Usar 0005 para `sesiones_y_credenciales` y 0014 para `claves_integracion` |
+| 9 | ADR 0016 pide que el Administrador no apruebe; hoy solo lo frena el código | Además, `observaciones.revisor_rol` tiene un `CHECK` que solo admite `supervisor_turno` y `analista_hse` | Nada (refuerza la regla) |
+
+Lo que **no** choca y se deja escrito: el `momento` de la auditoría usa `Z` (su esquema) y el resto de las tablas `+00:00`
+(`ahora()` de hoy); son UTC las dos. El largo de `sitio` (40) es el mismo en `sitios.id` y en la auditoría.
+
 ## Consecuencias
 
 - **A favor:** todo lo nuevo tiene lugar sin tocar filas existentes; la versión anterior sigue abriendo la base; el sitio
@@ -368,8 +602,9 @@ ALTER TABLE equipos DROP COLUMN estado;
   confirmado con persona) están también en la base, no solo en el código.
 - **En contra:** las migraciones tienen `DROP COLUMN` en `bajar` (SQLite 3.35 o más, ADR 0010); los `CHECK` y el trigger se
   saltean editando el archivo; `equipos.codigo` sigue siendo global.
-- **Pendiente:** encender `foreign_keys` (H4); aislamiento por sitio y clave `(sitio, codigo)` (ADR propio); que la auditoría de
-  seguridad-datos cubra acciones, evidencias, traspasos y recurrencias.
+- **Pendiente:** encender `foreign_keys` (H4); aislamiento por sitio y clave `(sitio, codigo)` (ADR propio); los cambios de
+  seguridad-datos de la tabla de choques (3, 4, 5, 6 y 8); actualizar los números de migración que cita el roadmap (H6, H7, H9,
+  H11 a H14, H21) a los de la tabla "Orden único".
 
 ## Qué la haría cambiar
 
@@ -380,14 +615,16 @@ ALTER TABLE equipos DROP COLUMN estado;
 ## Dónde se ve en el código
 
 - Hoy: `app/db.py:9-51` (esquema), `app/db.py:79-93` (columnas que faltan).
-- Con la Ola 2: `app/bd/migraciones/m000N_sitio.py` y siguientes (ADR 0010); servicios `app/servicios/acciones.py`,
-  `traspasos.py`, `recurrencia.py` y `subidas.py` (ADR 0009).
+- Con la Ola 2: `app/bd/migraciones/m0002_sitio.py` a `m0014_claves_integracion.py` (ADR 0010, números de la tabla);
+  servicios `app/servicios/auditoria.py`, `acciones.py`, `traspasos.py`, `recurrencia.py` y `subidas.py` (ADR 0009).
 
 ## Cómo se verifica
 
 - **Ya, en esta propuesta:** `python docs/contratos/comprobar.py` toma los bloques `-- subir` y `-- bajar` de este archivo, crea
-  una base temporal con el esquema de hoy (`app.db.ESQUEMA`), aplica las cinco migraciones en orden dentro de transacciones,
-  prueba los `CHECK` y el trigger con filas ficticias, aplica los `bajar` en orden inverso y verifica que `sqlite_master` y
+  una base temporal con el esquema de hoy (leído de `app/db.py` sin importarlo), aplica las ocho migraciones escritas acá en el
+  orden de la tabla dentro de transacciones, prueba los `CHECK` y los triggers con filas ficticias (incluida la cadena de ejemplo
+  de `docs/contratos/seguridad/ejemplos/cadena-valida.jsonl`, que entra entera, y los `UPDATE`, `DELETE`, `INSERT OR REPLACE` y
+  eventos fuera de cadena, que la tabla rechaza), aplica los `bajar` en orden inverso y verifica que `sqlite_master` y
   `PRAGMA table_info` queden como antes.
 - **En la Ola 2:** `tests/prueba_migraciones.py` (ADR 0010) con estos mismos casos sobre los módulos reales; `prueba_api.py`
-  con los "hecho cuando" de H11, H13 y H14.
+  con los "hecho cuando" de H6, H7, H11, H13 y H14.

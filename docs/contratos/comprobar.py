@@ -278,9 +278,97 @@ def _falla_sql(c, sql, args=()):
         return True
 
 
+CERO = "0" * 64
+CADENA = RAIZ / "docs" / "contratos" / "seguridad" / "ejemplos" / "cadena-valida.jsonl"
+COLUMNAS_AUDITORIA = ["secuencia", "id", "momento", "tipo", "actor", "objeto", "sitio", "datos", "hash_anterior", "hash",
+                      "sello", "version_esquema"]
+
+
+def _fila_auditoria(ev):
+    """Un evento de la cadena de ejemplo como fila de la tabla: actor, objeto y datos van como JSON."""
+    return tuple(json.dumps(ev[k], ensure_ascii=False, sort_keys=True) if k in ("actor", "objeto", "datos") else ev[k]
+                 for k in COLUMNAS_AUDITORIA)
+
+
+def _comprobar_seguridad(c):
+    """Tablas de los ADR 0016 y 0017 que suma la conciliación: usuarios, dispositivos, versiones_ficha y auditoria."""
+    # las columnas de auditoria son exactamente los campos del evento (evento_auditoria.schema.json)
+    esquema = json.loads((AQUI / "seguridad" / "evento_auditoria.schema.json").read_text(encoding="utf-8"))
+    cols = [f[1] for f in c.execute("PRAGMA table_info(auditoria)")]
+    chequeo("auditoria tiene una columna por campo del evento y nada más",
+            sorted(cols) == sorted(esquema["required"]) == sorted(COLUMNAS_AUDITORIA), str(cols))
+    chequeo("el sitio reservado 'sin_sitio' existe",
+            c.execute("SELECT COUNT(*) FROM sitios WHERE id='sin_sitio'").fetchone()[0] == 1)
+    us = ("INSERT INTO usuarios (id, correo, nombre, rol, todos_los_sitios, creado, modificado_en) "
+          "VALUES (?, ?, 'Persona ficticia', ?, ?, 'c', 'm')")
+    chequeo("un rol fuera de la matriz se rechaza ('revisor' pasa a 'analista_hse')",
+            _falla_sql(c, us, ("u0", "u0@ejemplo.test", "revisor", 0)))
+    chequeo("un Operario con alcance 'todos' se rechaza (ADR 0016)",
+            _falla_sql(c, us, ("u1", "u1@ejemplo.test", "operario", 1)))
+    chequeo("una Analista HSE con alcance 'todos' se guarda",
+            not _falla_sql(c, us, ("u2", "u2@ejemplo.test", "analista_hse", 1)))
+    chequeo("el correo no se repite aunque cambien las mayúsculas",
+            _falla_sql(c, us, ("u3", "U2@Ejemplo.test", "operario", 0)))
+    chequeo("un usuario se asigna a un sitio",
+            not _falla_sql(c, "INSERT INTO usuarios_sitios (usuario_id, sitio) VALUES ('u2', 'principal')"))
+    disp = ("INSERT INTO dispositivos (id, token_hash, estado, creado_en, revocado_en, motivo) VALUES (?, ?, ?, 'c', ?, ?)")
+    chequeo("un dispositivo revocado sin fecha ni motivo se rechaza",
+            _falla_sql(c, disp, ("d1", "a" * 64, "revocado", None, None)))
+    chequeo("un token que no es un SHA-256 en hexadecimal se rechaza",
+            _falla_sql(c, disp, ("d2", "token-en-claro", "activo", None, None)))
+    chequeo("un dispositivo activo se guarda", not _falla_sql(c, disp, ("d3", "b" * 64, "activo", None, None)))
+    chequeo("el Administrador no queda como rol de quien aprobó (CHECK)",
+            _falla_sql(c, "UPDATE observaciones SET revisor_rol='administrador' WHERE registro_id='r1'"))
+    chequeo("una firma fuera de la lista se rechaza",
+            _falla_sql(c, "UPDATE registros SET firma='correo' WHERE id='r1'"))
+    # versiones_ficha: carga inicial y solo agregado
+    chequeo("versiones_ficha trae la versión 1 de cada observación vieja",
+            c.execute("SELECT COUNT(*) FROM versiones_ficha WHERE version=1").fetchone()[0]
+            == c.execute("SELECT COUNT(*) FROM observaciones").fetchone()[0])
+    chequeo("una versión de la ficha no se edita (trigger)",
+            _falla_sql(c, "UPDATE versiones_ficha SET datos='{\"x\":1}' WHERE registro_id='r1'"))
+    vf = ("INSERT INTO versiones_ficha (registro_id, idx, version, origen, datos, creada_en) "
+          "VALUES ('r1', 0, ?, ?, '{}', 'c')")
+    chequeo("una versión nueva se agrega", not _falla_sql(c, vf, (2, "revisor")))
+    chequeo("la misma versión no se agrega dos veces", _falla_sql(c, vf, (2, "revisor")))
+    chequeo("un origen de versión fuera de la lista se rechaza", _falla_sql(c, vf, (3, "otro")))
+    # auditoria: la cadena de ejemplo entra entera y en orden
+    eventos = [json.loads(linea) for linea in CADENA.read_text(encoding="utf-8").splitlines() if linea.strip()]
+    ins = f"INSERT INTO auditoria ({', '.join(COLUMNAS_AUDITORIA)}) VALUES ({', '.join('?' * len(COLUMNAS_AUDITORIA))})"
+    chequeo("un primer evento con hash_anterior distinto de 64 ceros se rechaza",
+            _falla_sql(c, ins, _fila_auditoria({**eventos[0], "hash_anterior": "1" * 64})))
+    chequeo("un primer evento con secuencia 2 se rechaza",
+            _falla_sql(c, ins, _fila_auditoria({**eventos[0], "secuencia": 2})))
+    entraron = all(not _falla_sql(c, ins, _fila_auditoria(ev)) for ev in eventos)
+    chequeo(f"la cadena de ejemplo de seguridad-datos entra entera ({len(eventos)} eventos)", entraron)
+    ultimo = eventos[-1]
+    sig = {**ultimo, "secuencia": ultimo["secuencia"] + 1, "id": "00000000-0000-4000-8000-0000000000ff",
+           "hash_anterior": ultimo["hash"], "hash": "f" * 64}
+    chequeo("un evento con hueco en la secuencia se rechaza",
+            _falla_sql(c, ins, _fila_auditoria({**sig, "secuencia": sig["secuencia"] + 1})))
+    chequeo("un evento que no apunta al hash del último se rechaza",
+            _falla_sql(c, ins, _fila_auditoria({**sig, "hash_anterior": eventos[0]["hash"]})))
+    chequeo("un evento con un id repetido se rechaza",
+            _falla_sql(c, ins, _fila_auditoria({**sig, "id": eventos[0]["id"]})))
+    chequeo("un hash que no tiene 64 caracteres se rechaza", _falla_sql(c, ins, _fila_auditoria({**sig, "hash": "abc"})))
+    n = len(eventos)
+    chequeo("UPDATE en auditoria se rechaza (trigger)",
+            _falla_sql(c, "UPDATE auditoria SET tipo='acceso.salida' WHERE secuencia=1"))
+    chequeo("DELETE en auditoria se rechaza (trigger)", _falla_sql(c, "DELETE FROM auditoria WHERE secuencia=1"))
+    chequeo("DELETE de toda la tabla se rechaza (trigger)", _falla_sql(c, "DELETE FROM auditoria"))
+    chequeo("INSERT OR REPLACE sobre un evento existente se rechaza",
+            _falla_sql(c, "INSERT OR REPLACE " + ins[len("INSERT "):], _fila_auditoria(eventos[0])))
+    chequeo("después de los intentos, la cadena sigue igual",
+            c.execute("SELECT COUNT(*), MAX(secuencia) FROM auditoria").fetchone() == (n, n)
+            and c.execute("SELECT hash FROM auditoria WHERE secuencia=1").fetchone()[0] == eventos[0]["hash"])
+    chequeo("el evento que sigue la cadena se agrega", not _falla_sql(c, ins, _fila_auditoria(sig)))
+
+
 def comprobar_migraciones():
-    print("Migraciones del ADR 0013 (SQLite " + sqlite3.sqlite_version + ")")
-    orden = ["sitio", "sincronizacion", "capa", "traspasos", "activos_y_recurrencia"]
+    print("Migraciones del ADR 0013, orden único de la Ola 2 (SQLite " + sqlite3.sqlite_version + ")")
+    # el orden único de la Ola 2 (ADR 0013), sin las migraciones que escriben sus dueños (0001, 0005, 0008, 0010, 0013 y 0014)
+    orden = ["sitio", "sincronizacion", "usuarios_y_dispositivos", "versiones_ficha", "auditoria", "capa", "traspasos",
+             "activos_y_recurrencia"]
     bloques = _bloques_sql()
     for n in orden:
         chequeo(f"'{n}' tiene subir y bajar escritos", ("subir", n) in bloques and ("bajar", n) in bloques)
@@ -317,6 +405,7 @@ def comprobar_migraciones():
                "vence_en, creada_por, creada_en, modificado_en) VALUES (?, 'r1', 0, 'Cambiar sello', 'mant', 'alto', 72, "
                "'ejemplo', '2026-12-13', 'hse', '2026-12-10', '2026-12-10')")
         chequeo("se crea una acción abierta", not _falla_sql(c, acc, ("a1",)))
+        _comprobar_seguridad(c)
         chequeo("un estado de acción fuera de la lista se rechaza",
                 _falla_sql(c, "UPDATE acciones SET estado='cerrada' WHERE id='a1'"))
         c.execute("UPDATE acciones SET estado='en_curso' WHERE id='a1'")
@@ -365,6 +454,10 @@ def comprobar_migraciones():
         despues = _foto(c)
         chequeo("después de bajar todo, el esquema es el de antes", antes == despues)
         chequeo("y las filas de antes siguen", c.execute("SELECT COUNT(*) FROM observaciones").fetchone()[0] == 1)
+        chequeo("no queda ninguna tabla ni trigger de la Ola 2",
+                not c.execute("SELECT name FROM sqlite_master WHERE name IN ('sitios', 'usuarios', 'usuarios_sitios', "
+                              "'dispositivos', 'versiones_ficha', 'auditoria', 'auditoria_sin_update', "
+                              "'auditoria_sin_delete', 'auditoria_encadenada', 'versiones_ficha_sin_update')").fetchall())
         c.close()
 
 

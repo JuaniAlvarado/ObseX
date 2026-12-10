@@ -76,16 +76,36 @@ app/
 │   ├── registros.py     alta y respuesta desde el celular, vista del registro para el celular
 │   ├── equipos.py       código de equipo, alta o corrección, informe del QR
 │   ├── revision.py      bandeja, detalle, revisar, pedir reintento
-│   └── exportar.py      CSV
+│   ├── exportar.py      CSV
+│   └── auditoria.py     agregar(c, tipo, actor, objeto, datos, sitio): el único punto que escribe la auditoría (ADR 0017); H7
 ├── bd/
 │   ├── conexion.py      conexion, ahora, jd, jl (hoy app/db.py:63-77 y 96-101)
 │   ├── esquema.py       migraciones numeradas (ADR 0010); reemplaza db.iniciar
 │   ├── migraciones/     un archivo por migración (ADR 0010)
 │   ├── registros.py     consultas de la tabla registros
 │   ├── observaciones.py consultas de la tabla observaciones (y sus JOIN)
-│   └── equipos.py       consultas de la tabla equipos y EQUIPOS_DEMO
+│   ├── equipos.py       consultas de la tabla equipos y EQUIPOS_DEMO
+│   └── auditoria.py     INSERT en auditoria y lectura de la cabeza; solo lo importa servicios/auditoria.py (H7)
 ├── ia.py · acceso.py · pc.py · validar.py      sin mover (ver opción B)
+└── permisos.py          matriz de permisos (ADR 0016, H6); la usa rutas/dependencias.py, no servicios/
 ```
+
+### Transacciones y auditoría (agregado en la conciliación de la Ola 1, ADR 0013 y 0017)
+
+ADR 0017 pide que cada evento de auditoría se escriba **en la misma transacción** que el cambio que audita, desde un solo
+lugar. Con la dirección de dependencias de arriba queda así:
+
+1. El servicio que cambia algo abre la transacción: `with bd.conexion.transaccion() as c:` (`BEGIN IMMEDIATE` al entrar,
+   `COMMIT` al salir sin error, `ROLLBACK` con error). Las funciones de `bd/` que escriben **reciben `c`**; no abren su propia
+   conexión cuando se las llama dentro de una transacción.
+2. Dentro del mismo `with`, el servicio llama a `servicios.auditoria.agregar(c, ...)`. Esa función calcula `secuencia`,
+   `hash_anterior` y `hash` leyendo la cabeza con la misma `c` (por eso necesita `BEGIN IMMEDIATE`: dos escrituras no pueden
+   leer la misma cabeza) y llama a `bd.auditoria.insertar(c, evento)`.
+3. Nadie más importa `bd.auditoria`. Una prueba busca `UPDATE auditoria`, `DELETE FROM auditoria` e `import` de `bd.auditoria`
+   fuera de `servicios/auditoria.py` y falla si aparecen (ADR 0017, "No hay código").
+4. Las rutas no escriben auditoría: si una ruta rechaza por permiso (`permiso.denegado`), llama a un servicio que lo hace.
+5. Los servicios nuevos de la Ola 2 siguen el mismo patrón: `servicios/acciones.py`, `traspasos.py`, `recurrencia.py`,
+   `subidas.py` y `ficha.py` (ADR 0012 a 0014).
 
 `app/bd/` y no `app/datos/`: `.gitignore` ignora cualquier carpeta llamada `datos/` (`arquitectura.md`, 2.3).
 

@@ -31,8 +31,10 @@ Usa `app/validar.py` (el validador del proyecto, sin dependencias) y la bibliote
 1. que cada esquema use solo palabras que entiende `app/validar.py`;
 2. que los ejemplos válidos pasen el esquema y la coherencia, y que los inválidos fallen;
 3. que la máquina de la cola no tenga estados sin entrada, sin salida ni que atrapen (desde todos se llega a `fin`);
-4. que las cinco migraciones del ADR 0013 suban sobre el esquema de hoy, que sus `CHECK` y su trigger rechacen lo que tienen que
-   rechazar, y que al bajarlas el esquema quede igual.
+4. que las ocho migraciones escritas en el ADR 0013 (0002 a 0004, 0006, 0007, 0009, 0011 y 0012 del orden único de la Ola 2)
+   suban sobre el esquema de hoy, que sus `CHECK` y triggers rechacen lo que tienen que rechazar (incluidos `UPDATE`, `DELETE` e
+   `INSERT OR REPLACE` en `auditoria`, y un evento fuera de cadena), que la cadena de ejemplo de `seguridad/ejemplos/` entre
+   entera, y que al bajarlas el esquema quede igual.
 
 ## Límites del validador (anotados)
 

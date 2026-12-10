@@ -3,7 +3,7 @@
   "observacion_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
   "sitio": "principal",
   "descripcion": "Cambiar el sello de la P-101 y vaciar la bandeja de contención.",
-  "responsable": "mantenimiento@obsex.demo",
+  "responsable": "usr-mant-01",
   "nivel": "alto",
   "plazo": {
     "horas": 72,
@@ -11,12 +11,12 @@
   },
   "vence_en": "2026-12-13T11:10:00+00:00",
   "estado": "cerrada",
-  "creada_por": "hse@obsex.demo",
+  "creada_por": "usr-hse-01",
   "creada_en": "2026-12-10T11:10:00+00:00",
-  "cierre_propuesto_por": "mantenimiento@obsex.demo",
+  "cierre_propuesto_por": "usr-mant-01",
   "cierre_propuesto_en": "2026-12-11T15:00:00+00:00",
   "cierre_nota": "Sello cambiado.",
-  "verificada_por": "hse@obsex.demo",
+  "verificada_por": "usr-hse-01",
   "verificada_en": "2026-12-11T17:30:00+00:00",
   "motivo": null,
   "evidencias": [
@@ -27,7 +27,7 @@
       "tipo": "jpg",
       "bytes": 182044,
       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "subida_por": "hse@obsex.demo",
+      "subida_por": "usr-hse-01",
       "subida_en": "2026-12-10T11:10:00+00:00",
       "nota": null
     },
@@ -38,7 +38,7 @@
       "tipo": "webp",
       "bytes": 95120,
       "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "subida_por": "mantenimiento@obsex.demo",
+      "subida_por": "usr-mant-01",
       "subida_en": "2026-12-11T15:00:00+00:00",
       "nota": "Sello cambiado y bandeja limpia."
     }
