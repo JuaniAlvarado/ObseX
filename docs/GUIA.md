@@ -66,6 +66,8 @@ La configuración se lee de un archivo `.env` en la raíz del proyecto (ver `.en
 | `ELEVENLABS_API_KEY` | Para voz | Clave de ElevenLabs para transcripción de audio. |
 | `ELEVENLABS_STT_MODEL` | No | Modelo de transcripción. Por defecto `scribe_v3`. |
 | `ELEVENLABS_STT_LANG` | No | Idioma de transcripción. Por defecto `spa`. |
+| `ANTHROPIC_TIMEOUT_S` | No | Segundos que se espera la respuesta de Claude antes de cortar (cada intento). Por defecto 90; vale un número entre 1 y 600, y cualquier otro valor deja los 90. |
+| `ELEVENLABS_TIMEOUT_S` | No | Lo mismo para la transcripción. Por defecto 90. |
 | `USUARIOS` | No | Correos habilitados para iniciar sesión, con el formato `correo\|Nombre\|rol` separados por coma. Roles: `operador` o `revisor`. Vacío: valen los dos de ejemplo (`martin@obsex.demo`, operador, y `hse@obsex.demo`, revisor). Ver sección 14. |
 | `PIN_REVISOR` | No | PIN de acceso al panel del revisor y a la edición de equipos cuando no se usa el inicio de sesión. Si queda vacío, el panel está abierto. |
 | `URL_PUBLICA` | No | Dirección https pública de la aplicación (por ejemplo, la de un túnel). La usa la hoja de QR. |
@@ -144,12 +146,15 @@ Alta y edición de equipos, y generación de la hoja de QR imprimible.
 
 ## 6. Funcionamiento del servidor
 
-1. Recibe el registro y guarda audio y foto en `datos/`. El nombre de cada archivo es siempre `{id}.{extensión}`, con la extensión sacada de una lista fija: la foto se reconoce por sus primeros bytes (JPG, PNG o WebP) y el audio por su tipo, que si no figura en la lista queda como `audio/webm`. Si la foto no es una de esas tres, el registro entra igual sin la foto y la respuesta lo indica con `"foto_descartada": true`.
+1. Recibe el registro y guarda audio y foto en `datos/`. El nombre de cada archivo es siempre `{id}.{extensión}`, con la extensión sacada de una lista fija: la foto se reconoce por sus primeros bytes (JPG, PNG o WebP) y el audio por su tipo, que si no figura en la lista queda como `audio/webm`. Si la foto no es una de esas tres o pasa de 8 MB, el registro entra igual sin la foto y la respuesta lo indica con `"foto_descartada": true` (rechazarlo haría que el celular lo descarte entero). Un audio de más de 25 MB sí da 413.
 2. Transcribe el audio con ElevenLabs.
 3. Estructura el relato con Claude usando una herramienta obligatoria definida por el esquema de `prompts/esquema_respuesta.json`. El código del equipo leído por QR se incluye al principio del mensaje.
 4. Valida la respuesta contra el esquema. Si no cumple, reintenta una vez indicando el error.
-5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado.
+5. Si la validación vuelve a fallar, o falla la transcripción, el registro queda marcado **"a mano"** con el motivo visible para el revisor. Nunca se inventa un resultado. Cuenta como falla todo lo que no sea una respuesta válida: error HTTP, sin conexión, tiempo agotado (`ANTHROPIC_TIMEOUT_S`, `ELEVENLABS_TIMEOUT_S`), conexión cortada, una página HTML en lugar de JSON (un proxy) o un JSON que no es un objeto. Además, el proceso corre dentro de un guardián: si algo falla fuera de lo previsto, el registro queda "a mano" con "Falla interna al procesar (…)" y nunca en "procesando". Si lo que falla es incorporar la respuesta a la repregunta, el registro vuelve a "listo" con sus fichas y el aviso, sin borrar nada.
 6. **Reintentar** (`POST /api/registros/{id}/reintentar`, solo el revisor): vuelve a correr los pasos 2 a 5 con lo guardado. Solo actúa sobre un registro en "a mano" cuya observación nadie revisó; si una persona ya la aprobó, corrigió o descartó, responde 409 y no la pisa. Es idempotente: si el registro ya se está procesando o ya quedó listo, responde 200 con `"duplicado": true` y no lanza otro proceso. Si sale bien, conserva lo anterior: suma los intentos y deja en el aviso "Ordenada al reintentar. Antes había fallado: …". Sin clave de voz, un audio vuelve a quedar "a mano" con el mismo motivo.
+7. **Al arrancar** se retoma lo que quedó en "recibido" o "procesando" (un corte de luz, la ventana cerrada a mitad de camino), **de a uno por vez** para no saturar los servicios. Si el registro tenía la respuesta a la repregunta, se incorpora esa respuesta; si no, se procesa entero.
+8. **Lo que revisó una persona no se pisa** (regla 2): al volver a ordenar un registro solo se reemplazan las fichas pendientes; las aprobadas, corregidas o descartadas quedan. Mientras un registro se procesa, aprobar o descartar una de sus fichas responde 409 ("se está volviendo a ordenar"). La respuesta a la repregunta se reserva con una sola operación: de dos respuestas simultáneas, una lanza el reproceso y la otra recibe `"duplicado": true`.
+9. **Nada invisible en la bandeja:** `GET /api/bandeja` trae, además de `items`, la lista `sin_ordenar` con los registros que todavía no tienen ninguna ficha y no terminaron (id, estado, hora, reportante, equipo, relato abreviado, error). Un relato sin novedad que terminó sin fichas no figura ahí. La pantalla del revisor todavía no la muestra (pendiente de frontend-campo).
 
 Componentes en `app/`:
 
@@ -177,8 +182,8 @@ El proyecto incluye ocho conjuntos de pruebas automáticas, que se ejecutan en G
 
 ```bash
 python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API (60 chequeos)
-python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (30 chequeos)
+python tests/prueba_api.py http://localhost:8000           # API (74 chequeos)
+python tests/prueba_llamadas_externas.py                   # integraciones contra servidores simulados (49 chequeos)
 python tests/prueba_modelo_sin_forzar.py                   # modelo que rechaza la herramienta obligatoria (8 chequeos)
 python tests/prueba_ia_simulada.py                         # modo de prueba de app/ia.py, sin servidor (46 chequeos)
 python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (73 chequeos)
@@ -202,8 +207,8 @@ Para las pruebas de interfaz: `pip install -r requirements-dev.txt` y `playwrigh
 
 | Conjunto | Qué cubre |
 |---|---|
-| API | Alta sin duplicados, urgencias, audio sin clave, Reintentar (aceptado, idempotente, 404, vuelve a fallar sin clave), bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
-| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos, pase a "a mano" y botón Reintentar: el servicio falla, vuelve y la ficha se recupera con un solo pedido; dos clics no duplican; una ficha ya revisada no se pisa. |
+| API | Alta sin duplicados, urgencias, audio sin clave, Reintentar (aceptado, idempotente, 404, vuelve a fallar sin clave), foto de 9 MB que entra sin la foto, dos respuestas simultáneas a la repregunta (una sola se acepta), y con una instancia propia: aprobar o descartar en 'procesando' da 409, registros 'sin ordenar' en la bandeja y retomar al reiniciar lo que quedó en 'recibido' o 'procesando' (también con la respuesta a la repregunta), bandeja, revisión, CSV, repregunta, equipos, informe por equipo, estado resuelto. |
+| Integraciones | Pedidos a ElevenLabs y Claude contra servidores que imitan sus respuestas: cabeceras, multipart, herramienta obligatoria, envío de foto, equipo del QR, reintentos, pase a "a mano" y botón Reintentar: el servicio falla, vuelve y la ficha se recupera con un solo pedido; dos clics no duplican; una ficha ya revisada no se pisa. Respuestas raras (200 con HTML, JSON que es una lista, bloques que no son objetos, demora mayor que `ANTHROPIC_TIMEOUT_S` y lo mismo en la transcripción): el registro queda "a mano" con el motivo y Reintentar responde 202. Lectura de `ANTHROPIC_TIMEOUT_S` y `ELEVENLABS_TIMEOUT_S`. |
 | Inicio de sesión | Definición de la contraseña solo desde la computadora, ingreso y rechazo, mensaje de error único, bloqueo por intentos, protección de la bandeja, Reintentar, audios, fotos, exportación y equipos, cierre de sesión y registro firmado con la persona de la sesión. |
 | Modo de prueba de `app/ia.py` | Resumen cortado por palabra sin pasar de 90 caracteres ni inventar texto (relatos cortos, largos, con una palabra muy larga y vacíos) y rótulo "simulado". |
 | Modelo sin herramienta obligatoria | Modelo que responde HTTP 400 a `tool_choice`: segundo pedido sin obligar, recuerdo por modelo, ficha recibida como texto, respuesta cortada y modelo que sí la acepta. |

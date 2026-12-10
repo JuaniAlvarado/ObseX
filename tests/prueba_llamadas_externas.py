@@ -29,6 +29,7 @@ from prueba_api import Cliente, multipart  # noqa: E402
 PUERTO_FALSO, PUERTO_APP = 8112, 8111
 registro = []  # lo que recibió el servidor falso
 servicio = {"caido": True}  # para "FALLA_TEMPORAL": el modelo falla hasta que la prueba lo "levanta"
+ESPERA_S = 2      # ANTHROPIC_TIMEOUT_S y ELEVENLABS_TIMEOUT_S de la instancia: el falso tarda más con "FORZAR_DEMORA"
 ok = fallos = 0
 
 
@@ -54,6 +55,20 @@ class Falso(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(datos)
 
+    def _crudo(self, codigo, datos, tipo):
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+
+    def _demorar(self):
+        time.sleep(ESPERA_S + 2)
+        try:
+            self._responder(200, {"content": []})
+        except OSError:
+            pass  # la aplicación ya cortó por tiempo: es lo que se quiere probar
+
     def do_POST(self):
         largo = int(self.headers.get("Content-Length", 0))
         cuerpo = self.rfile.read(largo)
@@ -63,6 +78,10 @@ class Falso(BaseHTTPRequestHandler):
                 modelo = cuerpo.split(b'name="model_id"\r\n\r\n', 1)[1].split(b"\r\n", 1)[0].decode()
             registro.append({"api": "stt", "clave": self.headers.get("xi-api-key"), "modelo": modelo,
                              "tiene_archivo": b'name="file"' in cuerpo, "idioma_spa": b"spa" in cuerpo})
+            if b"STT_HTML" in cuerpo:
+                return self._crudo(200, b"<html><body>Proxy: acceso bloqueado</body></html>", "text/html")
+            if b"STT_DEMORA" in cuerpo:
+                return self._demorar()
             if modelo == "scribe_v3" and os.environ.get("FALSO_422_V3") == "1":
                 return self._responder(422, {"detail": "model_id no soportado"})
             return self._responder(200, {"text": "Hay una pérdida de aceite en la bomba del pad 5 y el operador está limpiando al lado.",
@@ -75,6 +94,14 @@ class Falso(BaseHTTPRequestHandler):
                              "modelo": j.get("model"), "tool_choice": j.get("tool_choice"), "tiene_imagen": tiene_img,
                              "tools": [t["name"] for t in j.get("tools", [])], "reintento": "[Aviso del sistema]" in texto,
                              "bloque_equipo": texto.startswith("[Equipo identificado por QR: código P-101;")})
+            if "FORZAR_HTML" in texto:
+                return self._crudo(200, b"<html><body>502 Bad Gateway</body></html>", "text/html")
+            if "FORZAR_LISTA" in texto:
+                return self._crudo(200, b'[{"type": "text", "text": "hola"}]', "application/json")
+            if "FORZAR_BLOQUES_RAROS" in texto:
+                return self._responder(200, {"content": ["texto suelto", None, 3], "stop_reason": "end_turn"})
+            if "FORZAR_DEMORA" in texto:
+                return self._demorar()
             if "FORZAR_500" in texto or ("FALLA_TEMPORAL" in texto and servicio["caido"]):
                 return self._responder(500, {"error": "boom"})
             relato = texto.split("\n\n[Aviso")[0]
@@ -94,7 +121,8 @@ def main():
     datos = tempfile.mkdtemp(prefix="obsex_ext_")
     env = dict(os.environ, OBSEX_DATOS=datos, ANTHROPIC_API_KEY="clave-anthropic-falsa", ELEVENLABS_API_KEY="clave-eleven-falsa",
                ANTHROPIC_URL=f"http://127.0.0.1:{PUERTO_FALSO}/v1/messages",
-               ELEVENLABS_STT_URL=f"http://127.0.0.1:{PUERTO_FALSO}/v1/speech-to-text", FALSO_422_V3="1")
+               ELEVENLABS_STT_URL=f"http://127.0.0.1:{PUERTO_FALSO}/v1/speech-to-text", FALSO_422_V3="1",
+               ANTHROPIC_TIMEOUT_S=str(ESPERA_S), ELEVENLABS_TIMEOUT_S=str(ESPERA_S))
     env.pop("MODO", None)
     os.environ["FALSO_422_V3"] = "1"
     app = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(PUERTO_APP),
@@ -197,6 +225,55 @@ def main():
         chequeo("y la ficha revisada queda igual (datos_ia y datos_final)",
                 det5b["estado"] == "corregida" and det5b["datos_final"] == datos and det5b["datos_ia"] == det5["datos_ia"]
                 and len([x for x in registro if x["api"] == "claude"][antes:]) == 0, det5b.get("estado"))
+
+        print("Respuestas raras del servicio: nada queda colgado en 'procesando'")
+        casos = [
+            ("FORZAR_HTML", "200 con una página HTML (un proxy)", "no es JSON"),
+            ("FORZAR_LISTA", "200 con un JSON que es una lista", "se esperaba un objeto JSON"),
+            ("FORZAR_BLOQUES_RAROS", "200 con bloques que no son objetos", "no trae el resultado de la herramienta"),
+            ("FORZAR_DEMORA", f"sin respuesta en {ESPERA_S} s (timeout configurable)", f"no respondió en {ESPERA_S} s"),
+        ]
+        for marca, que, texto_error in casos:
+            t0 = time.time()
+            ridx, _, _ = c.alta(f"{marca} pérdida de aceite en la bomba del pad 6.")
+            rx = c.esperar(ridx, seg=60)
+            chequeo(f"{que}: queda 'a_mano' con el motivo", bool(rx) and rx["estado"] == "a_mano" and texto_error in (rx["error"] or ""),
+                    rx and (rx["estado"], rx["error"]))
+            if marca == "FORZAR_DEMORA":
+                chequeo(f"el corte respeta ANTHROPIC_TIMEOUT_S={ESPERA_S} (dos intentos, no los 90 s de siempre)",
+                        time.time() - t0 < 4 * ESPERA_S + 8, round(time.time() - t0, 1))
+            s, j = c.json("POST", f"/api/registros/{ridx}/reintentar")
+            chequeo(f"{que}: Reintentar responde 202", s == 202, (s, j))
+            rx = c.esperar(ridx, seg=60)
+            chequeo(f"{que}: y el reintento también termina (no queda colgado)", bool(rx) and rx["estado"] == "a_mano", rx and rx["estado"])
+        for marca, que, texto_error in (("STT_HTML", "la transcripción devuelve HTML", "Transcripción: la respuesta no es JSON"),
+                                        ("STT_DEMORA", "la transcripción no responde", f"Transcripción: no respondió en {ESPERA_S} s")):
+            ridx, _, _ = c.alta("", audio=bytes([0x1A, 0x45, 0xDF, 0xA3]) + marca.encode() + b"0" * 2000)
+            rx = c.esperar(ridx, seg=60)
+            chequeo(f"{que}: queda 'a_mano' con el motivo", bool(rx) and rx["estado"] == "a_mano" and texto_error in (rx["error"] or ""),
+                    rx and (rx["estado"], rx["error"]))
+            s, j = c.json("POST", f"/api/registros/{ridx}/reintentar")
+            chequeo(f"{que}: Reintentar responde 202", s == 202, (s, j))
+            c.esperar(ridx, seg=60)
+
+        print("El tiempo de espera se configura (regla 9: el valor de siempre si falta o es inválido)")
+        from app import config
+        guardado = {k: os.environ.get(k) for k in ("ANTHROPIC_TIMEOUT_S", "ELEVENLABS_TIMEOUT_S")}
+        try:
+            pruebas = {"": 90, "15": 15, "2.5": 2.5, "abc": 90, "0": 90, "-3": 90, "100000": 90}
+            res = {}
+            for valor, esperado in pruebas.items():
+                os.environ["ANTHROPIC_TIMEOUT_S"] = valor
+                res[valor] = config.espera_s("ANTHROPIC_TIMEOUT_S")
+            chequeo("ANTHROPIC_TIMEOUT_S: número entre 1 y 600; si no, 90", res == pruebas, res)
+            os.environ["ELEVENLABS_TIMEOUT_S"] = "45"
+            chequeo("ELEVENLABS_TIMEOUT_S se lee aparte", config.espera_s("ELEVENLABS_TIMEOUT_S") == 45)
+        finally:
+            for k, v in guardado.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
     finally:
         app.terminate()
         srv.shutdown()

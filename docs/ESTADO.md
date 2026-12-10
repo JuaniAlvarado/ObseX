@@ -55,6 +55,22 @@ En una computadora con Windows del equipo:
 - **Pendiente:** publicar una versión con la corrección y avisar a quien tenga la 2.4.x con el túnel abierto. Registros
   viejos con un nombre de foto fuera de la carpeta no se sirven (dan error), pero el archivo que se haya escrito afuera no se borra solo.
 
+## Nada colgado ni pisado en el servidor (hito H0, 10/12/2026, sin publicar todavía)
+
+- **Qué pasaba:** un tiempo agotado de lectura, una página HTML de un proxy o un JSON que no era un objeto escapaban del
+  manejo de errores y el registro quedaba en "procesando" para siempre, sin fichas y por eso **invisible en la bandeja**. Un
+  reproceso borraba todas las fichas, incluidas las que ya había revisado una persona, y se podía aprobar mientras tanto.
+  Nada retomaba lo que quedó a medias al apagar el servidor. Una foto de más de 8 MB rechazaba el registro entero.
+- **Cómo quedó:** esas fallas pasan a "a mano" con el motivo; el tiempo de espera se configura (`ANTHROPIC_TIMEOUT_S`,
+  `ELEVENLABS_TIMEOUT_S`, 90 s por defecto); `procesar` y el reproceso corren dentro de un guardián; al arrancar se retoma lo
+  que quedó en "recibido" o "procesando", de a uno por vez; solo se reemplazan fichas pendientes; aprobar o descartar en
+  "procesando" da 409; dos respuestas simultáneas a la repregunta lanzan un solo reproceso; la foto de más de 8 MB se descarta
+  y el registro entra; `/api/bandeja` trae `sin_ordenar`.
+- **Cómo se probó:** solo contra servidores simulados y en modo de prueba (`tests/prueba_llamadas_externas.py`,
+  `tests/prueba_api.py`; la suite entera, `python -m tests`, en verde en Windows). Sin verificar con ElevenLabs ni Claude reales.
+- **Pendiente:** que la pantalla del revisor muestre `sin_ordenar` (frontend-campo). Que retomar de a uno no sature la API
+  real con muchos pendientes se razonó, no se midió.
+
 ## Sin verificar
 
 - La ficha ordenada por Claude con claves reales, y cuánto tarda con un modelo que razona.
@@ -78,7 +94,7 @@ En una computadora con Windows del equipo:
 ## Pendientes, en orden
 
 1. **Confirmar la ficha de Claude con claves reales:** abrir la aplicación, grabar un relato por voz desde el celular y ver la ficha en la bandeja. Si cae en "completar a mano", el error completo queda en el registro (campo `error`). Medir el tiempo; si es mucho, probar `ANTHROPIC_MODEL=claude-haiku-5-5`.
-2. **Botón "Reintentar":** hecho en la rama `backend-ia/reintentar` (falta revisarlo y fusionarlo). Queda probarlo con claves reales cuando caiga un registro "a mano". El modelo alternativo automático va aparte (ítem 1.1 de `docs/propuestas/README.md`).
+2. **Botón "Reintentar":** hecho. Queda probarlo con claves reales cuando caiga un registro "a mano". El modelo alternativo automático va aparte (ítem 1.1 de `docs/propuestas/README.md`).
 3. **Video con registro real** para reemplazar el que se grabó en modo de prueba (`herramientas/video/README.md`).
 4. Anotar acá cómo salió la demostración en vivo del 9/12 y qué preguntó el jurado.
 5. Lo que sigue está en `docs/HOJA_DE_RUTA.md`.
