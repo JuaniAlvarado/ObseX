@@ -281,8 +281,21 @@ def _transcribir_archivo(carpeta, nombre, tipo):
     return texto, "real", None
 
 
-def procesar(rid):
-    """Corre en segundo plano: transcribe, estructura y deja las observaciones listas para revisar."""
+def _con_previo(estado, error, intentos, previo):
+    """Historia de un reintento (previo = {"error", "intentos"} de la vez anterior), para escribirla en el mismo UPDATE
+    que el estado final: nunca se ve 'listo' o 'a_mano' sin los intentos sumados ni la nota."""
+    if not previo:
+        return error, intentos
+    intentos = (intentos or 0) + (previo.get("intentos") or 0)
+    if estado == "listo":
+        nota = "Ordenada al reintentar. Antes había fallado: " + (previo.get("error") or "sin detalle")
+        error = f"{error} · {nota}" if error else nota
+    return error, intentos
+
+
+def procesar(rid, previo=None):
+    """Corre en segundo plano: transcribe, estructura y deja las observaciones listas para revisar.
+    previo: lo de la vez anterior cuando es un reintento (se suma en la misma escritura del estado final)."""
     t0 = time.time()
     with db.conexion() as c:
         row = _fila(c, rid)
@@ -299,21 +312,23 @@ def procesar(rid):
         row = _fila(c, rid)
     relato = _relato_de(row)
     if not relato:
-        _dejar_a_mano(rid, "", error_stt or "No hay texto para procesar.", t0, "simulado", equipo=equipo)
+        _dejar_a_mano(rid, "", error_stt or "No hay texto para procesar.", t0, "simulado", equipo=equipo, previo=previo)
         return
     salida, intentos, error, modo = ia.estructurar(relato, _cargar_foto(row), equipo)
     if salida is None:
-        _dejar_a_mano(rid, relato, error, t0, modo, intentos, equipo)
+        _dejar_a_mano(rid, relato, error, t0, modo, intentos, equipo, previo=previo)
         return
+    error_final, intentos = _con_previo("listo", error_stt, intentos, previo)
     with db.conexion() as c:
         _reemplazar_obs(c, rid, salida["observaciones"], "ia")
         c.execute("UPDATE registros SET estado='listo', modo=?, error=?, intentos_ia=?, ms_total=?, "
                   "transcripcion_limpia=? WHERE id=?",
-                  (modo, error_stt, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
+                  (modo, error_final, intentos, int((time.time() - t0) * 1000), salida.get("transcripcion_limpia"), rid))
 
 
-def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
+def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None, previo=None):
     obs = ia.observacion_manual(relato, error, equipo)
+    error, intentos = _con_previo("a_mano", error, intentos, previo)
     with db.conexion() as c:
         _reemplazar_obs(c, rid, [obs], "manual")
         c.execute("UPDATE registros SET estado='a_mano', modo=?, error=?, intentos_ia=?, ms_total=? WHERE id=?",
@@ -322,16 +337,9 @@ def _dejar_a_mano(rid, relato, error, t0, modo, intentos=0, equipo=None):
 
 def reintentar_proceso(rid, error_previo, intentos_previos):
     """Segundo plano del botón Reintentar: vuelve a procesar el relato y el audio guardados.
-    Conserva lo anterior: suma los intentos y, si esta vez sale, deja escrito por qué había fallado."""
-    procesar_seguro(rid)
-    with db.conexion() as c:
-        row = _fila(c, rid)
-        error = row["error"]
-        if row["estado"] == "listo":
-            nota = "Ordenada al reintentar. Antes había fallado: " + (error_previo or "sin detalle")
-            error = (error + " · " + nota) if error else nota
-        c.execute("UPDATE registros SET intentos_ia=COALESCE(intentos_ia,0)+?, error=? WHERE id=?",
-                  (intentos_previos or 0, error, rid))
+    Conserva lo anterior: los intentos se suman y, si esta vez sale, queda escrito por qué había fallado,
+    en la misma escritura que el estado final (sin un segundo paso que alguien pueda leer a medias)."""
+    procesar_seguro(rid, previo={"error": error_previo, "intentos": intentos_previos})
 
 
 def reprocesar_con_respuesta(rid):
@@ -379,12 +387,12 @@ def _avisar_falla(rid, e):
     traceback.print_exception(type(e), e, e.__traceback__, file=sys.stderr)
 
 
-def procesar_seguro(rid):
+def procesar_seguro(rid, previo=None):
     """Guardián de `procesar`: pase lo que pase, el registro no queda en 'procesando'. Si algo falla fuera de lo previsto,
     queda "a mano" con el motivo y el revisor puede usar Reintentar."""
     t0 = time.time()
     try:
-        procesar(rid)
+        procesar(rid, previo)
     except Exception as e:
         _avisar_falla(rid, e)
         motivo = f"Falla interna al procesar ({type(e).__name__}: {e}). Se puede reintentar."
@@ -392,7 +400,8 @@ def procesar_seguro(rid):
             with db.conexion() as c:
                 row = _fila(c, rid)
                 equipo = _equipo(c, row["equipo"])
-            _dejar_a_mano(rid, _relato_de(row), motivo, t0, row["modo"] or config.modo_estructura(), equipo=equipo)
+            _dejar_a_mano(rid, _relato_de(row), motivo, t0, row["modo"] or config.modo_estructura(), equipo=equipo,
+                          previo=previo)
         except Exception as e2:   # último recurso: al menos que no quede colgado
             _avisar_falla(rid, e2)
             with db.conexion() as c:
