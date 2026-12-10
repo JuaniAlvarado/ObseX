@@ -1,0 +1,776 @@
+[
+ {
+  "id": "4a46abdd-33d9-49e5-b917-7389aae355dc",
+  "nombre": "RON-1",
+  "sitio": "demo_norte",
+  "operario": "Operario demo 02",
+  "con_sesion": true,
+  "firma_esperada": "sesion",
+  "trampas": [],
+  "inicio": "2026-12-02T06:00:00-03:00",
+  "items": [
+   {
+    "id": "f444d2ff-27a4-4bc9-bb2a-4fd48df150a3",
+    "secuencia": 1,
+    "equipo": "C-202",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:04:00-03:00"
+   },
+   {
+    "id": "1f94fd5a-100a-4fab-ab53-21ca560dba1c",
+    "secuencia": 2,
+    "equipo": "P-101",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:08:00-03:00"
+   },
+   {
+    "id": "2271dee4-f377-4c96-953b-e8b7a3e5b336",
+    "secuencia": 3,
+    "equipo": "GEN-851",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:12:00-03:00"
+   },
+   {
+    "id": "758cd914-0fce-4078-a5c8-8d7392650b99",
+    "secuencia": 4,
+    "equipo": "PG-801",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:16:00-03:00"
+   },
+   {
+    "id": "e6b8e599-c0e9-43f4-98d3-32c9406aa16f",
+    "secuencia": 5,
+    "equipo": "V-601",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:20:00-03:00"
+   },
+   {
+    "id": "d7d1438d-cc5d-4aee-a7af-b7219ea94285",
+    "secuencia": 6,
+    "equipo": "V-602",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:24:00-03:00"
+   },
+   {
+    "id": "a41513b8-71af-4985-828f-70bbeedb15a2",
+    "secuencia": 7,
+    "equipo": "AE-901",
+    "resultado": "observacion",
+    "texto": "Aeroenfriador AE-901 pierde aceite por el sello, hay un charco abajo.",
+    "relato_id": "CAM-13",
+    "creado": "2026-12-02T06:28:00-03:00"
+   },
+   {
+    "id": "1a8a6284-3f9f-49d5-949b-3d97dfbba304",
+    "secuencia": 8,
+    "equipo": "TK-302",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:32:00-03:00"
+   },
+   {
+    "id": "dd7efd3f-c869-4569-ad73-af39220dc4f6",
+    "secuencia": 9,
+    "equipo": "TK-301",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-02T06:36:00-03:00"
+   },
+   {
+    "id": "18011b99-f678-4312-96fa-09502a68da73",
+    "secuencia": 10,
+    "equipo": "TE-402",
+    "resultado": "observacion",
+    "texto": "Equipo OK salvo una pérdida en el sello de Tablero de iluminación TE-402.",
+    "relato_id": "CAM-23",
+    "creado": "2026-12-02T06:40:00-03:00"
+   }
+  ],
+  "envios": [
+   {
+    "item": "f444d2ff-27a4-4bc9-bb2a-4fd48df150a3"
+   },
+   {
+    "item": "1f94fd5a-100a-4fab-ab53-21ca560dba1c"
+   },
+   {
+    "item": "2271dee4-f377-4c96-953b-e8b7a3e5b336"
+   },
+   {
+    "item": "758cd914-0fce-4078-a5c8-8d7392650b99"
+   },
+   {
+    "item": "e6b8e599-c0e9-43f4-98d3-32c9406aa16f"
+   },
+   {
+    "item": "d7d1438d-cc5d-4aee-a7af-b7219ea94285"
+   },
+   {
+    "item": "a41513b8-71af-4985-828f-70bbeedb15a2"
+   },
+   {
+    "item": "1a8a6284-3f9f-49d5-949b-3d97dfbba304"
+   },
+   {
+    "item": "dd7efd3f-c869-4569-ad73-af39220dc4f6"
+   },
+   {
+    "item": "18011b99-f678-4312-96fa-09502a68da73"
+   }
+  ],
+  "no_llegan": [],
+  "orden_esperado": [
+   "f444d2ff-27a4-4bc9-bb2a-4fd48df150a3",
+   "1f94fd5a-100a-4fab-ab53-21ca560dba1c",
+   "2271dee4-f377-4c96-953b-e8b7a3e5b336",
+   "758cd914-0fce-4078-a5c8-8d7392650b99",
+   "e6b8e599-c0e9-43f4-98d3-32c9406aa16f",
+   "d7d1438d-cc5d-4aee-a7af-b7219ea94285",
+   "a41513b8-71af-4985-828f-70bbeedb15a2",
+   "1a8a6284-3f9f-49d5-949b-3d97dfbba304",
+   "dd7efd3f-c869-4569-ad73-af39220dc4f6",
+   "18011b99-f678-4312-96fa-09502a68da73"
+  ]
+ },
+ {
+  "id": "b2a0d933-480a-4117-b742-0a0df2baf0aa",
+  "nombre": "RON-2",
+  "sitio": "demo_norte",
+  "operario": "Operario demo 03",
+  "con_sesion": true,
+  "firma_esperada": "sesion",
+  "trampas": [
+   "cortes",
+   "equipo_dos_veces",
+   "repetidos"
+  ],
+  "inicio": "2026-12-03T06:00:00-03:00",
+  "items": [
+   {
+    "id": "3be1bae3-c5f9-48f2-aa5c-1bd31f0932bb",
+    "secuencia": 1,
+    "equipo": "P-102",
+    "resultado": "observacion",
+    "texto": "Bien que cercaron la zona de Bomba centrífuga de reserva P-102, aunque quedó un cable pelado.",
+    "relato_id": "CAM-27",
+    "creado": "2026-12-03T06:04:00-03:00"
+   },
+   {
+    "id": "b1fa6576-98d8-4145-ab00-0574fe1a1526",
+    "secuencia": 2,
+    "equipo": "SEP-701",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:08:00-03:00"
+   },
+   {
+    "id": "767cadd8-d23f-449c-81ff-78d4d7005c6f",
+    "secuencia": 3,
+    "equipo": "V-602",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:12:00-03:00"
+   },
+   {
+    "id": "06c3f45c-2aa5-41d7-bac9-b2a208147456",
+    "secuencia": 4,
+    "equipo": "V-601",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:16:00-03:00"
+   },
+   {
+    "id": "10ab75a5-bbe5-482e-ac46-074dd2118703",
+    "secuencia": 5,
+    "equipo": "P-103",
+    "resultado": "observacion",
+    "texto": "La eslinga que usan en Bomba dosificadora P-103 tiene hilos cortados.",
+    "relato_id": "CAM-17",
+    "creado": "2026-12-03T06:20:00-03:00"
+   },
+   {
+    "id": "f244e22f-09ea-47ec-a8a6-d889a77025f2",
+    "secuencia": 6,
+    "equipo": "PG-801",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:24:00-03:00"
+   },
+   {
+    "id": "b6bb17c6-ec36-49f9-a2cc-f4b99237bf09",
+    "secuencia": 7,
+    "equipo": "C-201",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:28:00-03:00"
+   },
+   {
+    "id": "6d1f9ccf-6772-4888-99ca-f85384a2025e",
+    "secuencia": 8,
+    "equipo": "C-202",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:32:00-03:00"
+   },
+   {
+    "id": "40f6663c-ffcf-42cb-9d62-dbc1446288af",
+    "secuencia": 9,
+    "equipo": "TE-402",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:36:00-03:00"
+   },
+   {
+    "id": "61bcfeef-ba88-41e9-9c08-ca7f2e848d83",
+    "secuencia": 10,
+    "equipo": "P-102",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-03T06:40:00-03:00"
+   }
+  ],
+  "envios": [
+   {
+    "item": "3be1bae3-c5f9-48f2-aa5c-1bd31f0932bb"
+   },
+   {
+    "item": "b1fa6576-98d8-4145-ab00-0574fe1a1526"
+   },
+   {
+    "item": "767cadd8-d23f-449c-81ff-78d4d7005c6f"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "767cadd8-d23f-449c-81ff-78d4d7005c6f"
+   },
+   {
+    "item": "06c3f45c-2aa5-41d7-bac9-b2a208147456"
+   },
+   {
+    "item": "10ab75a5-bbe5-482e-ac46-074dd2118703"
+   },
+   {
+    "item": "f244e22f-09ea-47ec-a8a6-d889a77025f2"
+   },
+   {
+    "item": "b6bb17c6-ec36-49f9-a2cc-f4b99237bf09"
+   },
+   {
+    "item": "b6bb17c6-ec36-49f9-a2cc-f4b99237bf09"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "6d1f9ccf-6772-4888-99ca-f85384a2025e"
+   },
+   {
+    "item": "61bcfeef-ba88-41e9-9c08-ca7f2e848d83"
+   },
+   {
+    "item": "40f6663c-ffcf-42cb-9d62-dbc1446288af"
+   }
+  ],
+  "no_llegan": [],
+  "orden_esperado": [
+   "3be1bae3-c5f9-48f2-aa5c-1bd31f0932bb",
+   "b1fa6576-98d8-4145-ab00-0574fe1a1526",
+   "767cadd8-d23f-449c-81ff-78d4d7005c6f",
+   "06c3f45c-2aa5-41d7-bac9-b2a208147456",
+   "10ab75a5-bbe5-482e-ac46-074dd2118703",
+   "f244e22f-09ea-47ec-a8a6-d889a77025f2",
+   "b6bb17c6-ec36-49f9-a2cc-f4b99237bf09",
+   "6d1f9ccf-6772-4888-99ca-f85384a2025e",
+   "40f6663c-ffcf-42cb-9d62-dbc1446288af",
+   "61bcfeef-ba88-41e9-9c08-ca7f2e848d83"
+  ]
+ },
+ {
+  "id": "ca3e4441-ff13-48c9-bab2-e3212def5e9f",
+  "nombre": "RON-3",
+  "sitio": "demo_sur",
+  "operario": "Operario demo 06",
+  "con_sesion": false,
+  "firma_esperada": "declarado",
+  "trampas": [
+   "al_reves",
+   "cortes",
+   "repetidos"
+  ],
+  "inicio": "2026-12-04T06:00:00-03:00",
+  "items": [
+   {
+    "id": "28427bec-f607-4434-8e1b-e602a1c4ebf5",
+    "secuencia": 1,
+    "equipo": "P-111",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:04:00-03:00"
+   },
+   {
+    "id": "6eb7e5ea-8928-402d-82dc-6a6ad2475025",
+    "secuencia": 2,
+    "equipo": "C-212",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:08:00-03:00"
+   },
+   {
+    "id": "5d9659ee-7876-477d-9746-9fc5949fb3a5",
+    "secuencia": 3,
+    "equipo": "TE-412",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:12:00-03:00"
+   },
+   {
+    "id": "e2357cc5-e335-4fe0-a121-bf20967bfbfa",
+    "secuencia": 4,
+    "equipo": "TK-312",
+    "resultado": "observacion",
+    "texto": "Avisaron rápido que Tanque de drenaje TK-312 gotea por el sello, bien por eso, pero sigue goteando.",
+    "relato_id": "CAM-26",
+    "creado": "2026-12-04T06:16:00-03:00"
+   },
+   {
+    "id": "def10140-5cf0-4027-8d02-e129659783b5",
+    "secuencia": 5,
+    "equipo": "P-113",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:20:00-03:00"
+   },
+   {
+    "id": "244e22f5-6ad2-4ac0-974e-461e02a45690",
+    "secuencia": 6,
+    "equipo": "GEN-861",
+    "resultado": "observacion",
+    "texto": "Falta la guarda del acople de Generador GEN-861.",
+    "relato_id": "CAM-14",
+    "creado": "2026-12-04T06:24:00-03:00"
+   },
+   {
+    "id": "63333b6b-0082-4076-abb8-a389267d5786",
+    "secuencia": 7,
+    "equipo": "SEP-711",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:28:00-03:00"
+   },
+   {
+    "id": "97d4da99-168c-4a61-9408-74100db76647",
+    "secuencia": 8,
+    "equipo": "V-611",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:32:00-03:00"
+   },
+   {
+    "id": "48f2e935-5ec9-4382-a4ec-02d8fad42e46",
+    "secuencia": 9,
+    "equipo": "AE-911",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:36:00-03:00"
+   },
+   {
+    "id": "6380cff1-2079-4123-8573-95322645553d",
+    "secuencia": 10,
+    "equipo": "C-211",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-04T06:40:00-03:00"
+   }
+  ],
+  "envios": [
+   {
+    "item": "6380cff1-2079-4123-8573-95322645553d"
+   },
+   {
+    "item": "48f2e935-5ec9-4382-a4ec-02d8fad42e46"
+   },
+   {
+    "item": "97d4da99-168c-4a61-9408-74100db76647"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "63333b6b-0082-4076-abb8-a389267d5786"
+   },
+   {
+    "item": "63333b6b-0082-4076-abb8-a389267d5786"
+   },
+   {
+    "item": "244e22f5-6ad2-4ac0-974e-461e02a45690"
+   },
+   {
+    "item": "def10140-5cf0-4027-8d02-e129659783b5"
+   },
+   {
+    "item": "e2357cc5-e335-4fe0-a121-bf20967bfbfa"
+   },
+   {
+    "item": "5d9659ee-7876-477d-9746-9fc5949fb3a5"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "5d9659ee-7876-477d-9746-9fc5949fb3a5"
+   },
+   {
+    "item": "28427bec-f607-4434-8e1b-e602a1c4ebf5"
+   },
+   {
+    "item": "6eb7e5ea-8928-402d-82dc-6a6ad2475025"
+   }
+  ],
+  "no_llegan": [],
+  "orden_esperado": [
+   "28427bec-f607-4434-8e1b-e602a1c4ebf5",
+   "6eb7e5ea-8928-402d-82dc-6a6ad2475025",
+   "5d9659ee-7876-477d-9746-9fc5949fb3a5",
+   "e2357cc5-e335-4fe0-a121-bf20967bfbfa",
+   "def10140-5cf0-4027-8d02-e129659783b5",
+   "244e22f5-6ad2-4ac0-974e-461e02a45690",
+   "63333b6b-0082-4076-abb8-a389267d5786",
+   "97d4da99-168c-4a61-9408-74100db76647",
+   "48f2e935-5ec9-4382-a4ec-02d8fad42e46",
+   "6380cff1-2079-4123-8573-95322645553d"
+  ]
+ },
+ {
+  "id": "ab0ecdb6-8314-420c-a705-98630aae4af6",
+  "nombre": "RON-4",
+  "sitio": "demo_sur",
+  "operario": "Operario demo 05",
+  "con_sesion": true,
+  "firma_esperada": "sesion",
+  "trampas": [
+   "equipo_dos_veces",
+   "reloj_atrasado"
+  ],
+  "inicio": "2026-12-05T06:00:00-03:00",
+  "items": [
+   {
+    "id": "58e1f90e-dae1-43c8-92de-7199918da50c",
+    "secuencia": 1,
+    "equipo": "V-612",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T06:04:00-03:00"
+   },
+   {
+    "id": "9ed4c310-bccd-4237-af4f-0c21e5abfc47",
+    "secuencia": 2,
+    "equipo": "AE-911",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T06:08:00-03:00"
+   },
+   {
+    "id": "21edd406-916c-4b37-b9a4-d73dda8b0a73",
+    "secuencia": 3,
+    "equipo": "PG-811",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T06:12:00-03:00"
+   },
+   {
+    "id": "1913b953-7345-4623-ad06-6c8a5457c418",
+    "secuencia": 4,
+    "equipo": "C-211",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T06:16:00-03:00"
+   },
+   {
+    "id": "17f8d1df-0a5c-4d13-acac-3d2e2c1e8b4c",
+    "secuencia": 5,
+    "equipo": "SEP-711",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T06:20:00-03:00"
+   },
+   {
+    "id": "a57c27b3-3422-488d-81e0-008144ec7299",
+    "secuencia": 6,
+    "equipo": "TK-311",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T04:24:00-03:00"
+   },
+   {
+    "id": "bb6f22b7-5663-4eb1-bde8-967c44457016",
+    "secuencia": 7,
+    "equipo": "TE-411",
+    "resultado": "observacion",
+    "texto": "Un técnico trabaja sin casco al lado de Tablero eléctrico TE-411.",
+    "relato_id": "CAM-18",
+    "creado": "2026-12-05T04:28:00-03:00"
+   },
+   {
+    "id": "fc1af671-e9ae-4e8d-bfc7-b3282d337d08",
+    "secuencia": 8,
+    "equipo": "V-611",
+    "resultado": "observacion",
+    "texto": "Ordenaron todo, felicitaciones, pero Válvula manual V-611 no tiene la guarda del acople.",
+    "relato_id": "CAM-28",
+    "creado": "2026-12-05T04:32:00-03:00"
+   },
+   {
+    "id": "2c12fe0c-1f82-4f38-829c-fa9136b520d5",
+    "secuencia": 9,
+    "equipo": "C-212",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T04:36:00-03:00"
+   },
+   {
+    "id": "2d7a15e9-383a-413d-a341-353a54938f1e",
+    "secuencia": 10,
+    "equipo": "V-612",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-05T04:40:00-03:00"
+   }
+  ],
+  "envios": [
+   {
+    "item": "58e1f90e-dae1-43c8-92de-7199918da50c"
+   },
+   {
+    "item": "9ed4c310-bccd-4237-af4f-0c21e5abfc47"
+   },
+   {
+    "item": "21edd406-916c-4b37-b9a4-d73dda8b0a73"
+   },
+   {
+    "item": "1913b953-7345-4623-ad06-6c8a5457c418"
+   },
+   {
+    "item": "17f8d1df-0a5c-4d13-acac-3d2e2c1e8b4c"
+   },
+   {
+    "item": "a57c27b3-3422-488d-81e0-008144ec7299"
+   },
+   {
+    "item": "bb6f22b7-5663-4eb1-bde8-967c44457016"
+   },
+   {
+    "item": "fc1af671-e9ae-4e8d-bfc7-b3282d337d08"
+   },
+   {
+    "item": "2c12fe0c-1f82-4f38-829c-fa9136b520d5"
+   },
+   {
+    "item": "2d7a15e9-383a-413d-a341-353a54938f1e"
+   }
+  ],
+  "no_llegan": [],
+  "orden_esperado": [
+   "58e1f90e-dae1-43c8-92de-7199918da50c",
+   "9ed4c310-bccd-4237-af4f-0c21e5abfc47",
+   "21edd406-916c-4b37-b9a4-d73dda8b0a73",
+   "1913b953-7345-4623-ad06-6c8a5457c418",
+   "17f8d1df-0a5c-4d13-acac-3d2e2c1e8b4c",
+   "a57c27b3-3422-488d-81e0-008144ec7299",
+   "bb6f22b7-5663-4eb1-bde8-967c44457016",
+   "fc1af671-e9ae-4e8d-bfc7-b3282d337d08",
+   "2c12fe0c-1f82-4f38-829c-fa9136b520d5",
+   "2d7a15e9-383a-413d-a341-353a54938f1e"
+  ]
+ },
+ {
+  "id": "791df2e2-677c-4ef8-a8a5-6ee8534c5c8a",
+  "nombre": "RON-5",
+  "sitio": "demo_sur",
+  "operario": "Operario demo 07",
+  "con_sesion": false,
+  "firma_esperada": "declarado",
+  "trampas": [
+   "cortes",
+   "incompleta"
+  ],
+  "inicio": "2026-12-06T06:00:00-03:00",
+  "items": [
+   {
+    "id": "8a11e2ef-e4ee-423f-8b68-2de7204609ca",
+    "secuencia": 1,
+    "equipo": "C-212",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:04:00-03:00"
+   },
+   {
+    "id": "19c7137a-a596-4a14-a123-9624be9df78e",
+    "secuencia": 2,
+    "equipo": "TK-311",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:08:00-03:00"
+   },
+   {
+    "id": "94b9c329-f734-4afb-8f30-4fa20d2852cf",
+    "secuencia": 3,
+    "equipo": "TE-412",
+    "resultado": "no_accesible",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:12:00-03:00"
+   },
+   {
+    "id": "9a4e7f4b-2850-4e84-9740-844e3b69e677",
+    "secuencia": 4,
+    "equipo": "TE-411",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:16:00-03:00"
+   },
+   {
+    "id": "f93cdd11-a683-4b1b-8077-4c0682851781",
+    "secuencia": 5,
+    "equipo": "TK-312",
+    "resultado": "observacion",
+    "texto": "Avisaron rápido que Tanque de drenaje TK-312 gotea por el sello, bien por eso, pero sigue goteando.",
+    "relato_id": "CAM-26",
+    "creado": "2026-12-06T06:20:00-03:00"
+   },
+   {
+    "id": "bcb9791a-aa89-49d3-bad2-464fb287c0f2",
+    "secuencia": 6,
+    "equipo": "P-112",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:24:00-03:00"
+   },
+   {
+    "id": "51d0764d-848e-4989-8175-11a728926393",
+    "secuencia": 7,
+    "equipo": "SEP-711",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:28:00-03:00"
+   },
+   {
+    "id": "8a867877-dadc-4087-82b0-fd8b6cb43d5d",
+    "secuencia": 8,
+    "equipo": "V-611",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:32:00-03:00"
+   },
+   {
+    "id": "a55b3716-aa8a-4469-9f36-d1545a26ce58",
+    "secuencia": 9,
+    "equipo": "P-111",
+    "resultado": "sin_novedad",
+    "texto": null,
+    "relato_id": null,
+    "creado": "2026-12-06T06:36:00-03:00"
+   },
+   {
+    "id": "683f1cf5-fb78-44a3-9aab-90ad7a50363e",
+    "secuencia": 10,
+    "equipo": "GEN-861",
+    "resultado": "observacion",
+    "texto": "Falta la guarda del acople de Generador GEN-861.",
+    "relato_id": "CAM-14",
+    "creado": "2026-12-06T06:40:00-03:00"
+   }
+  ],
+  "envios": [
+   {
+    "item": "8a11e2ef-e4ee-423f-8b68-2de7204609ca"
+   },
+   {
+    "item": "19c7137a-a596-4a14-a123-9624be9df78e"
+   },
+   {
+    "item": "94b9c329-f734-4afb-8f30-4fa20d2852cf"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "f93cdd11-a683-4b1b-8077-4c0682851781"
+   },
+   {
+    "item": "bcb9791a-aa89-49d3-bad2-464fb287c0f2"
+   },
+   {
+    "corte": true
+   },
+   {
+    "item": "51d0764d-848e-4989-8175-11a728926393"
+   },
+   {
+    "item": "683f1cf5-fb78-44a3-9aab-90ad7a50363e"
+   },
+   {
+    "item": "a55b3716-aa8a-4469-9f36-d1545a26ce58"
+   }
+  ],
+  "no_llegan": [
+   "9a4e7f4b-2850-4e84-9740-844e3b69e677",
+   "8a867877-dadc-4087-82b0-fd8b6cb43d5d"
+  ],
+  "orden_esperado": [
+   "8a11e2ef-e4ee-423f-8b68-2de7204609ca",
+   "19c7137a-a596-4a14-a123-9624be9df78e",
+   "94b9c329-f734-4afb-8f30-4fa20d2852cf",
+   "f93cdd11-a683-4b1b-8077-4c0682851781",
+   "bcb9791a-aa89-49d3-bad2-464fb287c0f2",
+   "51d0764d-848e-4989-8175-11a728926393",
+   "a55b3716-aa8a-4469-9f36-d1545a26ce58",
+   "683f1cf5-fb78-44a3-9aab-90ad7a50363e"
+  ]
+ }
+]

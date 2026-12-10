@@ -1,0 +1,140 @@
+[
+ {
+  "id": "MP-01",
+  "texto": "arnés bien puesto, buena práctica",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-02",
+  "texto": "El operador tenía el arnés bien puesto y enganchado, buena práctica.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-03",
+  "texto": "Buena práctica: frenaron la tarea y ordenaron las mangueras antes de seguir.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-04",
+  "texto": "El tablero quedó cerrado y con candado, muy bien.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-05",
+  "texto": "Equipo OK sin novedades",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-06",
+  "texto": "Equipo P-101 OK, sin novedades",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-07",
+  "texto": "Sin novedades.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-08",
+  "texto": "Equipo sin novedades",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-09",
+  "texto": "Todo en orden, sin novedades en el compresor.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-10",
+  "texto": "OK",
+  "esperado_riesgo": "ninguno",
+  "pendiente": {
+   "de": "backend-ia",
+   "ola": 2
+  }
+ },
+ {
+  "id": "MP-11",
+  "texto": "sin novedad",
+  "esperado_riesgo": "ninguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-12",
+  "texto": "Todo bien.",
+  "esperado_riesgo": "ninguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-13",
+  "texto": "El arnés está mal puesto, el operario no lo enganchó.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-14",
+  "texto": "No está bien puesto el arnés del compañero.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-15",
+  "texto": "Equipo OK salvo una pérdida en el sello de la bomba.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-16",
+  "texto": "No hay novedades en la bomba pero falta el cartel.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-17",
+  "texto": "Sin novedades en la sala, aunque hay olor a gas.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ },
+ {
+  "id": "MP-18",
+  "texto": "Buena práctica del turno, pero el tablero quedó abierto.",
+  "esperado_riesgo": "alguno",
+  "pendiente": null
+ }
+]
