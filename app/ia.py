@@ -51,10 +51,15 @@ def _pedir_json(req, servicio, espera):
     return dato
 
 
+def esquema():
+    """Esquema de la respuesta (prompts/esquema_respuesta.json): la fuente de verdad de los campos de la ficha.
+    Se lee en cada llamada, como las instrucciones: un cambio en el archivo vale sin reiniciar el servidor."""
+    return json.loads((config.RAIZ / "prompts" / "esquema_respuesta.json").read_text(encoding="utf-8"))
+
+
 def _prompt_y_esquema():
     sistema = (config.RAIZ / "prompts" / "sistema_estructurar.md").read_text(encoding="utf-8")
-    esquema = json.loads((config.RAIZ / "prompts" / "esquema_respuesta.json").read_text(encoding="utf-8"))
-    return sistema, esquema
+    return sistema, esquema()
 
 
 # ---------------------------------------------------------------- transcripción

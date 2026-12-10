@@ -815,8 +815,7 @@ async def revisar(request: Request, rid: str, idx: int):
     accion = cuerpo.get("accion")
     if accion not in ("aprobar", "descartar", "resolver", "reabrir"):
         raise HTTPException(400, "accion inválida")
-    _, esquema = ia._prompt_y_esquema()
-    esq_obs = esquema["properties"]["observaciones"]["items"]
+    esq_obs = ia.esquema()["properties"]["observaciones"]["items"]
     with db.conexion() as c:
         o = c.execute("SELECT * FROM observaciones WHERE registro_id=? AND idx=?", (rid, idx)).fetchone()
         if not o:
