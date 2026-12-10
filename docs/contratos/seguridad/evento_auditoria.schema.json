@@ -75,12 +75,16 @@
         "auditoria.verificada",
         "copiloto.consulta",
         "copiloto.limite",
-        "grupo.creado",
+        "grupo.sugerido",
         "grupo.vinculado",
-        "grupo.desvinculado",
         "grupo.sugerencia_rechazada",
-        "alerta.generada",
-        "capa.sugerida"
+        "grupo.desvinculado",
+        "grupo.estado_cambiado",
+        "patron.detectado",
+        "patron.revisado",
+        "resumen.generado",
+        "capa.sugerida",
+        "capa.sugerencia_usada"
       ]
     },
     "actor": {
@@ -158,7 +162,9 @@
             "sesion",
             "grupo",
             "consulta",
-            "alerta"
+            "patron",
+            "resumen",
+            "sugerencia_capa"
           ]
         },
         "id": {
@@ -385,6 +391,17 @@
             "aprobada",
             "corregida",
             "descartada",
+            "propuesto",
+            "confirmado",
+            "cerrado",
+            "anulado",
+            "sugerido",
+            "vinculado",
+            "rechazado",
+            "desvinculado",
+            "nueva",
+            "vista",
+            "convertida",
             null
           ]
         },
@@ -402,6 +419,17 @@
             "aprobada",
             "corregida",
             "descartada",
+            "propuesto",
+            "confirmado",
+            "cerrado",
+            "anulado",
+            "sugerido",
+            "vinculado",
+            "rechazado",
+            "desvinculado",
+            "nueva",
+            "vista",
+            "convertida",
             null
           ]
         },
@@ -560,9 +588,9 @@
           },
           "description": "Ids de observaciones citadas en la respuesta, ya verificadas. No son datos personales."
         },
-        "citas_descartadas": {
+        "citas_quitadas": {
           "type": "integer",
-          "description": "Citas del modelo que no estaban en lo leído en esa consulta."
+          "description": "Citas del modelo que no estaban en lo leído y el servidor quitó (ADR 0021 a 0023)."
         },
         "sitios_consultados": {
           "type": "array",
@@ -578,26 +606,53 @@
             "null"
           ]
         },
-        "grupo": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 80
-        },
-        "observacion": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 80
-        },
         "origen_sugerencia": {
           "type": "string",
           "enum": [
             "ia",
             "persona"
           ]
+        },
+        "miembro": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Observación del grupo: '{rid}/{idx}' (ADR 0020)."
+        },
+        "miembros": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": "Observaciones sugeridas: solo ids (ADR 0020)."
+        },
+        "puntajes": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "number"
+          },
+          "description": "Un puntaje por miembro sugerido, en el mismo orden."
+        },
+        "hash_motivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64,
+          "description": "SHA-256 del motivo de desvincular o de descartar un patrón: el texto queda en su tabla, que se borra con la retención, y no en la auditoría (ADR 0020, 0022 y 0023)."
+        },
+        "accion_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "Id de la acción CAPA creada a partir de una sugerencia (capa.sugerencia_usada)."
         }
       }
     },

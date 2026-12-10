@@ -43,10 +43,12 @@
       "api.documentacion": "no",
       "estaticos.ver": "todos",
       "copiloto.preguntar": "no",
+      "grupo.ver": "no",
       "grupo.vincular": "no",
       "grupo.desvincular": "no",
-      "alerta.ver": "no",
-      "capa.sugerencia.ver": "no"
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no"
     },
     "operario": {
       "estado.ver": "todos",
@@ -81,10 +83,12 @@
       "api.documentacion": "no",
       "estaticos.ver": "todos",
       "copiloto.preguntar": "no",
+      "grupo.ver": "no",
       "grupo.vincular": "no",
       "grupo.desvincular": "no",
-      "alerta.ver": "no",
-      "capa.sugerencia.ver": "no"
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no"
     },
     "supervisor_turno": {
       "estado.ver": "todos",
@@ -119,10 +123,12 @@
       "api.documentacion": "no",
       "estaticos.ver": "todos",
       "copiloto.preguntar": "sitio",
-      "grupo.vincular": "no",
-      "grupo.desvincular": "no",
-      "alerta.ver": "sitio",
-      "capa.sugerencia.ver": "sitio"
+      "grupo.ver": "sitio",
+      "grupo.vincular": "sitio",
+      "grupo.desvincular": "sitio",
+      "patron.ver": "sitio",
+      "patron.revisar": "no",
+      "capa.sugerir": "no"
     },
     "analista_hse": {
       "estado.ver": "todos",
@@ -157,10 +163,12 @@
       "api.documentacion": "no",
       "estaticos.ver": "todos",
       "copiloto.preguntar": "sitio",
+      "grupo.ver": "sitio",
       "grupo.vincular": "sitio",
       "grupo.desvincular": "sitio",
-      "alerta.ver": "sitio",
-      "capa.sugerencia.ver": "sitio"
+      "patron.ver": "sitio",
+      "patron.revisar": "sitio",
+      "capa.sugerir": "sitio"
     },
     "administrador": {
       "estado.ver": "todos",
@@ -195,10 +203,12 @@
       "api.documentacion": "todos",
       "estaticos.ver": "todos",
       "copiloto.preguntar": "no",
+      "grupo.ver": "no",
       "grupo.vincular": "no",
       "grupo.desvincular": "no",
-      "alerta.ver": "no",
-      "capa.sugerencia.ver": "no"
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no"
     }
   },
   "condiciones": [
@@ -218,6 +228,11 @@
       "regla": "Solo lee lo que observacion.ver le deja leer, con el sitio de la sesión aplicado en cada consulta."
     },
     {
+      "rol": "supervisor_turno",
+      "accion": "grupo.vincular",
+      "regla": "Mismo sitio; vincular no aprueba ninguna ficha (en la variante A el Supervisor sigue sin aprobar)."
+    },
+    {
       "rol": "analista_hse",
       "accion": "grupo.vincular",
       "regla": "La observación y el grupo tienen que ser del mismo sitio; una sugerencia de la IA se acepta a mano."
@@ -226,6 +241,11 @@
       "rol": "analista_hse",
       "accion": "grupo.desvincular",
       "regla": "Pide motivo; el vínculo queda en el historial como desvinculado."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "capa.sugerir",
+      "regla": "Nunca más que accion.crear cuando la matriz la sume (ADR 0013, punto 4); la sugerencia no crea la acción."
     }
   ],
   "rutas": [
@@ -601,54 +621,104 @@
       "nota": "H6: códigos de alta y revocación."
     },
     {
-      "metodo": "POST",
-      "ruta": "/api/v1/copiloto/preguntas",
+      "metodo": "GET",
+      "ruta": "/api/grupos",
       "acciones": [
-        "copiloto.preguntar"
+        "grupo.ver"
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0023. Solo lectura: las herramientas del copiloto no escriben. Nombre a confirmar con ADR 0020 a 0022."
+      "nota": "ADR 0020. Grupos del sitio de la sesión."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/grupos/{id}",
+      "acciones": [
+        "grupo.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020. Un grupo de otro sitio responde 404, no 403."
     },
     {
       "metodo": "POST",
-      "ruta": "/api/v1/grupos/{gid}/vinculos",
+      "ruta": "/api/grupos/{id}/miembros",
       "acciones": [
         "grupo.vincular"
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0023: un grupo es de un solo sitio."
+      "nota": "ADR 0020: vincular exige una persona; el reporte y el grupo tienen que ser del mismo sitio."
     },
     {
-      "metodo": "DELETE",
-      "ruta": "/api/v1/grupos/{gid}/vinculos/{vid}",
+      "metodo": "PUT",
+      "ruta": "/api/grupos/{id}/miembros/{rid}/{idx}",
       "acciones": [
         "grupo.desvincular"
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0023: no borra; marca el vínculo como desvinculado, con motivo, y deja evento."
+      "nota": "ADR 0020: rechazar una sugerencia o desvincular, con motivo; no borra la fila."
     },
     {
-      "metodo": "GET",
-      "ruta": "/api/v1/alertas",
+      "metodo": "PUT",
+      "ruta": "/api/grupos/{id}",
       "acciones": [
-        "alerta.ver"
+        "grupo.vincular"
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0023: patrones del sitio."
+      "nota": "ADR 0020: título y cierre del grupo, por quien puede vincular."
     },
     {
-      "metodo": "GET",
-      "ruta": "/api/v1/observaciones/{oid}/capa-sugerida",
+      "metodo": "POST",
+      "ruta": "/api/copiloto",
       "acciones": [
-        "capa.sugerencia.ver"
+        "copiloto.preguntar"
       ],
       "contexto": "cualquiera",
       "estado": "prevista",
-      "nota": "ADR 0023: la sugerencia no crea la acción; la crea una persona (H11)."
+      "nota": "ADR 0021 y 0023. Solo lectura: las herramientas del copiloto no escriben."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/patrones",
+      "acciones": [
+        "patron.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: alertas de patrón del sitio."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/patrones/{id}",
+      "acciones": [
+        "patron.revisar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: vista, descartada (con motivo) o convertida."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/resumen-semanal",
+      "acciones": [
+        "patron.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: resumen con citas verificadas."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acciones/sugerencia",
+      "acciones": [
+        "capa.sugerir"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022 y 0023: guarda la sugerencia; la acción CAPA la crea una persona con su propia acción."
     }
   ]
 }

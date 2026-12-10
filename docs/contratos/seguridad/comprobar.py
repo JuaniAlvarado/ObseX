@@ -8,7 +8,7 @@
 3. Cada ruta de app.routes (importando app.main en modo de prueba, con datos en una carpeta temporal) tiene su fila en la
    matriz, y cada fila "existe" está en app.routes. Las filas "prevista" pueden faltar.
 4. Reglas que el esquema no puede expresar (semántica): toda acción la usa alguna ruta o está prevista; lo de la IA
-   (ADR 0023) nunca tiene más alcance que observacion.ver para ese rol, y una ruta de la IA no lleva acciones de escritura.
+   (ADR 0020 a 0023) nunca tiene más alcance que observacion.ver para ese rol, y una ruta de la IA no lleva acciones de escritura.
    Los ejemplos *.semantica-invalido.json validan contra el esquema y fallan acá.
 Sale con 0 si todo está bien.
 """
@@ -44,11 +44,12 @@ def cargar(p):
 
 
 ORDEN = {"no": 0, "por_id": 1, "propio": 2, "sitio": 3, "todos": 4, "solo_local": 0}
-IA = ("copiloto.preguntar", "alerta.ver", "capa.sugerencia.ver", "grupo.vincular", "grupo.desvincular")
-IA_LECTURA = ("copiloto.preguntar", "alerta.ver", "capa.sugerencia.ver")
+IA = ("copiloto.preguntar", "grupo.ver", "grupo.vincular", "grupo.desvincular", "patron.ver", "patron.revisar",
+      "capa.sugerir")
+IA_LECTURA = ("copiloto.preguntar", "grupo.ver", "patron.ver", "capa.sugerir")
 LECTURA = {"estado.ver", "registro.ver_estado", "equipo.listar", "equipo.informe", "bandeja.ver", "observacion.ver",
            "evidencia.ver", "acceso.estado", "auditoria.ver", "auditoria.verificar", "api.documentacion", "estaticos.ver",
-           "alerta.ver", "capa.sugerencia.ver", "copiloto.preguntar", "pc.estado"}
+           "grupo.ver", "patron.ver", "capa.sugerir", "copiloto.preguntar", "pc.estado"}
 
 
 def semantica(m):

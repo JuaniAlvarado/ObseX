@@ -7,7 +7,7 @@ El resto de `docs/contratos/` es de arquitectura.
 | Archivo | Qué fija |
 |---|---|
 | `matriz_permisos.schema.json` | Forma de la matriz de permisos. Las reglas fijas van como `enum`: `registro.crear` es `todos` para cualquier rol (regla 4), el Administrador y el Operario no aprueban ni descartan, el anónimo no ve nada protegido, y no existe ninguna acción para editar o borrar la auditoría. |
-| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 33 rutas que hoy tiene `app.routes` más las previstas (ADR 0017, 0018 y 0023, H6), y las cinco acciones de la IA proactiva (ADR 0023). |
+| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 33 rutas que hoy tiene `app.routes` más las previstas (ADR 0017, 0018 y 0023, H6), y las siete acciones de la IA proactiva con los nombres de los ADR 0020 a 0022 (copiloto.preguntar, grupo.ver, grupo.vincular, grupo.desvincular, patron.ver, patron.revisar y capa.sugerir). |
 | `evento_auditoria.schema.json` | Forma de un evento de la auditoría (ADR 0017). `datos` admite solo una lista cerrada de campos: no entran el relato, la transcripción, contraseñas ni claves. |
 | `verificar_auditoria.py` | Verificador de referencia de la cadena de hashes, paso a paso como en el ADR 0017. Lo puede correr un tercero sobre una exportación en JSON Lines. |
 | `comprobar.py` | Corre todo lo de abajo. |
