@@ -1,0 +1,35 @@
+# Contratos de seguridad
+
+Dueño: seguridad-datos. Estado: **Propuesta** (acompañan a los ADR 0016, 0017 y 0018, que todavía no están aceptados).
+El resto de `docs/contratos/` es de arquitectura.
+
+| Archivo | Qué fija |
+|---|---|
+| `matriz_permisos.schema.json` | Forma de la matriz de permisos. Las reglas fijas van como `enum`: `registro.crear` es `todos` para cualquier rol (regla 4), el Administrador y el Operario no aprueban ni descartan, el anónimo no ve nada protegido, y no existe ninguna acción para editar o borrar la auditoría. |
+| `matriz_permisos.json` | La matriz del ADR 0016, variante A, con las 32 rutas que hoy tiene `app.routes` más las previstas (H3, ADR 0017 y 0018, H6). |
+| `evento_auditoria.schema.json` | Forma de un evento de la auditoría (ADR 0017). `datos` admite solo una lista cerrada de campos: no entran el relato, la transcripción, contraseñas ni claves. |
+| `verificar_auditoria.py` | Verificador de referencia de la cadena de hashes, paso a paso como en el ADR 0017. Lo puede correr un tercero sobre una exportación en JSON Lines. |
+| `comprobar.py` | Corre todo lo de abajo. |
+| `ejemplos/` | `*.valido.json` y `*.invalido.json` para cada esquema; `cadena-valida.jsonl` y dos cadenas alteradas (una fila editada, una borrada). |
+| `casos-negativos.md` | Casos de prueba negativos para la Ola 3. |
+
+Los esquemas usan solo las palabras que entiende `app/validar.py` (`type`, `enum`, `required`, `properties`,
+`additionalProperties: false`, `items`, `maxItems`, `maxLength`): no hace falta ninguna dependencia. Lo que esas palabras no
+pueden expresar (64 caracteres hexadecimales exactos en un hash, rutas que existen de verdad) lo revisan `verificar_auditoria.py`
+y `comprobar.py`.
+
+## Cómo se comprueba
+
+```bash
+python docs/contratos/seguridad/comprobar.py
+python docs/contratos/seguridad/verificar_auditoria.py docs/contratos/seguridad/ejemplos/cadena-valida.jsonl \
+    --ancla 5:94e71cfab7db63cb58e15798d2575a5f7c29dbd0e42decfde7f71e0a911faf21
+```
+
+`comprobar.py` importa `app.main` en modo de prueba, con la carpeta de datos en un directorio temporal y las variables de claves
+vacías: no llama a ningún servicio ni usa claves.
+
+Cuando cambie una ruta en `app/main.py`, se actualiza `matriz_permisos.json` en el mismo pull request; `comprobar.py` falla si
+falta una fila. Una ruta `prevista` que ya existe en el código se pasa a `existe`.
+
+Los datos de los ejemplos son ficticios (regla 7): identificadores inventados, sin personas, empresas ni yacimientos reales.

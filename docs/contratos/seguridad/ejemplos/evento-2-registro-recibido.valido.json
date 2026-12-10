@@ -1,0 +1,32 @@
+{
+  "version_esquema": "1",
+  "secuencia": 2,
+  "id": "00000000-0000-4000-8000-000000000002",
+  "momento": "2026-12-10T12:02:00Z",
+  "tipo": "registro.recibido",
+  "actor": {
+    "tipo": "anonimo",
+    "id": null,
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "registro",
+    "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "creado_cliente": "2026-12-10T06:41:12-03:00",
+    "recibido_servidor": "2026-12-10T12:02:30Z",
+    "desfase_s": 11478,
+    "con_audio": true,
+    "con_foto": true,
+    "foto_descartada": false,
+    "hash_audio": "10183aa7020c841cc3f6575baa040a688230aa5006946e49c23a443f625984a2",
+    "hash_foto": "4d9566c1b6352ba712b4eb655f8e087666586524b66ab6d69d848aa6182b3702",
+    "firma": "declarado"
+  },
+  "hash_anterior": "e01203bd6ee102d232f9d67cf62d56ae3326f06d39d1c487aa0e81df79f1c103",
+  "hash": "33a36f8f77eeff6e5f11978cc59ee1dcee10de4915a52449801d7dcb1b846f53",
+  "sello": null
+}

@@ -36,6 +36,9 @@ El formato adapta el de Michael Nygard (contexto, decisión, consecuencias) y su
 | [0013](0013-modelo-de-datos-extendido.md) | Modelo de datos extendido: sitio, sincronización, CAPA, traspaso y recurrencia, con sus migraciones | Propuesta |
 | [0014](0014-contrato-del-pipeline-de-ia.md) | Contrato del pipeline de IA: entrada, ficha v2, peligro inmediato, aclaraciones y respaldo | Propuesta |
 | [0015](0015-api-versionada.md) | API versionada: `/api/v1`, convivencia con las rutas de hoy y contrato `obsex.observacion.v1` | Propuesta |
+| [0016](0016-roles-permisos-y-aislamiento-por-sitio.md) | Roles, permisos y aislamiento por sitio (matriz de todas las rutas) | Propuesta |
+| [0017](0017-auditoria-de-solo-agregado.md) | Auditoría de solo agregado, encadenada por hash, con verificación paso a paso | Propuesta |
+| [0018](0018-evidencias-y-entradas.md) | Evidencias y entradas: URLs firmadas, límites, inyección y privacidad de la foto | Propuesta |
 
 0001 a 0003 registran reglas que ya rigen en `CLAUDE.md`; las redactó un agente y falta que una persona del equipo confirme
 el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisiones 2, 4, 8, 11 y 12 de
@@ -45,6 +48,8 @@ el texto (lo dice la línea "Origen" de cada una). 0004 a 0008 son las decisione
 herramienta nueva; se decide herramienta por herramienta.
 0012 a 0015 son la Ola 1 del plan enterprise: fijan contratos y modelo de datos antes de que la Ola 2 toque código. Sus
 JSON Schema y ejemplos están en `docs/contratos/` y se comprueban con `python docs/contratos/comprobar.py`.
+0016 a 0018 son el diseño de seguridad de la Ola 1 (H6, H7, H8, H9 y H18); sus contratos y casos negativos están en
+`docs/contratos/seguridad/`.
 
 ## Plantilla
 
