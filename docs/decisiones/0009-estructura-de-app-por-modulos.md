@@ -1,6 +1,7 @@
 # 0009. Estructura de `app/` por módulos: rutas, servicios y datos
 
-- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026)
+- **Estado:** Aceptada (confirmada por el dueño el 10/12/2026). **Implementada:** H4 cerrado con el paso 9; `app/main.py`
+  quedó en 75 líneas. Los números de línea de este ADR son los de `app/main.py` antes de partirlo.
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo; aprueba Juani (supervisa arquitectura y backend-ia, ADR 0004)
 - **Origen:** hito H4 de `docs/propuestas/enterprise/roadmap.md` (líneas 98-110), ADR 0008 (congelar `app/main.py` mientras se
@@ -62,7 +63,7 @@ app/
 ├── main.py              FastAPI, base, middlewares, manejador de Rechazo, routers y mount. Menos de 80 líneas.
 ├── config.py            sin cambios, salvo VERSION y ESTATICOS (vienen de main.py)
 ├── rutas/
-│   ├── dependencias.py  es_local, token, sesion, exigir_pin, solo_local, origen_pedido, ID_OK
+│   ├── dependencias.py  es_local, token, sesion, exigir_revisor, solo_local, origen_pedido, ID_OK
 │   ├── celular.py       /api/estado, /api/registros, /api/registros/{rid}, /respuesta
 │   ├── acceso.py        /api/acceso/*
 │   ├── equipos.py       /api/equipos, /api/equipos/{codigo}/informe

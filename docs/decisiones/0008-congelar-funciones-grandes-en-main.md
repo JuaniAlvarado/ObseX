@@ -1,6 +1,7 @@
 # 0008. Congelar las funciones grandes en `app/main.py` mientras se parte
 
-- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise)
+- **Estado:** Aceptada (confirmada por el dueño del proyecto el 10/12/2026, al aprobar la Fase 1 del roadmap enterprise).
+  **Cumplida:** el congelamiento se levantó al cerrar H4 (paso 9 del ADR 0009), con `app/main.py` en 75 líneas.
 - **Fecha:** 10/12/2026
 - **Quién decide:** el equipo. Juani (supervisa arquitectura y backend-ia) y Lautaro (prioriza la hoja de ruta), según la
   propuesta de ADR 0004

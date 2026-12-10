@@ -201,9 +201,11 @@ Componentes en `app/`:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `main.py` | Rutas de la API (celular, revisor, equipos, inicio de sesión, aplicación de PC y foto de fondo), exportación CSV, servicio de archivos estáticos y retomar al arrancar. |
+| `main.py` | Arma la aplicación: base, arranque (retomar lo pendiente), CORS, control del `Host`, caché, el manejador de `Rechazo`, los routers de `rutas/` y el servicio de archivos estáticos, en ese orden. No tiene rutas propias. |
+| `rutas/` | Las rutas HTTP, una por área: `celular.py`, `acceso.py` (inicio de sesión), `equipos.py`, `revision.py` (bandeja, revisión, Reintentar, audio, foto y CSV), `pc.py` (aplicación de PC, solo desde esta computadora) y `paginas.py` (`/revisor`, `/e/{código}`, `/portada.jpg`). `dependencias.py` tiene lo que comparten: `Host`, origen del pedido, sesión, `exigir_revisor` y `solo_local`. Leen y escriben por `servicios/`, nunca por `bd/`. |
+| `servicios/` | La lógica, sin FastAPI: `procesamiento.py` (transcribir, ordenar, "a mano", Reintentar, retomar), `registros.py`, `revision.py`, `equipos.py`, `exportar.py` (CSV), `archivos.py` (tipos y archivos en `datos/`, foto de fondo) y `errores.py` (`Rechazo`, que `main.py` convierte en la respuesta HTTP). |
 | `ia.py` | Transcripción, llamada al modelo, reintentos y modo simulado. |
-| `bd/` | Base SQLite: conexión (`conexion.py`), migraciones numeradas y copia previa (`esquema.py`, `migraciones/`) y equipos de ejemplo (`equipos.py`). |
+| `bd/` | Base SQLite: conexión (`conexion.py`), migraciones numeradas y copia previa (`esquema.py`, `migraciones/`) y las consultas de cada tabla (`registros.py`, `observaciones.py`, `equipos.py`, con los equipos de ejemplo). |
 | `validar.py` | Validación de la salida del modelo contra el esquema JSON. |
 | `config.py` | Lectura de `.env`, modos, tiempos de espera y carpetas de datos. |
 | `acceso.py` | Correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos. |
@@ -243,7 +245,7 @@ python tests/prueba_ia_simulada.py                         # modo de prueba de a
 python tests/prueba_navegador.py http://localhost:8000     # interfaz en Chromium (118 chequeos)
 python tests/prueba_config.py                              # dónde quedan .env, datos y registro, sin servidor (8 chequeos)
 python tests/prueba_migraciones.py                         # migraciones y copia previa, sin servidor (43 chequeos)
-python tests/prueba_rutas.py                               # las rutas de app/main.py y app/rutas, sin servidor (13 chequeos)
+python tests/prueba_rutas.py                               # las rutas de app/rutas y lo que arma app/main.py, sin servidor (13 chequeos)
 python tests/datos/ia_proactiva/validar_conjunto.py        # conjunto de evaluación de la IA proactiva (66 chequeos)
 ```
 
