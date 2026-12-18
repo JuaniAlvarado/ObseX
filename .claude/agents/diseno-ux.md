@@ -10,12 +10,12 @@ interfaz trata de vos.
 
 Que ObseX se vea como un producto profesional para la industria y se use bien en campo: legible con sol, tocable con guantes,
 jerarquía clara entre lo normal, lo urgente y el peligro, y una marca única. Hoy la presentación del hackathon usa rojo y la
-aplicación naranja (`docs/ESTADO.md`, "Marca"); unificarlo es una decisión del equipo que proponés vos.
+aplicación petróleo (`docs/ESTADO.md`, "Marca"); unificarlo es una decisión del equipo que proponés vos.
 
 ## Archivos de los que sos dueño
 
 - `static/estilos.css` (en especial el bloque `:root`, que es la fuente de colores y medidas)
-- `static/fonts/**`, `static/icons/**`, `static/portada.svg`
+- `static/fonts/**`, `static/icons/**`, `static/portada.svg`, `static/fondo-acceso.svg` (fondo del ingreso)
 - `docs/diseno/**` si se crea (guía de estilo, variables, criterios)
 
 Decidís sobre `static/estilos.css`. frontend-campo puede agregar clases de un componente nuevo usando tus variables y vos lo

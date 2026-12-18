@@ -33,25 +33,35 @@ ObseX permite registrar una condición observada **en pocos pasos y con la voz**
 
 El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resueltas) y a un **instructivo 3D** con los puntos de inspección.
 
+Además de equipos, ObseX lleva la **flota**: cada vehículo tiene su QR por patente, sus vencimientos (VTV/RTO, seguro y service) y su historial de fallas. Cada caso, equipo, vehículo o período se puede **imprimir, guardar en PDF o mandar por correo** como informe.
+
 ## Capturas
 
-| Registro por voz | Informe del equipo | Instructivo 3D |
-|:---:|:---:|:---:|
-| <img src="docs/capturas/registro-celular.png" width="240" alt="Pantalla de registro en el celular"> | <img src="docs/capturas/informe-equipo.png" width="240" alt="Informe de condiciones del equipo"> | <img src="docs/capturas/instructivo-holograma.png" width="240" alt="Instructivo 3D tipo holograma"> |
+| Registro por voz | Informe del equipo | Instructivo 3D | Vehículo por QR |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/capturas/registro-celular.png" width="200" alt="Pantalla de registro en el celular"> | <img src="docs/capturas/informe-equipo.png" width="200" alt="Informe de condiciones del equipo"> | <img src="docs/capturas/instructivo-holograma.png" width="200" alt="Instructivo 3D tipo holograma"> | <img src="docs/capturas/vehiculo-celular.png" width="200" alt="Vehículo fuera de servicio leído por QR"> |
 
-**Aplicación de escritorio: bandeja del revisor**
+**Aplicación de escritorio: bandeja de revisión**
 
-<img src="docs/capturas/aplicacion-pc.png" alt="Aplicación de escritorio con la bandeja del revisor, prioridades y campos editables">
+<img src="docs/capturas/aplicacion-pc.png" alt="Bandeja de revisión con el paso a paso del caso, prioridades y campos editables">
+
+**Flota: vehículos por patente, vencimientos y QR**
+
+<img src="docs/capturas/flota.png" alt="Flota con patentes, kilometraje, vencimientos de VTV, seguro y service, situación y etiquetas QR">
+
+**Informes para imprimir, guardar en PDF o enviar**
+
+<img src="docs/capturas/informe-flota.png" alt="Informe de flota con vencimientos y vehículos fuera de servicio">
 
 **Inicio de sesión**
 
-<img src="docs/capturas/inicio-sesion.png" alt="Pantalla de inicio de sesión de la aplicación de escritorio">
+<img src="docs/capturas/inicio-sesion.png" alt="Pantalla de inicio de sesión con fondo fijo y tarjeta de vidrio">
 
 **Equipos y hoja de QR imprimible**
 
-<img src="docs/capturas/equipos-qr.png" alt="Gestión de equipos y hoja de códigos QR">
+<img src="docs/capturas/equipos-qr.png" alt="Equipos con responsable, próximo service y hoja de códigos QR">
 
-<sub>Capturas tomadas en modo de prueba, con datos y equipos de ejemplo. En este modo la estructuración del relato usa reglas simples en lugar del modelo de lenguaje.</sub>
+<sub>Capturas tomadas en modo de prueba, con datos, personas, equipos y patentes ficticios (`python scripts/capturas.py`). En este modo la estructuración del relato usa reglas simples en lugar del modelo de lenguaje, y la pantalla lo indica con el rótulo "simulado".</sub>
 
 ## Funcionalidades
 
@@ -60,10 +70,11 @@ El mismo QR da acceso al **informe del equipo** (condiciones abiertas y resuelta
 - **QR por equipo**: identifica el equipo y su ubicación sin que la persona tenga que describirlos.
 - **Estructuración con IA**: transcripción con ElevenLabs y estructuración con Claude (Anthropic), con salida validada contra un esquema JSON y un reintento automático. Si la IA falla, el registro pasa a carga manual con el motivo visible; **nunca se inventan datos**.
 - **Prioridad sugerida y alerta de peligro inmediato**, siempre con su justificación.
-- **Revisión humana**: bandeja priorizada, campos editables, distinción entre lo dicho y lo inferido por la IA, estados aprobada, corregida, descartada y resuelta.
-- **Exportación** a CSV e impresión o PDF de cada registro.
+- **Revisión humana**: bandeja priorizada con buscador, campos editables, distinción entre lo dicho y lo inferido por la IA, estados aprobada, corregida, descartada y resuelta.
+- **Flota**: vehículos por patente y modelo, con kilometraje, responsable, vencimientos de VTV/RTO, seguro y service (avisa lo vencido y lo que vence en 30 días) y estado fuera de servicio, que el celular muestra al escanear el QR.
+- **Informes** del período, de un equipo o vehículo, de la flota, de los equipos y de cada caso, con firmas: se imprimen, se guardan en PDF, se copian o se abren en el correo. Exportación a CSV.
 - **Instructivo 3D interactivo** con puntos de inspección numerados.
-- **Aplicación de escritorio para Windows** (`ObseX.exe`): arranca el servidor, abre un túnel https para los celulares y muestra la bandeja, los equipos y el QR de conexión en una ventana propia. No requiere instalar Python.
+- **Aplicación de escritorio para Windows** (`ObseX.exe`): arranca el servidor, abre un túnel https para los celulares y, en una ventana propia con barra lateral, muestra la bandeja, los informes, los equipos, la flota y la conexión (con el QR para el celular). No requiere instalar Python.
 - **Inicio de sesión** con correos habilitados y roles (operador y revisor), contraseña guardada con PBKDF2 y bloqueo ante intentos fallidos.
 - **Interfaz desacoplada**: un cliente JavaScript listo para conectar interfaces externas (por ejemplo, una hecha con v0 de Vercel) al mismo servidor.
 
@@ -83,7 +94,8 @@ flowchart LR
         Val --> DB[(SQLite)]
     end
     DB --> Revisor[Panel del revisor]
-    DB --> Informe[Informe por equipo]
+    DB --> Informe[Informes: período, activo, flota, equipos y caso]
+    DB --> Flota[Equipos y flota]
 ```
 
 | Capa | Tecnología |
@@ -92,7 +104,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | Doce conjuntos de pruebas automáticas (API, integraciones, modo de prueba, configuración, migraciones, rutas, interfaz, inicio de sesión, aplicación de escritorio, cliente externo y otros, con Playwright); los doce corren en GitHub Actions, en Linux y Windows, junto con chequeos estáticos |
+| Calidad | Catorce conjuntos de pruebas automáticas (llamadas a ElevenLabs y Claude contra servidores simulados, modelo que rechaza la herramienta obligatoria, modo de prueba, configuración, migraciones, rutas, conjuntos de datos de IA y de campo, webhook, API, interfaz con Playwright, cliente externo, inicio de sesión y aplicación de escritorio); los catorce corren en GitHub Actions, en Linux y Windows, y aparte los chequeos estáticos (Python 3.10 y 3.14) |
 
 ## Inicio rápido
 
@@ -120,6 +132,8 @@ python iniciar.py
 | Registro (celular) | http://localhost:8000 |
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
+| Flota | http://localhost:8000/flota.html |
+| Informes | http://localhost:8000/informe.html |
 
 `iniciar.py` escucha solo en esta computadora; para abrirlo a la red local, `python iniciar.py --red`, o `--host DIRECCIÓN` para una sola dirección (definí antes `PIN_REVISOR` o el inicio de sesión, o la bandeja queda abierta para esa red). Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
 
@@ -135,7 +149,7 @@ integraciones/v0/ cliente JavaScript y guía para conectar una interfaz hecha en
 fuentes_lanzador/ código fuente del lanzador ObseX.exe
 tests/            pruebas automáticas
 scripts/          utilidades (generación de capturas)
-herramientas/     guiones para grabar el video de demostración
+herramientas/     ci/: chequeos estáticos (python herramientas/ci/todos.py); video/: guiones para grabar el video de demostración
 docs/             guía técnica, estado, hoja de ruta, decisiones (ADR), propuestas, cómo contribuir, material del hackathon y capturas
 .claude/agents/   definiciones del equipo de agentes de Claude Code, uno por área
 CLAUDE.md         contexto e instrucciones para trabajar el proyecto con Claude Code
@@ -147,7 +161,7 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
-python -m tests                                            # las doce pruebas
+python -m tests                                            # las catorce pruebas (--lista muestra los nombres)
 python -m tests api navegador                              # solo esas
 python herramientas/ci/todos.py                            # chequeos estáticos, en segundos
 ```

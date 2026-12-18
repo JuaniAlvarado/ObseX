@@ -8,6 +8,7 @@ Antes de empezar cualquiera, cerrá el punto 1 de Pendientes en `docs/ESTADO.md`
 ### Resumen de cambio de turno
 - **Por qué:** H02 dice que el turno siguiente puede desconocer una condición que sigue presente.
 - **Qué:** una pantalla con todo lo aprobado y sin resolver, agrupado por lugar o equipo, con prioridad y antigüedad, lista para imprimir.
+- **Base existente:** el informe de período (`static/informe.html`, filtro "Aprobadas y abiertas") ya lista lo aprobado y sin resolver, para imprimir. Falta agruparlo por lugar o equipo, la antigüedad y su prueba de API e interfaz.
 - **Hecho cuando:** existe la pantalla en la aplicación de PC; una condición resuelta deja de aparecer; hay prueba de API y de interfaz.
 
 ### Asignar el seguimiento
@@ -20,8 +21,8 @@ Antes de empezar cualquiera, cerrá el punto 1 de Pendientes en `docs/ESTADO.md`
 - **Qué:** panel con la mediana de tiempo entre grabado, recibido, ordenado y aprobado; porcentaje de fichas sin faltantes al primer intento; cantidad de repreguntas y de fichas corregidas por el revisor.
 - **Hecho cuando:** los números salen de la base, sin estimaciones, y dicen sobre cuántos registros se calcularon.
 
-### Reintentar
-- **Qué:** botón en la bandeja para volver a ordenar un registro que quedó "a mano" por una falla del servicio, y modelo alternativo automático si el principal falla.
+### Reintentar (botón hecho; falta el modelo alternativo)
+- **Qué:** el botón en la bandeja para volver a ordenar un registro que quedó "a mano" ya existe (ver `docs/ESTADO.md`). Falta el modelo alternativo automático si el principal falla (ítem 1.1 de `docs/propuestas/README.md`).
 - **Hecho cuando:** hay prueba contra el servidor simulado para la falla y la recuperación.
 
 ## 2. Para un piloto (semanas)

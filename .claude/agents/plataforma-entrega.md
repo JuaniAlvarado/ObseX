@@ -38,22 +38,25 @@ servidor con dirección fija en lugar del túnel rápido (`docs/HOJA_DE_RUTA.md`
 
 - La versión sale del archivo `VERSION` de la raíz: la lee `app/config.py`, y `fuentes_lanzador/comprobar_version.py`
   comprueba que `lanzador.rc` coincida.
-- Tu primera tarea: los falsos de `tests/falsos/` en Python y el enganche de unas cinco líneas en `obsex_pc.py` para
-  ejecutarlos con `sys.executable` (paso 2 de `docs/propuestas/arquitectura.md`, sección 3.3), así `prueba_escritorio.py`
-  corre en Windows.
+- Hecho: los falsos en Python (`tests/falsos/cloudflared.py`, `tests/falsos/navegador.py`) y el enganche en `obsex_pc.py`
+  (un `OBSEX_CLOUDFLARED` u `OBSEX_NAVEGADOR` que termina en `.py` se corre con `sys.executable`); `prueba_escritorio.py`
+  corre en Windows con `python -m tests escritorio`.
 - El ejecutable no tiene firma digital (Windows muestra "Windows protegió su PC"). Firmar es una decisión del equipo con costo.
 - La dirección del túnel rápido cambia en cada apertura y obliga a reimprimir los QR.
 
 ## Cómo verificás tu trabajo
 
 ```bash
-chmod +x tests/falsos/*      # los dobles son scripts de bash: correlo en Linux, WSL o la integración continua
+python -m tests escritorio acceso    # arma cada instancia con los falsos en Python, en Windows o Linux
+```
+
+A mano, con su instancia recién creada:
+
+```bash
 MODO=simulado OBSEX_DATOS=/tmp/obsex-escritorio \
-  OBSEX_CLOUDFLARED=tests/falsos/cloudflared OBSEX_NAVEGADOR=tests/falsos/navegador \
+  OBSEX_CLOUDFLARED=tests/falsos/cloudflared.py OBSEX_NAVEGADOR=tests/falsos/navegador.py \
   python obsex_pc.py --puerto 8040 &
 python tests/prueba_escritorio.py http://127.0.0.1:8040
-MODO=simulado OBSEX_DATOS=/tmp/obsex-acceso2 python obsex_pc.py --sin-tunel --puerto 8030 &
-python tests/prueba_acceso.py http://127.0.0.1:8030
 ```
 
 Lo que las pruebas no cubren (lo dice `tests/prueba_escritorio.py`: Windows, `ObseX.exe`, Chrome en modo aplicación,

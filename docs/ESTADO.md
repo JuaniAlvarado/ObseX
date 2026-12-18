@@ -1,6 +1,6 @@
 # Estado de ObseX
 
-Actualizado el 10/12/2026, al pasar el trabajo a Claude Code. Este archivo dice qué está hecho, qué está verificado de verdad
+Actualizado el 18/12/2026 (rediseño, flota e informes; publicación en GitHub). Este archivo dice qué está hecho, qué está verificado de verdad
 y qué falta. Si algo de acá cambia, actualizalo en el mismo cambio.
 
 ## De dónde sale esta carpeta
@@ -9,8 +9,8 @@ Es el proyecto completo tal como quedó después del hackathon: la versión 2.4 
 llamada a Claude, pruebas nuevas, este archivo, la hoja de ruta y el material del hackathon). Es de un equipo de tres:
 Lautaro Kidyba, Juan Ignacio Alvarado y Santiago Cheuqueta.
 
-**A decidir por el equipo:** cuál es la copia de referencia. Si se sigue trabajando acá y también en otra copia, hay que
-unificarlas antes de que se separen más.
+**Copia de referencia:** `main` en https://github.com/JuaniAlvarado/ObseX. El trabajo local se fusionó ahí el 18/12/2026
+(commit `ad9b1ce`), con los dos historiales.
 
 ## Versión
 
@@ -24,7 +24,7 @@ está en `CHANGELOG.md`, sección "Sin publicar": no hay una versión nueva publ
 - **Celular (página, sin instalar):** captura por voz o texto con foto, cola sin conexión, envío automático y sin duplicados, respuesta a la repregunta, ficha del equipo por QR con informe e instructivo 3D. "Quitar de la lista" pide confirmación si algo no llegó al servidor, lo que quedó en error dice "Requiere atención" con su botón y un 404 al consultar el estado se reenvía una vez (hito H1, sin publicar; probado solo en Chromium con micrófono simulado).
 - **Servidor:** voz a texto con ElevenLabs, estructura con Claude contra un esquema, validación, un reintento y pase a "completar a mano" si el modelo falla. Desde la bandeja, el revisor puede **Reintentar** un registro que quedó "a mano" por una falla del servicio (probado solo contra un servidor simulado y en modo de prueba; sin verificar con ElevenLabs ni Claude reales).
 - **Base de datos:** SQLite con migraciones numeradas y copia previa en `datos/copias/` (hito H4, sin publicar).
-- **Aplicación de PC:** bandeja del revisor (aprobar, corregir, descartar, resolver), equipos y hoja de QR, pestaña Celular (QR del túnel, claves, foto de fondo), apagado.
+- **Aplicación de PC:** barra lateral con Bandeja (aprobar, corregir, descartar, resolver, buscador e "Informe del caso"), Informes (período, activo, flota, equipos y caso, para imprimir o PDF, copiar o abrir en el correo), Equipos y hoja de QR, Flota (vehículos por patente con km, responsable, vencimientos de VTV/RTO, seguro y service, y fuera de servicio) y Conexión (QR del túnel, claves, foto de fondo), y apagado.
 - **Inicio de sesión:** correo habilitado y contraseña, roles operador y revisor. Sin inicio de sesión, el panel del revisor
   se protege con un PIN (en la cabecera `X-Pin`, con bloqueo por intentos; hito H3, sin publicar).
 - **Servidor solo (`iniciar.py`):** escucha únicamente en esta computadora; `--red` lo abre a la red local.
@@ -131,10 +131,11 @@ En una computadora con Windows del equipo:
 
 ## Pruebas automáticas (10/12/2026)
 
-- `python -m tests` corre las doce pruebas, en modo de prueba y sin servicios reales. Comprueba que el servidor que contesta sea
+- `python -m tests` corre los catorce conjuntos (`python -m tests --lista` los muestra), en modo de prueba y sin servicios reales. Comprueba que el servidor que contesta sea
   la instancia que levantó; lo repetido entre pruebas está en `tests/comun.py`.
 - La integración continua está configurada para correr lo mismo en Linux y en Windows (`.github/workflows/pruebas.yml`) y guardar
-  la salida como artefacto si algo falla. No hay registro de una ejecución en GitHub (el repositorio no se publicó).
+  la salida (en `runner.temp/registros-pruebas`, fuera del proyecto) como artefacto si algo falla. El repositorio está publicado
+  en https://github.com/JuaniAlvarado/ObseX. Última ejecución de Actions sobre `main` (commit `3c52c89`, 18/12/2026): suite completa en verde en Ubuntu y en Windows, y chequeos estáticos en verde.
 - El 10/12/2026, sobre la rama `equipo-y-propuestas` (commit `b881cd6`), dieron 512 chequeos bien en las 12 pruebas, en
   Windows 11 con Python 3.14: llamadas externas 49, modelo sin forzar 8, modo de prueba 46, configuración 8, migraciones 44,
   rutas 7, conjunto de IA 66, API 88, navegador 104, cliente v0 13, acceso 59, escritorio 20. Es una corrida de

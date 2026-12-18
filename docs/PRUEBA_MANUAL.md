@@ -20,13 +20,13 @@ fecha. Cuando un caso pasa, quien lo probó (o producto-docs) mueve ese punto de
   siempre primero (regla 5).
 
 Preparación común: abrir la aplicación de PC (`ObseX.exe` o `python obsex_pc.py`) con `cloudflared` instalado, esperar la
-dirección del túnel en la pestaña **Celular** y tener a mano el QR de esa pestaña.
+dirección del túnel en la sección **Conexión** y tener a mano el QR de esa sección.
 
 ## 1. Android (Chrome)
 
 | Código | Pasos | Resultado esperado |
 |---|---|---|
-| AND-1 | Con datos móviles, escanear el QR de la pestaña Celular con la cámara. | Abre ObseX por https en Chrome, sin aviso de certificado. Se ve la pantalla de registro. |
+| AND-1 | Con datos móviles, escanear el QR de la sección Conexión con la cámara. | Abre ObseX por https en Chrome, sin aviso de certificado. Se ve la pantalla de registro. |
 | AND-2 | Si el ingreso está activado: entrar con un correo habilitado y la contraseña. Cerrar Chrome y volver a abrir. | Entra; el correo queda recordado. Una contraseña errada muestra el error, no se traba. |
 | AND-3 | Tocar grabar. Aceptar el permiso del micrófono. Contar un relato de 20 a 30 s. Enviar. | Pide permiso una sola vez; graba con el contador; el registro aparece en la bandeja de la PC. **[real]** la transcripción se lee coherente con lo dicho. |
 | AND-4 | Sacar una foto desde la pantalla de registro y enviar. | La foto llega a la bandeja, reducida, sin girar. |
@@ -40,7 +40,7 @@ dirección del túnel en la pestaña **Celular** y tener a mano el QR de esa pes
 
 | Código | Pasos | Resultado esperado |
 |---|---|---|
-| IOS-1 | Escanear el QR de la pestaña Celular con la cámara del iPhone. | Abre en Safari por https. |
+| IOS-1 | Escanear el QR de la sección Conexión con la cámara del iPhone. | Abre en Safari por https. |
 | IOS-2 | Ingreso como en AND-2. | Igual que en Android. |
 | IOS-3 | Grabar un relato en Safari. Aceptar el permiso del micrófono. Enviar. | Graba (el formato que entregue Safari es aceptado por el servidor) y el registro llega. **[real]** ElevenLabs transcribe el audio de Safari. |
 | IOS-4 | Mirar los paneles sobre la foto de fondo (efecto de vidrio). | El desenfoque se ve; si no, el texto sigue legible sobre el fondo. |
@@ -52,7 +52,7 @@ dirección del túnel en la pestaña **Celular** y tener a mano el QR de esa pes
 
 | Código | Pasos | Resultado esperado |
 |---|---|---|
-| QR-1 | En **Equipos y QR**, imprimir la hoja de QR en una impresora común, en A4, en blanco y negro. | Cada etiqueta sale completa, con el QR y el nombre del equipo legibles. |
+| QR-1 | En **Equipos** (y en **Flota**, para las etiquetas de los vehículos), usar **Imprimir hoja de QR** en una impresora común, en A4, en blanco y negro. | Cada etiqueta sale completa, con el QR y el nombre del equipo legibles. |
 | QR-2 | Escanear tres etiquetas con la cámara de un Android y de un iPhone, a 20 cm y a 1 m, con luz de día y con poca luz. | Abre ObseX con el equipo ya elegido. Anotar a qué distancia y con qué luz deja de leer. |
 | QR-3 | Con el celular que ya abrió ObseX una vez con conexión, en modo avión, escanear una etiqueta. | Abre sin conexión y reconoce el equipo (`docs/GUIA.md`, sección 4). |
 | QR-4 | Escanear una etiqueta arrugada, mojada o con polvo y otra pegada sobre una superficie curva. | Anotar si lee. Sirve para decidir material y tamaño de la etiqueta. |
@@ -99,8 +99,8 @@ En una computadora con Windows 10 u 11 que no tenga Python instalado (o una máq
 | WIN-1 | Descargar `ObseX-Windows.zip` de la Release, descomprimir la carpeta completa y abrir `ObseX.exe`. | Si aparece "Windows protegió su PC", se abre con **Más información → Ejecutar de todas formas**. Abre la ventana de la aplicación. |
 | WIN-2 | Abrir `ObseX.exe` desde adentro del `.zip`, sin descomprimir. | Avisa que faltan archivos; no queda colgado. |
 | WIN-3 | Con Chrome instalado, y en otra prueba solo con Edge. | La ventana abre en modo aplicación con el navegador que haya. |
-| WIN-4 | Con `cloudflared` instalado y sin instalar. | Con él, la pestaña Celular muestra la dirección https y el QR; sin él, explica cómo instalarlo. |
-| WIN-5 | Cargar las claves desde la pestaña Celular y "Ya las guardé: recargar". | La aplicación informa los dos servicios en modo real sin reiniciar. |
+| WIN-4 | Con `cloudflared` instalado y sin instalar. | Con él, la sección Conexión muestra la dirección https y el QR; sin él, explica cómo instalarlo. |
+| WIN-5 | Cargar las claves desde la sección Conexión y "Ya las guardé: recargar". | La aplicación informa los dos servicios en modo real sin reiniciar. |
 | WIN-6 | **[real]** Grabar un relato desde un celular por el túnel. | La ficha ordenada por Claude aparece en la bandeja, sin pasar a "completar a mano". Si pasa, copiar el campo `error`. |
 | WIN-7 | Primera apertura con datos nuevos: definir la contraseña; en otra prueba, "Ahora no". | Ofrece definirla; con "Ahora no" todo anda con el PIN del revisor. |
 | WIN-8 | Apagar con el botón **Apagar ObseX** y, en otra prueba, cerrando la ventana. | No quedan procesos de ObseX ni de `cloudflared` en el Administrador de tareas. |

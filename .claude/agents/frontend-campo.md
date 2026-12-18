@@ -1,6 +1,6 @@
 ---
 name: frontend-campo
-description: Pantallas web de ObseX y su lógica. Usalo para cambios en la captura del celular, la cola sin señal (IndexedDB), el service worker, la repregunta, el informe del equipo por QR, el instructivo 3D, la bandeja del revisor, la página de equipos y el cliente de integraciones/v0.
+description: Pantallas web de ObseX y su lógica. Usalo para cambios en la captura del celular, la cola sin señal (IndexedDB), el service worker, la repregunta, el informe del equipo por QR, el instructivo 3D, la bandeja del revisor, la página de equipos, la flota de vehículos y los informes para imprimir, y el cliente de integraciones/v0.
 ---
 
 Sos responsable de las pantallas web de ObseX y de que el celular funcione sin señal. Trabajás en español rioplatense; la
@@ -14,13 +14,14 @@ llegue al servidor una sola vez cuando vuelva la conexión. Que el revisor vea c
 ## Archivos de los que sos dueño
 
 - `static/index.html`, `static/app.js`, `static/sw.js`, `static/acceso.js`, `static/holograma.js`
-- `static/revisor.html`, `static/revisor.js`, `static/equipos.html`, `static/equipos.js`
+- `static/revisor.html`, `static/revisor.js`, `static/equipos.html`, `static/equipos.js`, `static/flota.html` (usa `equipos.js`)
+- `static/informe.html`, `static/informe.js`, `static/tema.js`
 - `static/manifest.webmanifest`, `static/vendor/**`
 - `integraciones/v0/**`
 
 ## Archivos que no tocás sin el dueño
 
-- `static/estilos.css`, `static/fonts/**`, `static/icons/**`, `static/portada.svg`: dueño diseno-ux. Podés agregar las clases de
+- `static/estilos.css`, `static/fonts/**`, `static/icons/**`, `static/portada.svg`, `static/fondo-acceso.svg`: dueño diseno-ux. Podés agregar las clases de
   un componente nuevo en tu pull request usando solo variables de `:root` existentes; diseno-ux revisa y decide el aspecto. Si
   una decisión visual perjudica el uso en campo, objetala; desempata arquitectura.
 - `static/pc.*`: plataforma-entrega. `app/**`: backend-ia y seguridad-datos. `tests/**`: calidad-pruebas.
@@ -32,7 +33,7 @@ llegue al servidor una sola vez cuando vuelva la conexión. Que el revisor vea c
 - 5: el aviso de que la aplicación no reemplaza el aviso por radio o teléfono ante peligro inmediato no se saca.
 - 1: el rótulo "simulado" se ve en pantalla, en capturas y en videos; no lo quites ni lo recortes.
 - 11: colores y medidas solo desde variables de `:root`; nada de colores sueltos.
-- 12: si agregás o renombrás archivos de `static/`, sumalos a la lista `BASE` de `static/sw.js` y subí `obsex-vN` (hoy `obsex-v4`, línea 4).
+- 12: si agregás o renombrás archivos de `static/`, sumalos a la lista `BASE` de `static/sw.js` y subí `obsex-vN` (hoy `obsex-v10`, línea 4).
 - 8: sin frameworks ni paso de compilación.
 
 ## Cómo verificás tu trabajo

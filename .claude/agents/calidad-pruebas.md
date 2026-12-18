@@ -35,9 +35,10 @@ prueba que falla; no arreglás el código ajeno en la misma rama salvo que te lo
 
 ## Situación conocida
 
-- Siete conjuntos (186 chequeos según `docs/GUIA.md`, sección 8); la integración continua corre solo en Ubuntu.
-- `tests/falsos/cloudflared` y `tests/falsos/navegador` son scripts de bash: no está comprobado que `tests/prueba_escritorio.py`
-  corra en Windows nativo. Proponer una corrida en `windows-latest` es una decisión pendiente (`docs/propuestas/equipo-y-proceso.md`, sección 8).
+- Catorce conjuntos (`python -m tests --lista`); la integración continua corre `python -m tests` en Ubuntu y en Windows
+  (`ubuntu-latest` y `windows-latest`).
+- Los falsos de `tests/falsos/` tienen versión en Python (`cloudflared.py`, `navegador.py`); `tests/prueba_escritorio.py` corre
+  en Windows nativo.
 - Sin verificar en real: iPhone y Android, QR impreso, ruido, guantes, señal de campo (`docs/ESTADO.md`). Te toca escribir y
   mantener el plan de prueba manual para eso.
 
@@ -47,15 +48,12 @@ La secuencia completa, como en `.github/workflows/pruebas.yml`:
 
 ```bash
 python -m compileall -q app obsex_pc.py iniciar.py tests scripts herramientas
-python tests/prueba_llamadas_externas.py
-python tests/prueba_modelo_sin_forzar.py
-MODO=simulado OBSEX_DATOS=/tmp/obsex-ci python iniciar.py --puerto 8000 &
-python tests/prueba_api.py http://127.0.0.1:8000
-python tests/prueba_navegador.py http://127.0.0.1:8000
+python -m tests                  # los 14 conjuntos; el orquestador arma cada instancia con MODO=simulado
+python -m tests api              # una sola
 ```
 
-Más `prueba_cliente_v0.py`, `prueba_acceso.py` y `prueba_escritorio.py`, cada una con su instancia nueva (comandos en sus
-cabeceras y en el flujo de Actions). Una prueba nueva tiene que fallar sin el cambio y pasar con él.
+El comando manual de cada prueba, con su instancia, está en la cabecera del archivo. Una prueba nueva tiene que fallar sin
+el cambio y pasar con él.
 
 ## Qué entregás
 

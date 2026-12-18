@@ -27,10 +27,12 @@ python tests/prueba_modelo_sin_forzar.py                       # modelo que rech
 MODO=simulado OBSEX_DATOS=/tmp/obsex-a python iniciar.py &     # carpeta de datos vacía
 python tests/prueba_api.py http://127.0.0.1:8000
 python tests/prueba_navegador.py http://127.0.0.1:8000
+python -m tests                                                # los 14 conjuntos (--lista los muestra)
 ```
 
 `tests/prueba_acceso.py`, `tests/prueba_escritorio.py` y `tests/prueba_cliente_v0.py` necesitan cada una su propia instancia
-recién creada: el comando exacto está en la cabecera de cada archivo y en `.github/workflows/pruebas.yml`.
+recién creada: el comando exacto está en la cabecera de cada archivo, y `python -m tests` las arma solas
+(es lo que corre `.github/workflows/pruebas.yml`, en Linux y Windows).
 `tests/prueba_claves.py` es la única que llama a los servicios reales: no la corras sin que te lo pidan.
 
 ## Mapa del código
@@ -40,10 +42,12 @@ recién creada: el comando exacto está en la cabecera de cada archivo y en `.gi
 - `app/servicios/`: la lógica, sin FastAPI (procesamiento, registros, revisión, equipos, CSV, archivos); los rechazos son `Rechazo`. Capas en un solo sentido: `main.py` → `rutas/` → `servicios/` → `bd/` (ADR 0009).
 - `app/ia.py`: voz a texto y estructura del relato con `urllib`; modo de prueba; validación contra el esquema y pase a "a mano".
 - `app/acceso.py`: correos habilitados, contraseña (PBKDF2), sesiones en memoria y bloqueo por intentos.
-- `app/bd/`: SQLite (`registros`, `observaciones`, `equipos`): conexión (`conexion.py`), migraciones numeradas con copia previa (`esquema.py`, `migraciones/`) y las consultas de cada tabla, con los equipos de ejemplo. `app/config.py`: `.env` y modos. `app/validar.py`: validador del esquema. `app/pc.py`: estado que comparte el servidor con la aplicación de PC.
+- `app/bd/`: SQLite (`registros`, `observaciones`, `equipos`): conexión (`conexion.py`), migraciones numeradas con copia previa (`esquema.py`, `migraciones/`: `0001` esquema 2.4.1, `0002` flota, que suma a `equipos` clase, km, responsable y vencimientos) y las consultas de cada tabla, con los equipos y vehículos de ejemplo (patentes ficticias). `app/config.py`: `.env` y modos. `app/validar.py`: validador del esquema. `app/pc.py`: estado que comparte el servidor con la aplicación de PC.
 - `prompts/`: instrucciones del modelo y `esquema_respuesta.json`, que es la fuente de verdad de los campos de la ficha.
 - `static/`: interfaz sin frameworks ni paso de compilación. `index.html` + `app.js` (celular), `revisor.*` (bandeja),
-  `equipos.*` (equipos y QR), `pc.*` (aplicación de PC), `acceso.js` (ingreso), `holograma.js` (instructivo 3D), `sw.js`, `estilos.css`.
+  `equipos.*` (equipos y QR), `flota.html` (vehículos; usa `equipos.js`), `informe.*` (informes para imprimir, PDF o correo),
+  `pc.*` (aplicación de PC), `acceso.js` (ingreso), `tema.js` (tema sol o noche), `holograma.js` (instructivo 3D), `sw.js`,
+  `estilos.css`, `fondo-acceso.svg` y `portada.svg`.
 - `obsex_pc.py`: arranca el servidor, el túnel de `cloudflared` y la ventana (Chrome o Edge en modo aplicación).
 - `fuentes_lanzador/`: fuente de `ObseX.exe`. El paquete de Windows (`runtime/` y el `.exe`) va como Release, no se versiona.
 - `integraciones/v0/`: cliente para conectar una interfaz hecha en v0. `herramientas/video/`: guiones del video de demostración.
@@ -72,7 +76,7 @@ recién creada: el comando exacto está en la cabecera de cada archivo y en `.gi
 
 ## Git
 
-- Esta carpeta puede llegar sin historial de git: si no hay repositorio, inicializalo antes del primer cambio. Dónde se publica lo decide el equipo; no lo subas a ninguna cuenta sin que te lo pidan.
+- Esta carpeta puede llegar sin historial de git: si no hay repositorio, inicializalo antes del primer cambio. El repositorio está publicado en https://github.com/JuaniAlvarado/ObseX (remoto de referencia); no lo subas a otra cuenta ni empujes sin que te lo pidan.
 - Una rama por cambio y pull request a `main`. El flujo de pruebas para GitHub Actions está en `.github/workflows/pruebas.yml`.
 - Mensajes de commit en español, en infinitivo ("Agregar…", "Corregir…").
 - Si cambia el comportamiento, actualizá `docs/GUIA.md` y `docs/ESTADO.md` en el mismo cambio.

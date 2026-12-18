@@ -40,6 +40,10 @@ tenés un `.env` con claves en la carpeta, igual definí `MODO=simulado` para to
 
 ## 3. Correr las pruebas
 
+Todo de una vez, en cualquier sistema: `python -m tests` (los catorce conjuntos; `python -m tests --lista` los muestra y
+`python -m tests api navegador` corre solo algunos). Arma cada instancia con sus datos temporales y su puerto. Abajo, cómo
+correrlas a mano.
+
 Todas corren en modo de prueba, sin servicios reales. Usá siempre una carpeta de datos propia y vacía (`OBSEX_DATOS`), nunca
 `datos/`. **No corras `tests/prueba_claves.py`**: es la única que llama a ElevenLabs y a la API de Claude, y solo se usa si el
 equipo lo pide.
@@ -81,20 +85,21 @@ Para empezar de cero, cerrá el servidor y borrá la carpeta de `OBSEX_DATOS` (o
 ### Pruebas con instancia propia
 
 `tests/prueba_acceso.py`, `tests/prueba_escritorio.py` y `tests/prueba_cliente_v0.py` necesitan cada una una instancia recién
-creada, con su carpeta de datos vacía y su puerto. El comando exacto está en la cabecera de cada archivo y en
-`.github/workflows/pruebas.yml`. Ejemplo para el inicio de sesión, en Linux:
+creada, con su carpeta de datos vacía y su puerto. El comando exacto está en la cabecera de cada archivo. Lo más simple es
+`python -m tests acceso` (o el nombre que corresponda), que arma la instancia sola. Ejemplo a mano para el inicio de sesión, en Linux:
 
 ```bash
 MODO=simulado OBSEX_DATOS=/tmp/obsex-acceso python obsex_pc.py --sin-tunel --puerto 8030 &
 python tests/prueba_acceso.py http://127.0.0.1:8030
 ```
 
-`tests/prueba_escritorio.py` usa los dobles de `tests/falsos/`, que son scripts de bash: corrélo en Linux, macOS, WSL o dejá
-que lo corra la integración continua. En Windows nativo no está comprobado que funcione.
+`tests/prueba_escritorio.py` usa los dobles de `tests/falsos/`: en Python (`cloudflared.py`, `navegador.py`, que `obsex_pc.py`
+corre con el mismo Python) y en bash. `python -m tests escritorio` elige los de Python y corre también en Windows.
 
 ### Integración continua
 
-`.github/workflows/pruebas.yml` corre todo lo anterior en cada pull request y en cada push a `main`, sobre Ubuntu. Un pull
+`.github/workflows/pruebas.yml` corre `python -m tests` (los catorce conjuntos) en cada pull request y en cada push a `main`,
+en Ubuntu y en Windows; si algo falla, sube los registros como artefacto. Un pull
 request no se fusiona con la integración continua en rojo.
 
 ## 4. Ramas
@@ -135,7 +140,7 @@ Un pull request está listo cuando cumple la definición de terminado de `docs/p
 ## 7. Documentación y versión
 
 - Si cambia el comportamiento, en el mismo pull request: `docs/GUIA.md` y `docs/ESTADO.md`.
-- Cada cambio suma una línea en la sección "Sin publicar" de `CHANGELOG.md` (cuando exista; ver la propuesta, sección 7).
+- Cada cambio suma una línea en la sección "Sin publicar" de `CHANGELOG.md`.
 - Las decisiones que cuestan revertir van en `docs/decisiones/` con la plantilla de `docs/decisiones/README.md`.
 - Si agregás o renombrás archivos de `static/`, sumalos a la lista de `static/sw.js` y subí el número de `obsex-vN`.
 
