@@ -41,13 +41,14 @@ jobs:
         run: python -m compileall -q app obsex_pc.py iniciar.py tests scripts herramientas
 
       - name: Pruebas (python -m tests)
-        run: python -m tests --registros registros-pruebas
+        # Los registros van fuera del proyecto: prueba_config exige que la raíz no cambie mientras corre.
+        run: python -m tests --registros "${{ runner.temp }}/registros-pruebas"
 
       - name: Subir los registros si algo falló
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: registros-pruebas-${{ matrix.os }}
-          path: registros-pruebas/
+          path: ${{ runner.temp }}/registros-pruebas/
           if-no-files-found: warn
           retention-days: 14
