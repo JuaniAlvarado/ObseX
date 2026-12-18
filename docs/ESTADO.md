@@ -113,6 +113,15 @@ En una computadora con Windows del equipo:
 - **IA proactiva (H28 a H31):** solo diseño. ADR 0020 a 0024, contratos, prototipos y conjunto de evaluación ficticio; las
   historias y métricas están en `docs/producto/`. **Nada de eso existe en el código.**
 
+## Rediseño, flota e informes (18/12/2026, sin publicar todavía)
+
+- **Ingreso:** sin reloj ni fecha; fondo fijo (`static/fondo-acceso.svg`, dibujo propio, con `portada.jpg` encima si existe) y la tarjeta de vidrio casi opaca, con alternativa sólida si el navegador no tiene `backdrop-filter`.
+- **Aplicación de PC:** barra lateral oscura con grupos (Operación, Activos, Ajustes), íconos de línea, estado de la IA, la voz y el celular abajo. Cabeceras de las pantallas más bajas y con los controles en una fila. El rótulo "Simulado" quedó como una insignia sólida, igual de visible.
+- **Flota:** migración `0002_flota` (solo agrega columnas a `equipos`: clase, marca, modelo, año, km, responsable, vencimientos de VTV/RTO, seguro y service, fuera de servicio). Los vehículos son filas de `equipos` con `clase='vehiculo'` y la patente como código, así reusan el QR, el informe público y `registros.equipo`. Rutas nuevas, solo para el revisor: `GET /api/activos` y `DELETE /api/equipos/{codigo}`. `/api/equipos` sigue público y no muestra responsable, km ni vencimientos. Tres vehículos de ejemplo con patentes ficticias (ZZ901AA a ZZ903AA). En el celular, los vehículos van en su propio grupo, el QR avisa si está fuera de servicio y el instructivo es una recorrida previa al uso.
+- **Informes:** `static/informe.html` (período, activo, flota, equipos y caso), para imprimir o guardar en PDF, copiar o abrir en el correo. Sin envío por SMTP.
+- **Cómo se probó:** `tests/prueba_migraciones.py` (con la sección 0002 y su `bajar()`), los chequeos de `herramientas/ci/`, los contratos, y a mano en el panel del navegador en modo de prueba: ingreso en los dos temas, bandeja, informe de un caso y de flota, alta de un vehículo y el QR de un vehículo en tamaño de celular.
+- **Sin verificar:** impresión real en papel y el PDF en Safari; el `mailto:` con Outlook y Gmail web; la migración sobre una base real de un usuario.
+
 ## Base con versión y partición del servidor (hito H4, 10/12/2026, sin publicar todavía)
 
 - **Qué pasaba:** la base no tenía número de versión; al arrancar se agregaban columnas "si faltaban", sin copia previa y sin forma de deshacer un cambio a medias. Todo el servidor estaba en un solo archivo, `app/main.py`.

@@ -9,7 +9,8 @@ Los archivos de texto se miden con fin de línea \\n, así da lo mismo en Linux 
 from comun import argumentos, Informe, es_binario
 
 # Medido el 10/12/2026 sobre equipo-y-propuestas (18147db). Subirlo es una decisión: anotá fecha y motivo.
-BASE_BYTES = 324_889
+# 18/12/2026: sube por el módulo de flota, la página de informes, el fondo fijo del ingreso y los estilos de escritorio.
+BASE_BYTES = 403_200
 MARGEN = 0.15
 
 

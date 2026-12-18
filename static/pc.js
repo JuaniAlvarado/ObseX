@@ -1,6 +1,6 @@
 'use strict';
-/* ObseX, aplicación de PC: una ventana con la bandeja del revisor, los equipos y la conexión con el celular.
-   Las pantallas de bandeja y equipos son las mismas páginas del servidor, mostradas adentro. */
+/* ObseX, aplicación de PC: una ventana con la bandeja del revisor, los informes, los equipos, la flota y la conexión con el
+   celular. Bandeja, informes, equipos y flota son las mismas páginas del servidor, mostradas adentro. */
 const $ = (id) => document.getElementById(id);
 function el(tag, props, ...hijos) {
   const n = document.createElement(tag);
@@ -15,7 +15,8 @@ function el(tag, props, ...hijos) {
 let _toast;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(_toast); _toast = setTimeout(() => { t.hidden = true; }, 3200); }
 
-const VISTAS = { bandeja: '/revisor.html?app=1', equipos: '/equipos.html?app=1' };
+const VISTAS = { bandeja: '/revisor.html?app=1', informes: '/informe.html?app=1', equipos: '/equipos.html?app=1', flota: '/flota.html?app=1' };
+const TITULOS = { bandeja: 'Bandeja de revisión', informes: 'Informes', equipos: 'Equipos', flota: 'Flota' };
 let vista = 'bandeja';
 function ir(v) {
   vista = v;
@@ -23,9 +24,16 @@ function ir(v) {
   const marco = $('marco');
   marco.hidden = v === 'celular';
   $('vista-celular').hidden = v !== 'celular';
-  if (VISTAS[v] && !marco.src.endsWith(VISTAS[v])) { marco.src = VISTAS[v]; marco.title = v === 'bandeja' ? 'Bandeja del revisor' : 'Equipos y QR'; }
+  if (VISTAS[v] && !marco.src.endsWith(VISTAS[v])) { marco.src = VISTAS[v]; marco.title = TITULOS[v]; }
 }
 document.querySelectorAll('#pc-nav button').forEach((b) => b.addEventListener('click', () => ir(b.dataset.v)));
+// las páginas de adentro piden cambiar de sección (por ejemplo, la bandeja abre el informe de un caso)
+window.ObsexPC = {
+  ir(v, consulta) {
+    ir(v);
+    if (VISTAS[v] && consulta) { $('marco').src = VISTAS[v] + '&' + consulta; }
+  },
+};
 
 function svgQR(texto) {
   const qr = qrcode(0, 'M'); qr.addData(texto); qr.make();
@@ -59,10 +67,11 @@ async function refrescar() {
   // columna izquierda
   $('pc-pend').hidden = !g.pendientes; $('pc-pend').textContent = g.pendientes;
   $('pc-alerta').hidden = iaReal && vozReal && t.estado === 'activo';
+  // estado en tres renglones cortos; lo simulado lleva punto ámbar y la palabra (regla 1)
   $('pc-estado').replaceChildren(
-    el('span', { class: 'chip ' + (iaReal ? 'red on' : 'simulado') }, iaReal ? 'IA: ' + e.modelo : 'IA simulada'),
-    el('span', { class: 'chip ' + (vozReal ? 'red on' : 'simulado') }, vozReal ? 'Voz: ' + e.stt_modelo : 'Voz sin clave'),
-    el('span', { class: 'chip ' + (t.estado === 'activo' ? 'red on' : t.estado === 'iniciando' ? 'neutro' : 'simulado') },
+    el('span', { class: 'pc-est ' + (iaReal ? 'on' : 'prueba'), title: iaReal ? 'Modelo: ' + e.modelo : 'Modo de prueba: la ficha sale de reglas simples' }, iaReal ? 'IA conectada' : 'IA simulada'),
+    el('span', { class: 'pc-est ' + (vozReal ? 'on' : 'prueba'), title: vozReal ? 'Modelo: ' + e.stt_modelo : 'Falta la clave de ElevenLabs' }, vozReal ? 'Voz conectada' : 'Voz sin clave'),
+    el('span', { class: 'pc-est ' + (t.estado === 'activo' ? 'on' : '') },
       t.estado === 'activo' ? 'Celular: conectado' : t.estado === 'iniciando' ? 'Celular: abriendo túnel…' : 'Celular: sin dirección https'));
   // vista Celular: QR y dirección
   $('qr-cel').replaceChildren(url ? svgQR(url) : el('div', { class: 'pc-sin-qr' }, t.estado === 'iniciando' ? 'Abriendo el túnel…' : 'Todavía no hay dirección para el celular'));
@@ -146,6 +155,7 @@ $('foto-quitar').addEventListener('click', async () => {
    y ofrece activarla (la primera vez lo pregunta sola). */
 function pintarSesion(s) {
   $('pc-usuario').hidden = !s;
+  $('pc-salir').hidden = !s;
   $('pc-activar').hidden = !!s;
   if (!s) return;
   $('pc-avatar').textContent = (s.nombre || '?').trim()[0].toUpperCase();

@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .conexion import ahora, ruta_base
-from .equipos import EQUIPOS_DEMO
+from .equipos import EQUIPOS_DEMO, VEHICULOS_DEMO
 from .migraciones import MIGRACIONES
 
 
@@ -159,7 +159,7 @@ def _avisar_hashes(c, migraciones):
 
 
 def _cargar_demo(c):
-    """Los equipos de ejemplo no son una migración: se cargan después de migrar, solo si la tabla está vacía."""
+    """Los equipos y vehículos de ejemplo no son una migración: se cargan después de migrar, solo si la tabla está vacía."""
     if c.execute("SELECT COUNT(*) FROM equipos").fetchone()[0]:
         return 0
     c.execute("BEGIN IMMEDIATE")
@@ -167,11 +167,14 @@ def _cargar_demo(c):
         if c.execute("SELECT COUNT(*) FROM equipos").fetchone()[0] == 0:
             c.executemany("INSERT INTO equipos (codigo, nombre, tipo, ubicacion, creado) VALUES (?,?,?,?,?)",
                           [(*e, ahora()) for e in EQUIPOS_DEMO])
+            if "clase" in {f[1] for f in c.execute("PRAGMA table_info(equipos)").fetchall()}:
+                c.executemany("INSERT INTO equipos (codigo, nombre, tipo, ubicacion, modelo, anio, km, clase, fuera_servicio, creado) "
+                              "VALUES (?,?,?,?,?,?,?,'vehiculo',0,?)", [(*v, ahora()) for v in VEHICULOS_DEMO])
         c.execute("COMMIT")
     except BaseException:
         c.execute("ROLLBACK")
         raise
-    return len(EQUIPOS_DEMO)
+    return len(EQUIPOS_DEMO) + len(VEHICULOS_DEMO)
 
 
 def iniciar(ruta=None, migraciones=MIGRACIONES, cargar_demo=True):
@@ -191,7 +194,9 @@ def iniciar(ruta=None, migraciones=MIGRACIONES, cargar_demo=True):
             aplicadas = aplicar(c, migraciones, copia)
         else:
             _avisar_hashes(c, migraciones)
-        if cargar_demo:
+        # Los ejemplos van solo en una base que arranca de cero (versión 0). Desde que existe la baja de activos, la tabla
+        # puede quedar vacía a propósito: si se cargaran "cuando está vacía", volverían a aparecer en cada arranque.
+        if cargar_demo and desde == 0:
             _cargar_demo(c)
         return {"desde": desde, "hasta": version(c), "copia": copia, "aplicadas": aplicadas, "escrituras": c.total_changes}
     finally:

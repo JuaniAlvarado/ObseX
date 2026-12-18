@@ -119,6 +119,19 @@
           texto: 'Ruido distinto al habitual, olor a quemado, o la caja de bornes abierta o con cables a la vista.' },
       ],
     },
+    // vehículos: recorrida previa al uso, como en las inspecciones de flota (cualquier tipo de vehículo usa esta)
+    vehiculo: {
+      titulo: 'Antes de salir',
+      modelo: null,
+      pasos: [
+        { titulo: 'Alrededor', punto: null, partes: [], texto: 'Golpes nuevos, vidrios rotos, espejos y patente. Mirá debajo: manchas de aceite, combustible o agua.' },
+        { titulo: 'Neumáticos', punto: null, partes: [], texto: 'Presión a la vista, cortes o bultos, tuercas completas y la rueda de auxilio.' },
+        { titulo: 'Luces', punto: null, partes: [], texto: 'Posición, bajas, altas, giros, freno y marcha atrás. Baliza giratoria si el vehículo la lleva.' },
+        { titulo: 'Frenos y tablero', punto: null, partes: [], texto: 'Freno firme y de mano. Testigos encendidos en el tablero al arrancar el motor.' },
+        { titulo: 'Seguridad', punto: null, partes: [], texto: 'Cinturones, matafuego cargado y vigente, botiquín, balizas triangulares y arresta llamas si corresponde.' },
+        { titulo: 'Carga y documentación', punto: null, partes: [], texto: 'Carga sujeta. VTV o RTO, seguro y cédula a bordo. Si algo falla, registralo antes de salir.' },
+      ],
+    },
     generico: {
       titulo: 'Qué mirar',
       modelo: null,

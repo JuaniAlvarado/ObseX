@@ -488,7 +488,11 @@ function irATab(t) { eq.tab = t; pintarEquipo(); }
 function pintarEquipo() {
   const e = equipoActual();
   const sel = $('equipo');
-  const ops = [el('option', { value: '' }, 'Sin equipo')].concat(eq.lista.map((x) => el('option', { value: x.codigo }, x.codigo + ' · ' + x.nombre)));
+  const opcion = (x) => el('option', { value: x.codigo }, x.codigo + ' · ' + x.nombre + (x.fuera_servicio ? ' (fuera de servicio)' : ''));
+  const vehiculos = eq.lista.filter((x) => x.clase === 'vehiculo'), equipos = eq.lista.filter((x) => x.clase !== 'vehiculo');
+  const ops = [el('option', { value: '' }, 'Sin equipo ni vehículo')].concat(vehiculos.length
+    ? [el('optgroup', { label: 'Equipos' }, equipos.map(opcion)), el('optgroup', { label: 'Vehículos' }, vehiculos.map(opcion))]
+    : equipos.map(opcion));
   if (e && e.desconocido) ops.push(el('option', { value: e.codigo }, e.codigo + ' (sin datos en este celular)'));
   sel.replaceChildren(...ops); sel.value = eq.codigo;
   $('equipo-cab').hidden = !e;
@@ -496,7 +500,9 @@ function pintarEquipo() {
   if (e) {
     $('eq-codigo').textContent = e.codigo;
     $('eq-nombre').textContent = e.nombre;
-    $('eq-ubic').textContent = e.desconocido ? 'No figura en la lista guardada en este celular. Igual podés registrar.' : (e.ubicacion || '');
+    // fuera de servicio lo decide una persona en la PC; acá solo se avisa (y se puede registrar igual)
+    $('eq-ubic').textContent = e.desconocido ? 'No figura en la lista guardada en este celular. Igual podés registrar.'
+      : [e.fuera_servicio ? 'Fuera de servicio: no usar hasta repararlo' : '', e.ubicacion || ''].filter(Boolean).join(' · ');
   }
   document.querySelectorAll('#eq-tabs button').forEach((b) => b.classList.toggle('act', b.dataset.t === eq.tab));
   $('tab-registrar').hidden = eq.tab !== 'registrar';
@@ -534,19 +540,20 @@ function pintarInforme(inf, guardado, propios) {
   firmaInforme = firma;
   // Informe del QR: lo ve cualquiera que escanee. Solo resumen, prioridad, estado y fecha; ningún nombre de persona,
   // aunque la API llegara a mandar uno (mismo criterio que app/main.py y tests/prueba_api.py).
-  const hijos = [el('h2', {}, 'Condiciones registradas en este equipo')];
+  const deQue = (equipoActual() || {}).clase === 'vehiculo' ? 'este vehículo' : 'este equipo';
+  const hijos = [el('h2', {}, 'Condiciones registradas en ' + deQue)];
   if (propios) hijos.push(el('p', { class: 'pie-reg' }, 'Tenés ' + propios + (propios === 1 ? ' registro' : ' registros') + ' de este equipo en el celular, sin enviar.'));
   if (!inf) {
     hijos.push(el('p', { class: 'suave' }, 'Sin conexión. El informe se ve cuando haya señal.'));
   } else {
     const t = inf.totales || {};
     if (guardado) hijos.push(el('p', { class: 'pie-reg' }, 'Sin conexión: se muestra lo guardado a las ' + hora(inf.guardado_en) + '.'));
-    if (t.urgentes_abiertas) hijos.push(el('div', { class: 'avisar' }, 'Hay una condición de peligro inmediato abierta en este equipo.'));
+    if (t.urgentes_abiertas) hijos.push(el('div', { class: 'avisar' }, 'Hay una condición de peligro inmediato abierta en ' + deQue + '.'));
     hijos.push(el('p', { class: 'totales' },
       el('span', { class: 'chip' }, (t.abiertas || 0) + (t.abiertas === 1 ? ' abierta' : ' abiertas')), ' ',
       el('span', { class: 'chip neutro' }, (t.en_revision || 0) + ' en revisión'), ' ',
       el('span', { class: 'chip neutro' }, (t.resueltas || 0) + (t.resueltas === 1 ? ' resuelta' : ' resueltas'))));
-    if (!inf.items.length) hijos.push(el('p', { class: 'suave' }, 'No hay condiciones registradas en este equipo.'));
+    if (!inf.items.length) hijos.push(el('p', { class: 'suave' }, 'No hay condiciones registradas en ' + deQue + '.'));
     inf.items.forEach((it) => hijos.push(el('div', { class: 'obs' + (it.estado === 'resuelta' ? ' resuelta' : '') },
       el('p', {}, it.urgente && it.estado !== 'resuelta' ? [el('span', { class: 'chip urgente' }, 'AVISAR YA'), ' '] : null,
         el('span', { class: 'chip ' + it.prioridad }, 'Prioridad ' + it.prioridad), ' ', el('span', { class: 'chip neutro' }, ESTADO_INF[it.estado] || it.estado)),
@@ -561,7 +568,7 @@ let holo = null, holoClave = null, pasoSel = 0;
 function pintarInstructivo() {
   const H = window.ObsexHolograma, e = equipoActual();
   if (!H || !e) return;
-  const clave = e.tipo && H.INSTRUCTIVOS[e.tipo] ? e.tipo : 'generico';
+  const clave = e.clase === 'vehiculo' ? 'vehiculo' : (e.tipo && H.INSTRUCTIVOS[e.tipo] ? e.tipo : 'generico');
   const def = H.INSTRUCTIVOS[clave];
   if (holoClave !== clave) { if (holo) holo.detener(); holo = null; holoClave = clave; pasoSel = 0; }
   $('holo-caja').hidden = !def.modelo;
@@ -569,7 +576,7 @@ function pintarInstructivo() {
     if (!holo) holo = H.crear($('holo'), def, (i) => { const k = def.pasos.findIndex((p) => p.punto === i); if (k >= 0) { pasoSel = k; pintarPasos(def); } });
     holo.iniciar();
   }
-  $('nota-inst').textContent = (def.modelo ? '' : 'Este equipo todavía no tiene modelo 3D cargado. ') + H.NOTA;
+  $('nota-inst').textContent = (def.modelo || clave === 'vehiculo' ? '' : 'Este equipo todavía no tiene modelo 3D cargado. ') + H.NOTA;
   pintarPasos(def);
 }
 function pintarPasos(def) {
@@ -577,7 +584,7 @@ function pintarPasos(def) {
     el('span', { class: 'num' }, def.modelo ? (p.punto == null ? 'i' : String(p.punto + 1)) : String(i + 1)), p.titulo)));
   const p = def.pasos[pasoSel];
   $('paso-detalle').replaceChildren(el('h2', {}, p.titulo), el('p', {}, p.texto),
-    el('button', { class: 'secundario', type: 'button', onclick: () => { irATab('registrar'); window.scrollTo(0, 0); } }, 'Registrar una condición de este equipo'));
+    el('button', { class: 'secundario', type: 'button', onclick: () => { irATab('registrar'); window.scrollTo(0, 0); } }, ((equipoActual() || {}).clase === 'vehiculo' ? 'Reportar una falla de este vehículo' : 'Registrar una condición de este equipo')));
   if (holo && def.modelo) holo.seleccionar(p.partes, p.punto);
 }
 

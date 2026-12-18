@@ -41,7 +41,7 @@ def reemplazar_pendientes(c, rid, fichas, origen):
 
 def de_equipo(c, codigo):
     """Fichas de los registros hechos sobre un equipo (QR), de la más nueva a la más vieja, con la hora de recepción."""
-    return c.execute("SELECT r.recibido, o.* FROM observaciones o JOIN registros r ON r.id=o.registro_id "
+    return c.execute("SELECT r.recibido, r.modo AS modo_registro, o.* FROM observaciones o JOIN registros r ON r.id=o.registro_id "
                      "WHERE r.equipo=? ORDER BY r.recibido DESC, o.idx", (codigo,)).fetchall()
 
 

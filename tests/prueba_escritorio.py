@@ -40,7 +40,8 @@ with sync_playwright() as pw:
     marco = pag.frame_locator("#marco")
     chequeo("la bandeja se ve adentro de la ventana", esperar(lambda: marco.locator(".item").count() >= 1) is not None)
     chequeo("sin pedir PIN en esta computadora", marco.locator("#pin-caja").is_hidden())
-    chequeo("sin título ni enlaces repetidos", marco.locator(".rev-cab h1").is_hidden() and marco.locator(".rev-cab a.enlace").first.is_hidden())
+    # 18/12/2026: cada pantalla muestra su título (la barra lateral solo marca dónde estás); los enlaces sueltos siguen ocultos
+    chequeo("sin enlaces repetidos con la barra lateral", marco.locator(".rev-cab .nav-suelta").first.is_hidden())
     chequeo("el contador de pendientes aparece en el menú", esperar(lambda: pag.inner_text("#pc-pend").strip() == "1", 8) is not None, pag.inner_text("#pc-pend"))
     marco.locator(".item").first.click(); marco.locator("#f-resumen").wait_for(timeout=8000)
     pag.screenshot(path=out + "/pc_bandeja.png")

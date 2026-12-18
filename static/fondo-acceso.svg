@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo fijo de la pantalla de ingreso: meseta patagónica al amanecer, con un aparato de bombeo y un equipo de perforación
+       a lo lejos. Dibujo propio en los colores de la marca (petróleo), sin fotos de terceros. -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#041c20"/>
+      <stop offset=".42" stop-color="#0b3e46"/>
+      <stop offset=".66" stop-color="#2f7a80"/>
+      <stop offset=".8" stop-color="#a9b9a6"/>
+      <stop offset=".9" stop-color="#e8c48f"/>
+    </linearGradient>
+    <radialGradient id="sol" cx=".64" cy=".78" r=".42">
+      <stop offset="0" stop-color="#ffe2b0" stop-opacity=".9"/>
+      <stop offset=".35" stop-color="#f3c98a" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#f3c98a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfd8cc" stop-opacity="0"/>
+      <stop offset="1" stop-color="#cfd8cc" stop-opacity=".28"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#cielo)"/>
+  <rect width="1600" height="1000" fill="url(#sol)"/>
+  <!-- nubes largas, muy suaves -->
+  <g fill="#ffffff" opacity=".07">
+    <ellipse cx="380" cy="300" rx="420" ry="16"/>
+    <ellipse cx="1180" cy="380" rx="360" ry="12"/>
+    <ellipse cx="900" cy="250" rx="260" ry="9"/>
+  </g>
+  <!-- mesetas lejanas -->
+  <path d="M0 735 L120 728 L170 700 L420 698 L470 722 L700 726 L760 705 L980 702 L1030 724 L1260 728 L1320 708 L1600 706 L1600 1000 L0 1000 Z" fill="#3f7c80" opacity=".55"/>
+  <rect y="690" width="1600" height="80" fill="url(#bruma)"/>
+  <!-- lomas intermedias -->
+  <path d="M0 790 Q220 756 470 772 T960 770 T1600 762 L1600 1000 L0 1000 Z" fill="#14535a"/>
+  <!-- equipo de perforación a lo lejos -->
+  <g fill="#0c3f45" transform="translate(1290 640)">
+    <path d="M28 132 L44 0 L52 0 L68 132 Z M36 66 L60 66 L61 74 L35 74 Z M32 100 L64 100 L65 108 L31 108 Z"/>
+    <rect x="12" y="128" width="72" height="8"/>
+  </g>
+  <!-- primer plano -->
+  <path d="M0 850 Q300 818 640 834 T1250 828 T1600 836 L1600 1000 L0 1000 Z" fill="#082f35"/>
+  <!-- aparato de bombeo -->
+  <g fill="#05232a" transform="translate(300 690)">
+    <path d="M70 160 L104 40 L116 40 L150 160 Z" opacity=".95"/>
+    <rect x="0" y="156" width="230" height="10" rx="2"/>
+    <g transform="rotate(-9 110 40)">
+      <rect x="2" y="32" width="196" height="14" rx="4"/>
+      <path d="M-26 22 Q-38 39 -26 56 L6 50 L6 28 Z"/>
+    </g>
+    <circle cx="110" cy="40" r="9"/>
+    <rect x="172" y="104" width="30" height="54" rx="3"/>
+    <rect x="-8" y="58" width="3" height="100"/>
+  </g>
+  <!-- línea eléctrica -->
+  <g stroke="#05232a" stroke-width="3" fill="none" opacity=".8">
+    <path d="M760 870 L760 760 M738 772 L782 772"/>
+    <path d="M1080 862 L1080 744 M1058 756 L1102 756"/>
+  </g>
+  <path d="M740 772 Q910 800 1060 756 M780 772 Q930 806 1100 756" stroke="#05232a" stroke-width="1.4" fill="none" opacity=".6"/>
+  <rect y="930" width="1600" height="70" fill="#041c20" opacity=".55"/>
+</svg>

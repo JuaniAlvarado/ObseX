@@ -59,6 +59,10 @@ implementado), app/db.py como capa de compatibilidad, ia.esquema(), .gitignore (
 
 ### Agregado
 
+- **Flota:** página `/flota.html` para vehículos por patente y modelo, con km, responsable, vencimientos de VTV/RTO, seguro y service, y "fuera de servicio"; el QR del vehículo abre el registro en el celular. Probado solo en modo de prueba.
+- **Informes:** `/informe.html` arma informes del período, de un equipo o vehículo, de la flota, de los equipos y de un caso, para imprimir, guardar en PDF, copiar o abrir en el correo.
+- Base de datos: migración `0002_flota` (solo agrega columnas a `equipos`; hace copia antes).
+
 - "Registrar sin entrar" en el celular: con el inicio de sesión configurado, quien captura puede guardar y enviar sin
   entrar (regla 4); la bandeja sigue pidiendo sesión. Falta probarlo en un celular real (`static/acceso.js`, `static/app.js`).
 
@@ -105,6 +109,9 @@ implementado), app/db.py como capa de compatibilidad, ia.esquema(), .gitignore (
   `.github/workflows/estatico.yml` en Linux y Windows (commit `efa72d2`).
 
 ### Cambiado
+
+- Pantalla de ingreso sin reloj ni fecha, con fondo fijo y tarjeta de vidrio.
+- Aplicación de PC: barra lateral y cabeceras rediseñadas, más compactas; la bandeja tiene buscador y el paso a paso del caso.
 
 - Aspecto: dos temas sólidos (sol por defecto; noche con el botón de tema de la cabecera, guardado en el equipo y aplicado sin conexión, `static/tema.js`), marca
   petróleo en lugar de naranja, lo tocable en el celular mide 56 px, el rojo se usa solo para riesgo a personas y la

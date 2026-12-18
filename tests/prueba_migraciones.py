@@ -22,6 +22,8 @@ os.environ["OBSEX_DATOS"] = tempfile.mkdtemp(prefix="obsex_mig_cfg_")   # que im
 from app.bd import esquema  # noqa: E402
 from app.bd.migraciones import MIGRACIONES, m0001_esquema_2_4_1 as m0001  # noqa: E402
 
+ULTIMA = MIGRACIONES[-1].NUMERO   # la versión en la que queda una base al día
+
 ok = fallos = 0
 CARPETAS = [os.environ["OBSEX_DATOS"]]
 
@@ -124,15 +126,16 @@ COLS_2_4_1 = "id, recibido, reportante, texto_tipeado, estado, equipo"
 # ---------------------------------------------------------------- 1. base 2.4.1
 print("1. Base 2.4.1 (user_version 0, con datos)")
 ruta = base_ficticia(ESQUEMA_2_4_1)
-antes_r, antes_o, antes_e = filas(ruta, "registros", COLS_2_4_1), filas(ruta, "observaciones"), filas(ruta, "equipos")
+COLS_EQ = "codigo, nombre, tipo, ubicacion, creado"
+antes_r, antes_o, antes_e = filas(ruta, "registros", COLS_2_4_1), filas(ruta, "observaciones"), filas(ruta, "equipos", COLS_EQ)
 r = esquema.iniciar(ruta)
-chequeo("queda con user_version = 1", uv(ruta) == 1, uv(ruta))
+chequeo(f"queda con user_version = {ULTIMA}", uv(ruta) == ULTIMA, uv(ruta))
 chequeo("no pierde ni cambia filas de registros y observaciones",
         filas(ruta, "registros", COLS_2_4_1) == antes_r and filas(ruta, "observaciones") == antes_o)
-chequeo("no carga los equipos de ejemplo si ya había equipos", filas(ruta, "equipos") == antes_e, filas(ruta, "equipos"))
+chequeo("no carga los equipos de ejemplo si ya había equipos", filas(ruta, "equipos", COLS_EQ) == antes_e, filas(ruta, "equipos"))
 mig = leer(ruta, "SELECT numero, nombre, sha256, copia, solo_agrega FROM migraciones")
-chequeo("una fila en 'migraciones' con número, nombre, hash, copia y solo_agrega",
-        len(mig) == 1 and mig[0][0] == 1 and mig[0][1] == "esquema_2_4_1" and len(mig[0][2]) == 64 and mig[0][3] and mig[0][4] == 1, mig)
+chequeo("una fila por migración en 'migraciones', con número, nombre, hash, copia y solo_agrega",
+        len(mig) == ULTIMA and mig[0][0] == 1 and mig[0][1] == "esquema_2_4_1" and len(mig[0][2]) == 64 and mig[0][3] and mig[0][4] == 1, mig)
 copia = ruta.parent / (r["copia"] or "no-hay")
 chequeo("la copia previa existe en datos/copias/", bool(r["copia"]) and r["copia"].startswith("copias/") and copia.is_file(), r)
 if copia.is_file():
@@ -141,7 +144,7 @@ if copia.is_file():
             filas(copia, "registros", COLS_2_4_1) == antes_r and filas(copia, "observaciones") == antes_o and uv(copia) == 0)
     chequeo("la copia es de antes: no tiene la tabla 'migraciones'",
             not leer(copia, "SELECT 1 FROM sqlite_master WHERE name='migraciones'"))
-chequeo("el nombre de la copia dice de qué versión a qué versión", re.search(r"-v0-a-v1(-\d+)?\.db$", r["copia"] or "") is not None, r["copia"])
+chequeo("el nombre de la copia dice de qué versión a qué versión", re.search(rf"-v0-a-v{ULTIMA}(-\d+)?\.db$", r["copia"] or "") is not None, r["copia"])
 
 # ---------------------------------------------------------------- 2. base anterior a 2.4
 print("2. Base anterior a 2.4 (sin 'equipo' ni 'resuelta_en')")
@@ -154,7 +157,7 @@ chequeo("agrega registros.equipo y observaciones.resuelta_en",
 chequeo("las columnas nuevas quedan en NULL y no se pierden filas",
         filas(ruta, "registros", "id, recibido, reportante, texto_tipeado, estado") == antes
         and leer(ruta, "SELECT equipo FROM registros") == [(None,)] and leer(ruta, "SELECT resuelta_en FROM observaciones") == [(None,)])
-chequeo("user_version = 1", uv(ruta) == 1)
+chequeo(f"user_version = {ULTIMA}", uv(ruta) == ULTIMA)
 
 # ---------------------------------------------------------------- 3. base vacía
 print("3. Base vacía")
@@ -162,17 +165,18 @@ ruta = carpeta() / "obsex.db"
 r = esquema.iniciar(ruta)
 tablas = {x[0] for x in leer(ruta, "SELECT name FROM sqlite_master WHERE type='table'")}
 chequeo("crea las cuatro tablas", {"registros", "observaciones", "equipos", "migraciones"} <= tablas, tablas)
-chequeo("user_version = 1", uv(ruta) == 1)
-chequeo("carga los cinco equipos de ejemplo", len(filas(ruta, "equipos")) == 5)
+chequeo(f"user_version = {ULTIMA}", uv(ruta) == ULTIMA)
+chequeo("carga los cinco equipos y los tres vehículos de ejemplo",
+        leer(ruta, "SELECT COALESCE(clase, 'equipo'), COUNT(*) FROM equipos GROUP BY 1 ORDER BY 1") == [("equipo", 5), ("vehiculo", 3)])
 chequeo("no hace copia (no había nada que copiar)", r["copia"] == "" and not (ruta.parent / "copias").exists(), r)
-chequeo("la fila de 'migraciones' queda con copia vacía", leer(ruta, "SELECT copia FROM migraciones") == [("",)])
+chequeo("las filas de 'migraciones' quedan con copia vacía", leer(ruta, "SELECT DISTINCT copia FROM migraciones") == [("",)])
 
 # ---------------------------------------------------------------- 4. segundo arranque
 print("4. Segundo arranque")
 mig_antes = leer(ruta, "SELECT * FROM migraciones")
 r2 = esquema.iniciar(ruta)
 chequeo("no aplica nada, no copia y no escribe ninguna fila", r2["aplicadas"] == [] and r2["copia"] == "" and r2["escrituras"] == 0, r2)
-chequeo("user_version y 'migraciones' quedan igual", uv(ruta) == 1 and leer(ruta, "SELECT * FROM migraciones") == mig_antes)
+chequeo("user_version y 'migraciones' quedan igual", uv(ruta) == ULTIMA and leer(ruta, "SELECT * FROM migraciones") == mig_antes)
 chequeo("sigue sin carpeta de copias", not (ruta.parent / "copias").exists())
 
 # ---------------------------------------------------------------- 5. migración que falla
@@ -185,29 +189,29 @@ def _falla_subir(c):
     raise RuntimeError("falla de prueba")
 
 
-falla = types.SimpleNamespace(NUMERO=2, NOMBRE="falla_de_prueba", SOLO_AGREGA=True, subir=_falla_subir)
+falla = types.SimpleNamespace(NUMERO=ULTIMA + 1, NOMBRE="falla_de_prueba", SOLO_AGREGA=True, subir=_falla_subir)
 ruta = base_ficticia(ESQUEMA_2_4_1)
 esquema.iniciar(ruta)
 c = esquema.abrir(ruta)
 foto_antes, mig_antes = foto_esquema(c), c.execute("SELECT * FROM migraciones").fetchall()
 error = None
 try:
-    esquema.aplicar(c, [m0001, falla])
+    esquema.aplicar(c, [*MIGRACIONES, falla])
 except esquema.ErrorMigracion as e:
     error = str(e)
-chequeo("levanta ErrorMigracion con el número y el nombre", bool(error) and "0002" in error and "falla_de_prueba" in error, error)
+chequeo("levanta ErrorMigracion con el número y el nombre", bool(error) and f"{ULTIMA + 1:04d}" in error and "falla_de_prueba" in error, error)
 chequeo("la base queda con el esquema anterior (sin la columna ni la tabla)", foto_esquema(c) == foto_antes)
-chequeo("user_version sigue en 1", esquema.version(c) == 1)
+chequeo(f"user_version sigue en {ULTIMA}", esquema.version(c) == ULTIMA)
 chequeo("sin fila nueva en 'migraciones'", c.execute("SELECT * FROM migraciones").fetchall() == mig_antes)
 chequeo("no queda una transacción abierta", not c.in_transaction)
 c.close()
 error = None
 try:
-    esquema.iniciar(ruta, migraciones=[m0001, falla])
+    esquema.iniciar(ruta, migraciones=[*MIGRACIONES, falla])
 except esquema.ErrorMigracion as e:
     error = str(e)
-copias = list((ruta.parent / "copias").glob("*-v1-a-v2*.db"))
-chequeo("por iniciar(): también falla, y la copia previa quedó hecha", bool(error) and len(copias) == 1 and uv(ruta) == 1, (error, copias))
+copias = list((ruta.parent / "copias").glob(f"*-v{ULTIMA}-a-v{ULTIMA + 1}*.db"))
+chequeo("por iniciar(): también falla, y la copia previa quedó hecha", bool(error) and len(copias) == 1 and uv(ruta) == ULTIMA, (error, copias))
 
 # ---------------------------------------------------------------- 6. bajar()
 
@@ -223,22 +227,22 @@ def _agrega_bajar(c):
 
 
 print("6. bajar()")
-agrega = types.SimpleNamespace(NUMERO=2, NOMBRE="agrega_de_prueba", SOLO_AGREGA=True, subir=_agrega_subir, bajar=_agrega_bajar)
+agrega = types.SimpleNamespace(NUMERO=ULTIMA + 1, NOMBRE="agrega_de_prueba", SOLO_AGREGA=True, subir=_agrega_subir, bajar=_agrega_bajar)
 ruta = base_ficticia(ESQUEMA_2_4_1)
 esquema.iniciar(ruta)
 c = esquema.abrir(ruta)
 foto_antes = foto_esquema(c)
 datos_antes = c.execute(f"SELECT {COLS_2_4_1} FROM registros").fetchall()
-esquema.aplicar(c, [m0001, agrega])
-chequeo("aplicar la migración de prueba la sube a la versión 2", esquema.version(c) == 2 and foto_esquema(c) != foto_antes)
-esquema.bajar(c, 1, [m0001, agrega])
+esquema.aplicar(c, [*MIGRACIONES, agrega])
+chequeo("aplicar la migración de prueba la sube una versión", esquema.version(c) == ULTIMA + 1 and foto_esquema(c) != foto_antes)
+esquema.bajar(c, ULTIMA, [*MIGRACIONES, agrega])
 chequeo("bajar() devuelve el esquema anterior (sqlite_master y columnas)", foto_esquema(c) == foto_antes)
-chequeo("user_version vuelve a 1 y se borra su fila de 'migraciones'",
-        esquema.version(c) == 1 and [tuple(x) for x in c.execute("SELECT numero FROM migraciones")] == [(1,)])
+chequeo("user_version vuelve atrás y se borra su fila de 'migraciones'",
+        esquema.version(c) == ULTIMA and [x[0] for x in c.execute("SELECT numero FROM migraciones")] == list(range(1, ULTIMA + 1)))
 chequeo("los datos siguen", c.execute(f"SELECT {COLS_2_4_1} FROM registros").fetchall() == datos_antes)
 error = None
 try:
-    esquema.bajar(c, 0, [m0001, agrega])
+    esquema.bajar(c, 0, [*MIGRACIONES, agrega])
 except esquema.ErrorMigracion as e:
     error = str(e)
 chequeo("la 0001 no se baja (es el punto de partida)", bool(error) and esquema.version(c) == 1, error)
@@ -252,9 +256,9 @@ def base_nueva(solo_agrega_de_la_3):
     ruta = base_ficticia(ESQUEMA_2_4_1)
     esquema.iniciar(ruta)
     c = sqlite3.connect(str(ruta))
-    c.execute("INSERT INTO migraciones VALUES (2, 'futura_a', '2027-01-01T00:00:00+00:00', 'x', '', 1)")
-    c.execute("INSERT INTO migraciones VALUES (3, 'futura_b', '2027-01-01T00:00:00+00:00', 'x', '', ?)", (solo_agrega_de_la_3,))
-    c.execute("PRAGMA user_version = 3")
+    c.execute("INSERT INTO migraciones VALUES (?, 'futura_a', '2027-01-01T00:00:00+00:00', 'x', '', 1)", (ULTIMA + 1,))
+    c.execute("INSERT INTO migraciones VALUES (?, 'futura_b', '2027-01-01T00:00:00+00:00', 'x', '', ?)", (ULTIMA + 2, solo_agrega_de_la_3))
+    c.execute(f"PRAGMA user_version = {ULTIMA + 2}")
     c.commit()
     c.close()
     return ruta
@@ -269,13 +273,13 @@ try:
 except esquema.ErrorMigracion as e:
     error = str(e)
 chequeo("con una migración desconocida que no solo agrega, no arranca y lo explica",
-        bool(error) and "versión 3" in error and "conoce hasta la 1" in error and "futura_b" in error, error)
-chequeo("y no toca la base", uv(ruta) == 3 and leer(ruta, "SELECT * FROM migraciones") == mig_antes
-        and foto_esquema(esquema.abrir(ruta)) == foto_antes and not list((ruta.parent / "copias").glob("*-v3-*")))
+        bool(error) and f"versión {ULTIMA + 2}" in error and f"conoce hasta la {ULTIMA}" in error and "futura_b" in error, error)
+chequeo("y no toca la base", uv(ruta) == ULTIMA + 2 and leer(ruta, "SELECT * FROM migraciones") == mig_antes
+        and foto_esquema(esquema.abrir(ruta)) == foto_antes and not list((ruta.parent / "copias").glob(f"*-v{ULTIMA + 2}-*")))
 ruta = base_nueva(1)
 try:
     r = esquema.iniciar(ruta)
-    arranca = r["hasta"] == 3 and r["aplicadas"] == []
+    arranca = r["hasta"] == ULTIMA + 2 and r["aplicadas"] == []
 except esquema.ErrorMigracion as e:
     arranca = str(e)
 chequeo("si todas las desconocidas solo agregan, arranca sin cambiar nada", arranca is True, arranca)
@@ -301,7 +305,22 @@ crlf = lf.replace(b"\n", b"\r\n")
 chequeo("el sha256 es el mismo con finales de línea LF o CRLF", esquema.sha256_texto(lf) == esquema.sha256_texto(crlf))
 ruta = carpeta() / "obsex.db"
 esquema.iniciar(ruta)
-chequeo("el hash guardado es el del archivo con LF", leer(ruta, "SELECT sha256 FROM migraciones") == [(esquema.sha256_texto(lf),)])
+chequeo("el hash guardado es el del archivo con LF", leer(ruta, "SELECT sha256 FROM migraciones WHERE numero=1") == [(esquema.sha256_texto(lf),)])
+
+# ---------------------------------------------------------------- 9b. flota (0002)
+print("9b. Flota (0002)")
+from app.bd.migraciones import m0002_flota as m0002  # noqa: E402
+ruta = base_ficticia(ESQUEMA_2_4_1)
+esquema.iniciar(ruta)
+cols = {x[1] for x in leer(ruta, "PRAGMA table_info(equipos)")}
+chequeo("suma a equipos las columnas de la flota", {n for n, _ in m0002.COLUMNAS} <= cols, cols)
+chequeo("el equipo que ya estaba queda como equipo (clase NULL) y en servicio",
+        leer(ruta, "SELECT clase, fuera_servicio FROM equipos WHERE codigo='ZZ-900'") == [(None, None)])
+c = esquema.abrir(ruta)
+esquema.bajar(c, 1)
+chequeo("bajar la 0002 deja la tabla equipos como en 2.4.1",
+        [x[1] for x in c.execute("PRAGMA table_info(equipos)")] == ["codigo", "nombre", "tipo", "ubicacion", "creado"])
+c.close()
 
 # ---------------------------------------------------------------- 10. lo que usa app/main.py
 print("10. Lo que usa app/main.py")
@@ -316,7 +335,7 @@ chequeo("la 0001 crea las mismas tablas que el esquema 2.4.1 congelado en esta p
         sentencias(ESQUEMA_2_4_1) == [s for t in m0001.TABLAS for s in sentencias(t)])
 r = esquema.iniciar()
 chequeo("esquema.iniciar() sin ruta, como lo llama app/main.py, migra la base de OBSEX_DATOS",
-        r["hasta"] == 1 and (Path(os.environ["OBSEX_DATOS"]) / "obsex.db").is_file(), r)
+        r["hasta"] == ULTIMA and (Path(os.environ["OBSEX_DATOS"]) / "obsex.db").is_file(), r)
 
 for d in CARPETAS:
     shutil.rmtree(d, ignore_errors=True)

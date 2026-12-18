@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/estilos.css">
+<script src="/tema.js"></script>
+<title>ObseX, flota</title>
+</head>
+<body class="revisor" data-clase="vehiculo">
+<header class="rev-cab">
+  <div class="izq"><h1>Flota</h1><span class="sub" id="sub"></span></div>
+  <div class="der">
+    <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar por patente o modelo" aria-label="Buscar vehículo"></label>
+    <button id="informe-activos" class="secundario" type="button">Informe</button>
+    <button id="imprimir" class="secundario" type="button">Imprimir hoja de QR</button>
+    <button id="nuevo" class="primario" type="button">Agregar vehículo</button>
+    <a class="enlace nav-suelta" href="/revisor.html">Bandeja</a>
+    <a class="enlace nav-suelta" href="/equipos.html">Equipos</a>
+    <button type="button" class="secundario tenue" data-boton-tema></button>
+  </div>
+</header>
+<main class="pag">
+  <div class="kpis" id="kpis"></div>
+  <section class="panel">
+    <div class="tabla-env"><table class="tabla" id="tabla"></table></div>
+  </section>
+  <section class="panel qr-seccion" id="qr-sec">
+    <div class="panel-cab no-imprimir"><h2>Etiquetas QR</h2><span class="sub">Se pegan en cada vehículo (por ejemplo, en el parabrisas o la puerta): quien la escanea reporta una falla o ve el historial.</span></div>
+    <div class="base-fila no-imprimir">
+      <label class="etiqueta" for="base" style="font-size:.78rem;margin:0">Dirección que llevan los QR</label>
+      <input id="base" type="text" inputmode="url" autocomplete="off" aria-label="Dirección pública de la aplicación">
+      <p id="aviso-base" class="error" style="margin:0" hidden></p>
+      <p class="suave" style="margin:0;font-size:.8rem">Cada QR abre esta dirección seguida de <code>/e/PATENTE</code>. Si cambia la dirección (por ejemplo, al reiniciar el túnel), hay que volver a imprimir.</p>
+    </div>
+    <div id="hoja" class="hoja-qr" aria-label="Etiquetas con QR"></div>
+  </section>
+</main>
+<dialog id="cajon" class="cajon" aria-labelledby="cajon-titulo"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/acceso.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/equipos.js"></script>
+</body>
+</html>

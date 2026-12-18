@@ -134,10 +134,13 @@ async function cargarLista() {
   try { d = await api('/api/bandeja?filtro=' + filtro); } catch (e) { return; }
   // el registro abierto ya no está en la lista (otro filtro, o lo revisó otra persona): el detalle no queda colgado
   if (seleccion && !retener && !sucio && !d.items.some((it) => it.registro_id === seleccion.registro_id && it.idx === seleccion.idx)) vaciarDetalle(d.items.length);
-  const firma = JSON.stringify(d) + (seleccion ? seleccion.registro_id + seleccion.idx : '');
+  const q = normal($('buscar').value);
+  const items = q ? d.items.filter((it) => normal([it.resumen, it.lugar, it.equipo, it.equipo_nombre, it.reportante, TIPOS[it.tipo]].join(' ')).includes(q)) : d.items;
+  const firma = JSON.stringify(items) + q + (seleccion ? seleccion.registro_id + seleccion.idx : '');
   if (firma !== ultimaLista) {
     ultimaLista = firma;
-    $('lista').replaceChildren(...(d.items.length ? d.items.map(itemLista) : [el('p', { class: 'vacio-det' }, filtro === 'pendientes' ? 'No hay observaciones pendientes.' : 'Nada para mostrar.')]));
+    $('lista').replaceChildren(...(items.length ? items.map(itemLista) : [el('p', { class: 'vacio-det' },
+      q ? 'Nada coincide con la búsqueda.' : filtro === 'pendientes' ? 'No hay observaciones pendientes.' : 'Nada para mostrar.')]));
   }
   const p = $('proc');
   p.hidden = !d.procesando; p.textContent = d.procesando ? d.procesando + ' en proceso' : '';
@@ -148,13 +151,14 @@ async function consultarEstado() {
   try {
     const e = await api('/api/estado');
     const m = $('modo');
-    const partes = [];
-    partes.push(e.modo_estructura === 'real' ? 'IA: ' + e.modelo : 'IA SIMULADA');
-    partes.push(e.modo_transcripcion === 'real' ? 'voz: ' + e.stt_modelo : 'voz SIN CLAVE');
-    m.textContent = partes.join(' · '); m.hidden = false;
-    m.className = 'chip ' + (e.modo_estructura === 'real' && e.modo_transcripcion === 'real' ? 'neutro' : 'simulado');
-    $('n-pend').textContent = '(' + e.pendientes + ')';
-    $('n-apr').textContent = '(' + e.aprobadas + ')';
+    const real = e.modo_estructura === 'real' && e.modo_transcripcion === 'real';
+    // modo de prueba (regla 1): el rótulo queda a la vista mientras falte alguna de las dos claves
+    m.textContent = real ? 'IA: ' + e.modelo : 'Modo de prueba · ' + (e.modo_estructura === 'real' ? 'voz simulada' : e.modo_transcripcion === 'real' ? 'IA simulada' : 'IA y voz simuladas');
+    m.title = 'IA: ' + (e.modo_estructura === 'real' ? e.modelo : 'simulada (reglas simples)') + ' · voz: ' + (e.modo_transcripcion === 'real' ? e.stt_modelo : 'sin clave');
+    m.hidden = false;
+    m.className = 'chip ' + (real ? 'neutro' : 'simulado');
+    $('n-pend').textContent = e.pendientes;
+    $('n-apr').textContent = e.aprobadas;
   } catch (er) { /* ignorar */ }
 }
 
@@ -232,7 +236,7 @@ function pintarDetalle() {
   btnAprobar.addEventListener('click', () => enviarRevision('aprobar', leer()));
   const btnDescartar = el('button', { class: 'secundario peligro-btn', type: 'button' }, 'Descartar');
   btnDescartar.addEventListener('click', () => { if (window.confirm('¿Descartar esta observación?')) enviarRevision('descartar'); });
-  const btnImprimir = el('button', { class: 'secundario', type: 'button', onclick: () => window.print() }, 'Imprimir o guardar PDF');
+  const btnImprimir = el('button', { class: 'secundario', type: 'button', onclick: () => abrirInforme('tipo=caso&r=' + encodeURIComponent(d.registro_id) + '&i=' + d.idx) }, 'Informe del caso');
   const aprobada = d.estado === 'aprobada' || d.estado === 'corregida';
   const btnResolver = aprobada ? el('button', { class: 'secundario', type: 'button', onclick: () => enviarRevision(d.resuelta_en ? 'reabrir' : 'resolver') }, d.resuelta_en ? 'Reabrir' : 'Marcar resuelta') : null;
   actualizarBotones();
@@ -244,11 +248,12 @@ function pintarDetalle() {
   const bloques = [
     el('div', { class: 'imprimir-titulo' }, el('h1', {}, 'ObseX · Registro de condición observada'),
       el('p', {}, 'Registro ' + d.registro_id + ' · observación ' + (d.idx + 1) + ' · recibido ' + fechaHora(d.recibido))),
-    el('h2', {}, fin.resumen, el('span', { class: 'chip estado-rev ' + (reviewed ? 'neutro' : 'simulado') }, reviewed ? d.estado + (d.resuelta_en ? ', resuelta' : '') : 'pendiente de revisión')),
-    d.equipo ? el('div', { class: 'bloque' }, el('h3', {}, 'Equipo (leído del QR o elegido en la lista)'),
+    recorrido(d),
+    el('h2', {}, fin.resumen, el('span', { class: 'chip estado-rev ' + (reviewed ? 'neutro' : 'pendiente') }, reviewed ? d.estado + (d.resuelta_en ? ', resuelta' : '') : 'pendiente de revisión')),
+    d.equipo ? el('div', { class: 'bloque' }, el('h3', {}, (d.equipo.clase === 'vehiculo' ? 'Vehículo' : 'Equipo') + ' (leído del QR o elegido en la lista)'),
       el('p', { style: 'margin:0' }, el('strong', {}, d.equipo.codigo),
-        d.equipo.registrado ? ' · ' + d.equipo.nombre + (d.equipo.ubicacion ? ' · ' + d.equipo.ubicacion : '') : ' · no figura en la lista de equipos', ' ',
-        el('a', { class: 'no-imprimir', href: '/e/' + encodeURIComponent(d.equipo.codigo), target: '_blank', rel: 'noopener' }, 'Ver ficha del equipo'))) : null,
+        d.equipo.registrado ? ' · ' + d.equipo.nombre + (d.equipo.ubicacion ? ' · ' + d.equipo.ubicacion : '') : ' · no figura en la lista', ' ',
+        el('a', { class: 'no-imprimir', href: '/e/' + encodeURIComponent(d.equipo.codigo), target: '_blank', rel: 'noopener' }, 'Ver ficha'))) : null,
     d.error || d.puede_reintentar || enProceso ? el('div', { class: 'bloque', id: 'aviso-sistema' }, el('h3', {}, 'Aviso del sistema'),
       d.error ? el('p', { class: 'error', style: 'margin:0' }, d.error) : null,
       enProceso ? el('p', { style: 'margin:8px 0 0', role: 'status' }, 'Se está volviendo a ordenar este registro…') : null,
@@ -277,7 +282,7 @@ function pintarDetalle() {
       d.revisado_en ? 'Revisado ' + fechaHora(d.revisado_en) + (d.revisor ? ' por ' + d.revisor : '') : null,
       d.resuelta_en ? 'Resuelta ' + fechaHora(d.resuelta_en) : null,
     ].filter(Boolean).join(' · ')),
-    el('div', { class: 'rev-acciones' }, btnAprobar, btnResolver, btnDescartar, btnImprimir),
+    el('div', { class: 'rev-acciones' }, btnAprobar, btnResolver, btnDescartar, el('span', { class: 'espacio' }), btnImprimir),
   ];
   $('detalle').replaceChildren(...bloques.flat().filter(Boolean));
   avisoReintento = '';
@@ -337,6 +342,29 @@ async function enviarRevision(accion, datos) {
   pintarDetalle();
   ultimaLista = ''; cargarLista();
 }
+
+/* ---------------------------------------------------------------- recorrido e informes */
+const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Dónde está el caso: Recibido → En revisión → Aprobado → Resuelto (o Descartado). La IA no avanza ningún paso sola. */
+function recorrido(d) {
+  const descartada = d.estado === 'descartada';
+  const aprobada = d.estado === 'aprobada' || d.estado === 'corregida';
+  const pasos = [['Recibido', true], ['En revisión', true], [descartada ? 'Descartado' : (d.estado === 'corregida' ? 'Corregido y aprobado' : 'Aprobado'), aprobada || descartada], ['Resuelto', !!d.resuelta_en]];
+  const actual = d.resuelta_en ? 3 : (aprobada || descartada) ? 2 : 1;
+  const hijos = [];
+  pasos.forEach(([t, hecho], i) => {
+    if (descartada && i === 3) return;
+    if (i) hijos.push(el('i', { 'aria-hidden': 'true' }));
+    hijos.push(el('span', { class: (hecho ? 'hecho' : '') + (i === actual ? ' actual' : '') }, t));
+  });
+  return el('div', { class: 'recorrido no-imprimir', 'aria-label': 'Estado del caso' }, hijos);
+}
+function abrirInforme(consulta) {
+  if (EN_APP && window.parent !== window && window.parent.ObsexPC) { window.parent.ObsexPC.ir('informes', consulta + '&origen=bandeja'); return; }
+  window.open('/informe.html?' + consulta, '_blank', 'noopener');
+}
+$('buscar').addEventListener('input', () => { ultimaLista = ''; cargarLista(); });
+$('informe-bandeja').addEventListener('click', (ev) => { ev.preventDefault(); abrirInforme('tipo=periodo'); });
 
 /* ---------------------------------------------------------------- arranque */
 try { $('revisor-nombre').value = localStorage.getItem('obsex.revisor') || ''; } catch (e) { /* ignorar */ }

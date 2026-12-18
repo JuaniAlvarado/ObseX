@@ -35,7 +35,10 @@ RUTAS = [
     "DELETE /api/pc/portada · pc_portada_quitar · sync · Request request",
     "GET /api/acceso/estado · acceso_estado · sync · Request request",
     "GET /api/bandeja · bandeja · sync · Request request, query filtro: str = 'pendientes'",
-    "GET /api/equipos · listar_equipos · sync · -",
+    # flota (18/12/2026): filtro por clase, baja y estado interno de activos
+    "GET /api/equipos · listar_equipos · sync · query clase: str = ''",
+    "GET /api/activos · estado_activos · sync · Request request, query clase: str = ''",
+    "DELETE /api/equipos/{codigo} · borrar_equipo · sync · Request request, path codigo: str",
     "GET /api/equipos/{codigo}/informe · informe_equipo · sync · path codigo: str",
     "GET /api/estado · estado · sync · Request request",
     "GET /api/export.csv · exportar · sync · Request request, query filtro: str = 'aprobadas'",

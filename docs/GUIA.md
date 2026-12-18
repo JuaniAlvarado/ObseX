@@ -38,6 +38,8 @@ python iniciar.py
 | Registro (celular) | `http://localhost:8000` |
 | Revisor | `http://localhost:8000/revisor.html` |
 | Equipos y hoja de QR | `http://localhost:8000/equipos.html` |
+| Flota (vehículos por patente) | `http://localhost:8000/flota.html` |
+| Informes para imprimir o enviar | `http://localhost:8000/informe.html` |
 
 Opciones de `iniciar.py`:
 
@@ -139,6 +141,8 @@ Para un despliegue estable conviene un servidor con dominio propio y certificado
 
 Los equipos incluidos son datos de ejemplo. Se agregan o corrigen desde la misma página (pide el PIN si está configurado).
 
+Los vehículos funcionan igual desde `/flota.html`: el código es la patente (se guarda sin espacios ni puntos, en mayúsculas) y el QR se pega en el vehículo, por ejemplo en el parabrisas o la puerta.
+
 ## 5. Pantallas
 
 ### Registro (`/` y `/e/CÓDIGO`)
@@ -180,9 +184,32 @@ Con un equipo seleccionado (por QR o desde la lista) hay tres pestañas:
 - Si la observación abierta deja de estar en el filtro elegido, el detalle se vacía y lo avisa. No se vacía si hay cambios sin guardar ni justo después de aprobar o descartar.
 - Exportación a CSV (separado por `;`) e impresión del detalle (en el diálogo de impresión, "Guardar como PDF"). En el CSV, una celda que empieza con `=`, `+`, `-`, `@`, tabulación o retorno lleva un apóstrofo adelante, para que la planilla no la tome como una fórmula.
 
-### Equipos (`/equipos.html`)
+### Equipos (`/equipos.html`) y Flota (`/flota.html`)
 
-Alta y edición de equipos, y generación de la hoja de QR imprimible.
+Las dos páginas son la misma pantalla con otra clase de activo (`body[data-clase]`, `static/equipos.js`):
+
+- Indicadores arriba: cantidad, con condiciones abiertas, fuera de servicio y, en flota, con vencimientos vencidos o próximos.
+- Tabla con buscador. En flota: patente, vehículo, base, km, vencimientos (VTV/RTO, seguro y próximo service), situación y condiciones abiertas. Un vencimiento a menos de 30 días se marca "pronto"; uno pasado, "vencido".
+- **Situación:** "Fuera de servicio" lo decide una persona en la ficha (el celular lo muestra al escanear el QR, pero igual deja registrar); "Con novedades" si hay condiciones abiertas o vencimientos; si no, "Operativo".
+- Panel lateral para agregar, editar o **dar de baja** un activo. Dar de baja no borra los registros que lo nombran.
+- Hoja de etiquetas QR al pie, siempre a la vista, y **Imprimir hoja de QR**.
+- Sin sesión de revisor la página usa la lista pública (`/api/equipos`), sin responsable, km ni vencimientos.
+
+### Informes (`/informe.html`)
+
+Cada informe se arma en pantalla con formato de hoja A4: encabezado con número y fecha de emisión, datos, tabla, firmas y pie. Tipos:
+
+| Tipo | Qué junta |
+|---|---|
+| Resumen del período | Condiciones entre dos fechas, por estado, con totales por prioridad y por tipo. |
+| Equipo o vehículo | Datos del activo, vencimientos y su historial de condiciones. |
+| Flota / Equipos | Situación de todos los activos de esa clase, vencimientos y fuera de servicio. |
+| Un caso | La ficha completa de una observación: datos, relato, foto, revisión (qué corrigió la persona respecto de lo que propuso la IA) y firmas. Se abre con **Informe del caso** desde la bandeja. |
+
+- **Imprimir o guardar PDF** abre el diálogo de impresión ("Guardar como PDF" para adjuntarlo).
+- **Enviar por correo** abre el programa de correo de la computadora con el asunto y el texto del informe (recortado a 1500 caracteres por el límite de los enlaces `mailto:`). ObseX no envía correos por su cuenta.
+- **Copiar texto** copia el informe como texto plano.
+- Lo que salió del modo de prueba lleva el rótulo "Simulado" también en la hoja impresa (regla 1).
 
 ## 6. Funcionamiento del servidor
 

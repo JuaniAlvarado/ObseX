@@ -1,6 +1,6 @@
 'use strict';
-/* ObseX, inicio de sesión con el aspecto de la pantalla de ingreso de Windows:
-   foto de fondo desenfocada, la hora, el usuario en un círculo y la contraseña con su flecha.
+/* ObseX, inicio de sesión: fondo fijo (el dibujo de la meseta, o la foto que se elija en la aplicación de PC) y una
+   tarjeta de vidrio esmerilado con el usuario, el correo y la contraseña. Sin reloj: la pantalla es para entrar.
    - Se entra con un correo habilitado y la contraseña de acceso. El servidor es quien verifica.
    - Recuerda el último correo, así en la demo solo se escribe la contraseña y Enter.
    - La primera vez, en la propia computadora, ofrece definir la contraseña.
@@ -47,14 +47,6 @@
       const porRol = op.rol ? usuarios.filter((u) => u.rol === op.rol) : usuarios;
       let elegido = (prev && (!op.rol || prev.rol === op.rol)) ? prev : (porRol[0] || usuarios[0] || null);
 
-      const hm = el('div', { class: 'acc-hm' }), fecha = el('div', { class: 'acc-fecha' });
-      const tic = () => {
-        const d = new Date();
-        hm.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-        fecha.textContent = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-      };
-      tic(); const reloj = setInterval(tic, 10000);
-
       const avatar = el('div', { class: 'acc-avatar', 'aria-hidden': 'true' });
       const nombre = el('div', { class: 'acc-nombre' });
       const correo = el('input', { class: 'acc-campo', type: 'email', name: 'username', autocomplete: 'username', placeholder: 'Correo laboral', 'aria-label': 'Correo laboral', spellcheck: 'false', autocapitalize: 'none' });
@@ -73,7 +65,6 @@
       correo.addEventListener('input', () => { if (elegido && correo.value.trim().toLowerCase() !== elegido.email) { elegido = null; avatar.innerHTML = LOGO; nombre.textContent = 'Iniciar sesión'; } });
 
       const cerrar = (resultado) => {
-        clearInterval(reloj);
         raiz.classList.add('acc-sale');
         setTimeout(() => { raiz.remove(); abierta = null; listo(resultado); }, 260);
       };
@@ -126,8 +117,7 @@
 
       const raiz = el('div', { class: 'acc', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Inicio de sesión' },
         el('div', { class: 'acc-fondo' }), el('div', { class: 'acc-velo' }),
-        el('div', { class: 'acc-hora' }, hm, fecha),
-        form,
+        el('div', { class: 'acc-tarjeta' }, form),
         el('div', { class: 'acc-pie' }, otros, el('div', { class: 'acc-marca', html: LOGO + '<span>ObseX</span>' })));
       pintarUsuario();
       document.body.append(raiz);

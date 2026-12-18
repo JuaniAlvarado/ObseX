@@ -253,6 +253,11 @@ def bloque_equipo(equipo):
     """Encabezado que recibe el modelo cuando el registro viene de un QR de equipo."""
     if not equipo:
         return ""
+    if equipo.get("clase") == "vehiculo":
+        modelo = " ".join(_limpio(equipo.get(k), 40) for k in ("marca", "modelo") if equipo.get(k))
+        return (f"[Vehículo identificado por QR: patente {_limpio(equipo.get('codigo'), 24)}; "
+                f"descripción: {_limpio(equipo.get('nombre'))}; modelo: {modelo or 'sin dato'}; "
+                f"base: {_limpio(equipo.get('ubicacion')) or 'sin dato'}]\n\n")
     return (f"[Equipo identificado por QR: código {_limpio(equipo.get('codigo'), 24)}; "
             f"nombre: {_limpio(equipo.get('nombre'))}; ubicación: {_limpio(equipo.get('ubicacion')) or 'sin dato'}]\n\n")
 

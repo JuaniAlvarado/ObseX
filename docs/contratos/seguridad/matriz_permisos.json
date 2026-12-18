@@ -457,6 +457,26 @@
       "estado": "existe"
     },
     {
+      "metodo": "DELETE",
+      "ruta": "/api/equipos/{codigo}",
+      "acciones": [
+        "equipo.editar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Baja de un equipo o vehículo (flota, 18/12/2026). Pide revisor como el alta; los registros que lo nombran quedan."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/activos",
+      "acciones": [
+        "equipo.editar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Vista interna de equipos y flota: responsable, km, vencimientos y fichas abiertas. Pide revisor; nunca pública."
+    },
+    {
       "metodo": "GET",
       "ruta": "/api/equipos/{codigo}/informe",
       "acciones": [

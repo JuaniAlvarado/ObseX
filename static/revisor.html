@@ -6,26 +6,29 @@
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/estilos.css">
 <script src="/tema.js"></script>
-<title>ObseX, revisor</title>
+<title>ObseX, bandeja de revisión</title>
 </head>
 <body class="revisor">
 <header class="rev-cab">
   <div class="izq">
-    <h1>ObseX · Revisor</h1>
+    <h1>Bandeja de revisión</h1>
     <span id="modo" class="chip neutro" hidden></span>
     <span id="proc" class="chip neutro" hidden></span>
   </div>
   <div class="der">
-    <div class="tabs" id="tabs" role="tablist">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Filtro">
       <button type="button" data-f="pendientes" class="act">Pendientes <span id="n-pend"></span></button>
       <button type="button" data-f="aprobadas">Aprobadas <span id="n-apr"></span></button>
       <button type="button" data-f="todas">Todas</button>
     </div>
-    <input id="revisor-nombre" type="text" maxlength="60" placeholder="Tu nombre" style="width:150px" aria-label="Nombre del revisor">
-    <a id="exportar" class="enlace" href="/api/export.csv">Exportar CSV</a>
-    <a class="enlace" href="/equipos.html">Equipos y QR</a>
-    <a class="enlace" href="/">Pantalla del celular</a>
-    <button type="button" class="secundario" data-boton-tema></button>
+    <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar por texto, lugar o equipo" aria-label="Buscar en la bandeja"></label>
+    <input id="revisor-nombre" type="text" maxlength="60" placeholder="Tu nombre" style="width:140px" aria-label="Nombre del revisor">
+    <a id="informe-bandeja" class="secundario" href="/informe.html?tipo=periodo">Informe</a>
+    <a id="exportar" class="secundario" href="/api/export.csv">Exportar CSV</a>
+    <a class="enlace nav-suelta" href="/equipos.html">Equipos</a>
+    <a class="enlace nav-suelta" href="/flota.html">Flota</a>
+    <a class="enlace nav-suelta" href="/">Celular</a>
+    <button type="button" class="secundario tenue" data-boton-tema></button>
   </div>
 </header>
 

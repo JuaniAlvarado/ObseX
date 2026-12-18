@@ -399,6 +399,35 @@ def main():
     chequeo("un código inválido da 400", s == 400, (s, j))
     s, _ = c.json("GET", "/api/equipos/NOEXISTE/informe")
     chequeo("informe de un equipo que no existe da 404", s == 404, s)
+
+    print("Flota (vehículos por patente)")
+    J = lambda d: json.dumps(d).encode()
+    s, le = c.json("GET", "/api/equipos?clase=vehiculo")
+    vehs = le.get("equipos", []) if s == 200 else []
+    chequeo("la lista pública filtra por clase y trae los vehículos de ejemplo", s == 200 and vehs and all(v["clase"] == "vehiculo" for v in vehs), vehs)
+    chequeo("la lista pública no muestra responsable, km ni vencimientos",
+            not any(k in v for v in vehs for k in ("responsable", "km", "revision_vence", "seguro_vence", "service_vence")), vehs[:1])
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "zz 950.aa", "tipo": "camioneta", "modelo": "Camioneta de prueba",
+                                             "km": "84.200", "responsable": "Responsable ficticio", "seguro_vence": "2030-01-31",
+                                             "fuera_servicio": "false", "nuevo": True}), "application/json")
+    chequeo("se agrega un vehículo y la patente queda sin espacios ni puntos", s == 200 and j.get("codigo") == "ZZ950AA", (s, j))
+    s, act = c.json("GET", "/api/activos?clase=vehiculo")
+    v = next((x for x in act.get("activos", []) if x["codigo"] == "ZZ950AA"), None) if s == 200 else None
+    chequeo("/api/activos trae los datos internos del vehículo", bool(v) and v["km"] == 84200 and v["responsable"] == "Responsable ficticio", v)
+    chequeo("'false' de texto no lo deja fuera de servicio", bool(v) and v["fuera_servicio"] is False, v)
+    chequeo("cada activo trae cuántas fichas son simuladas", bool(v) and "simuladas" in v["fichas"], v)
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ950AA", "nombre": "Otro", "nuevo": True}), "application/json")
+    chequeo("un alta con una patente que ya existe da 409 y no la pisa", s == 409, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"codigo": "ZZ950AA", "nombre": "Ahora soy equipo"}), "application/json")
+    chequeo("una corrección no cambia un vehículo en equipo (409)", s == 409, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ951AA", "km": "15800.5"}), "application/json")
+    chequeo("un kilometraje con decimales da 400 (no se multiplica)", s == 400, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ951AA", "seguro_vence": "31/01/2030"}), "application/json")
+    chequeo("una fecha que no es AAAA-MM-DD da 400", s == 400, (s, j))
+    s, j = c.json("DELETE", "/api/equipos/ZZ950AA")
+    chequeo("se da de baja un vehículo", s == 200, (s, j))
+    s, j = c.json("DELETE", "/api/equipos/ZZ950AA")
+    chequeo("dar de baja uno que no existe da 404", s == 404, (s, j))
     s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
     chequeo("el CSV trae el código y el nombre del equipo", s == 200 and ";P-101;Bomba centrífuga de transferencia P-101;" in dt.decode("utf-8-sig"))
 
