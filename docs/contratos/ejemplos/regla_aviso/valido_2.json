@@ -1,0 +1,34 @@
+{
+  "version": "regla_aviso.v1",
+  "id": "principal-ficha-critica",
+  "sitio": "principal",
+  "desfase_min": -180,
+  "disparo": "ficha_critica_sin_accion",
+  "fuente": "datos_final",
+  "nivel": "critico",
+  "escalones": [
+    {
+      "escalon": 1,
+      "destinatario": "analista_hse",
+      "horas": 0
+    },
+    {
+      "escalon": 2,
+      "destinatario": "supervisor_turno",
+      "horas": 4
+    },
+    {
+      "escalon": 3,
+      "destinatario": "jefe_sitio",
+      "horas": 24
+    }
+  ],
+  "turnos": null,
+  "silencio_horas": 4,
+  "tope_por_rol_turno": 10,
+  "agrupar": true,
+  "activa": true,
+  "rotulo": "ejemplo",
+  "actualizado": "2026-12-10T00:00:00+00:00",
+  "actualizado_por": null
+}

@@ -1,0 +1,220 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/traspaso.v1",
+  "title": "Traspaso de turno (ADR 0013, H13)",
+  "description": "La lista la arma el servidor; el borrador de IA es opcional, rotulado y solo cita ids de la lista. Reglas entre campos: comprobar.py, coherencia_traspaso.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "sitio",
+    "turno_saliente",
+    "turno_entrante",
+    "desde",
+    "hasta",
+    "estado",
+    "creado_por",
+    "creado_en",
+    "items",
+    "borrador_ia",
+    "texto_final",
+    "confirmado_por",
+    "confirmado_en",
+    "recibido_por",
+    "recibido_en"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "turno_saliente": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "turno_entrante": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 60
+    },
+    "desde": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "hasta": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "borrador",
+        "confirmado",
+        "anulado"
+      ]
+    },
+    "creado_por": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
+    },
+    "creado_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observacion_id",
+          "accion_id",
+          "orden",
+          "resumen",
+          "prioridad",
+          "peligro_inmediato",
+          "modo",
+          "nota"
+        ],
+        "properties": {
+          "observacion_id": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "accion_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "orden": {
+            "type": "integer"
+          },
+          "resumen": {
+            "type": "string",
+            "maxLength": 90
+          },
+          "prioridad": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "alta",
+              "media",
+              "baja",
+              null
+            ]
+          },
+          "peligro_inmediato": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "real",
+              "simulado"
+            ]
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "maxItems": 200
+    },
+    "borrador_ia": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "texto",
+        "modo",
+        "modelo",
+        "ids_citados"
+      ],
+      "properties": {
+        "texto": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "modo": {
+          "type": "string",
+          "enum": [
+            "real",
+            "simulado"
+          ],
+          "description": "Regla 1."
+        },
+        "modelo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "ids_citados": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 140
+          }
+        }
+      }
+    },
+    "texto_final": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 4000
+    },
+    "confirmado_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
+    },
+    "confirmado_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "recibido_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120,
+      "description": "usuarios.id (no el correo ni el nombre: minimización, ADR 0017)."
+    },
+    "recibido_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    }
+  }
+}

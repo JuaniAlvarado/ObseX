@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/destino.v1",
+  "title": "Destino de eventos o de avisos (ADR 0027)",
+  "description": "Un webhook (eventos), Teams o un correo (eventos o avisos de un escalón; el 3 es el jefe de sitio). Nace apagado y sin simulado; encenderlo pide el aviso T5 al día. Los secretos (whsec_, la URL de Teams) van en .env: acá solo el nombre de la variable. Lo configura el Administrador desde la propia computadora (integracion.configurar). Coherencia en comprobar.py (coherencia_destino).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "nombre",
+    "tipo",
+    "uso",
+    "sitio",
+    "url",
+    "ref_secreto",
+    "ref_url",
+    "para",
+    "escalon",
+    "eventos",
+    "acepta_simulado",
+    "incluye_texto",
+    "aviso_t5",
+    "activo",
+    "creado_por",
+    "creado_en",
+    "modificado_en"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "destino.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "nombre": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "webhook",
+        "teams",
+        "correo"
+      ],
+      "description": "Sin Slack: lo cubre el webhook genérico (decisión 9)."
+    },
+    "uso": {
+      "type": "string",
+      "enum": [
+        "eventos",
+        "avisos"
+      ]
+    },
+    "sitio": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "null: todos los sitios."
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500,
+      "description": "Solo webhook, https y sin usuario ni clave."
+    },
+    "ref_secreto": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Nombre de la variable de .env con el secreto whsec_."
+    },
+    "ref_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "description": "Teams: nombre de la variable de .env con la URL del flujo."
+    },
+    "para": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 254,
+      "description": "Correo con dirección fija (el jefe de sitio); null: los usuarios del rol del escalón."
+    },
+    "escalon": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ]
+    },
+    "eventos": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "enum": [
+          "observacion.aprobada",
+          "observacion.corregida",
+          "observacion.descartada",
+          "observacion.resuelta",
+          "accion.creada",
+          "accion.verificada"
+        ]
+      }
+    },
+    "acepta_simulado": {
+      "type": "boolean"
+    },
+    "incluye_texto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activo",
+        "pedido_por",
+        "aprobado_por",
+        "en"
+      ],
+      "properties": {
+        "activo": {
+          "type": "boolean"
+        },
+        "pedido_por": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "aprobado_por": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        }
+      }
+    },
+    "aviso_t5": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Versión del texto 'qué se envía a quién' que nombra este destino."
+    },
+    "activo": {
+      "type": "boolean"
+    },
+    "creado_por": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "creado_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "modificado_en": {
+      "type": "string",
+      "maxLength": 40
+    }
+  }
+}

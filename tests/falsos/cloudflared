@@ -1,0 +1,11 @@
+#!/bin/bash
+# cloudflared de mentira para las pruebas: imprime por stderr lo mismo que el real (con una dirección inventada)
+# y queda corriendo. Se usa con OBSEX_CLOUDFLARED=tests/falsos/cloudflared.
+echo "2026-12-09T13:20:00Z INF Thank you for trying Cloudflare Tunnel. Doing so, without a Cloudflare account, is a quick way to experiment" >&2
+echo "2026-12-09T13:20:00Z INF Requesting new quick Tunnel on trycloudflare.com..." >&2
+sleep 1
+echo "2026-12-09T13:20:02Z INF +--------------------------------------------------------------------------------------------+" >&2
+echo "2026-12-09T13:20:02Z INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |" >&2
+echo "2026-12-09T13:20:02Z INF |  https://prueba-obsex-demo-tunel.trycloudflare.com                                         |" >&2
+echo "2026-12-09T13:20:02Z INF +--------------------------------------------------------------------------------------------+" >&2
+exec sleep 600

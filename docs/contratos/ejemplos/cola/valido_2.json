@@ -1,0 +1,21 @@
+{
+  "uuid": "c0ffee00-1111-4222-8333-444455556666",
+  "tipo": "aclaracion",
+  "estado": "esperando_reintento",
+  "creado": "2026-12-10T10:40:00.000Z",
+  "registro_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b",
+  "pregunta_id": "acl-1",
+  "opcion": "sin bandeja de contención",
+  "texto": "",
+  "huella": null,
+  "metadatos_confirmados": false,
+  "adjuntos": [],
+  "intentos": 3,
+  "proximo_intento": "2026-12-10T10:41:20.000Z",
+  "ultimo_status": null,
+  "ultimo_error": "sin conexión con el servidor",
+  "reenvios_404": 0,
+  "version_app": "2.5.0",
+  "usuario_al_guardar": null,
+  "vista_servidor": null
+}

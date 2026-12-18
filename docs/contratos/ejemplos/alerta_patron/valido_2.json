@@ -1,0 +1,104 @@
+{
+  "version": "alerta_patron.v1",
+  "id": "al-0002",
+  "sitio": "pad-07",
+  "tipo": "leves_en_aumento",
+  "ejes": {
+    "tipo_condicion": "orden_y_limpieza"
+  },
+  "ventana": {
+    "desde": "2026-11-12",
+    "hasta": "2026-12-10"
+  },
+  "n": 4,
+  "n_anterior": 2,
+  "umbral": {
+    "valor": 4,
+    "rotulo": "ejemplo"
+  },
+  "miembros": [
+    {
+      "tipo": "condicion",
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/1",
+      "reportes": 1,
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/1",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sala de compresores",
+        "fecha": "2026-11-14T11:00:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Trapos con aceite en el piso",
+        "tipo_condicion": "orden_y_limpieza",
+        "prioridad": "baja",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": null
+    },
+    {
+      "tipo": "condicion",
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/2",
+      "reportes": 1,
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/2",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sala de compresores",
+        "fecha": "2026-11-20T15:00:00-03:00",
+        "fecha_origen": "recibido",
+        "resumen": "Herramientas sueltas en el pasillo",
+        "tipo_condicion": "orden_y_limpieza",
+        "prioridad": "baja",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": null
+    },
+    {
+      "tipo": "condicion",
+      "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/2",
+      "reportes": 1,
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/2",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sala de compresores",
+        "fecha": "2026-12-01T09:30:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Bidones vacíos junto a la puerta",
+        "tipo_condicion": "orden_y_limpieza",
+        "prioridad": "baja",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": null
+    },
+    {
+      "tipo": "condicion",
+      "id": "c0ffee00-1234-4abc-8def-0123456789ab/2",
+      "reportes": 1,
+      "ficha": {
+        "id": "c0ffee00-1234-4abc-8def-0123456789ab/2",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sala de compresores",
+        "fecha": "2026-12-08T17:45:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Manguera cruzada en la circulación",
+        "tipo_condicion": "orden_y_limpieza",
+        "prioridad": "baja",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": null
+    }
+  ],
+  "excluidos_simulados": 0,
+  "turno_desde_recibido": true,
+  "estado": "descartada",
+  "detectada_en": "2026-12-10T06:00:00Z",
+  "revisada_por": "usr-hse-01",
+  "revisada_en": "2026-12-10T09:00:00Z",
+  "motivo": "Es la obra de mantenimiento programada de la semana"
+}

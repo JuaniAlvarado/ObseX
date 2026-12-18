@@ -1,0 +1,118 @@
+{
+  "version": "copiloto.respuesta.v1",
+  "pregunta_id": "p-0001",
+  "estado": "respondida",
+  "modo": "real",
+  "modelo": "modelo-de-ejemplo",
+  "rotulo": "Respuesta generada por IA a partir de las fichas citadas. Revisá las fichas antes de decidir.",
+  "texto": "En noviembre hubo 3 condiciones eléctricas en el pad. Las dos más recientes siguen con acciones abiertas: el tablero general de la sala norte [1] y la bandeja de cables caída sobre la pasarela [2].",
+  "consultas": [
+    {
+      "id": "q1",
+      "herramienta": "contar",
+      "parametros": {
+        "filtros": {
+          "desde": "2026-11-01",
+          "hasta": "2026-11-30",
+          "tipo_condicion": [
+            "electrico"
+          ]
+        },
+        "unidad": "condiciones",
+        "sitio": "otro-pad"
+      },
+      "resultado": {
+        "n": 3,
+        "excluidos_simulados": 1,
+        "ids": [],
+        "grupos": []
+      },
+      "error": null
+    },
+    {
+      "id": "q2",
+      "herramienta": "listar",
+      "parametros": {
+        "filtros": {
+          "desde": "2026-11-01",
+          "hasta": "2026-11-30",
+          "tipo_condicion": [
+            "electrico"
+          ],
+          "con_acciones": "abiertas"
+        },
+        "orden": "recientes",
+        "limite": 5
+      },
+      "resultado": {
+        "n": 2,
+        "excluidos_simulados": 0,
+        "ids": [
+          "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+          "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0"
+        ],
+        "grupos": []
+      },
+      "error": null
+    }
+  ],
+  "citas": [
+    {
+      "numero": 1,
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+      "consultas": [
+        "q2"
+      ],
+      "posiciones": [
+        142
+      ],
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+        "sitio": "pad-07",
+        "equipo": "TG-NORTE",
+        "lugar": "Sala eléctrica norte",
+        "fecha": "2026-11-24T10:15:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Tablero general con la tapa abierta y cables expuestos",
+        "tipo_condicion": "electrico",
+        "prioridad": "alta",
+        "revisada": true,
+        "simulada": false
+      }
+    },
+    {
+      "numero": 2,
+      "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+      "consultas": [
+        "q2"
+      ],
+      "posiciones": [
+        193
+      ],
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "sitio": "pad-07",
+        "equipo": null,
+        "lugar": "Sector norte, bandeja de cables",
+        "fecha": "2026-11-18T16:30:00-03:00",
+        "fecha_origen": "recibido",
+        "resumen": "Bandeja de cables caída sobre la pasarela",
+        "tipo_condicion": "electrico",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      }
+    }
+  ],
+  "cifras": [
+    {
+      "marca": "{{q1.n}}",
+      "consulta": "q1",
+      "clave": null,
+      "valor": 3
+    }
+  ],
+  "citas_quitadas": 0,
+  "cifras_quitadas": 0,
+  "avisos": []
+}

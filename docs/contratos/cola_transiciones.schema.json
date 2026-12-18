@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/cola.v2.transiciones",
+  "title": "Máquina de estados de la cola (ADR 0012 y 0025)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "descripcion",
+    "estados",
+    "transiciones"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "cola.v2"
+      ]
+    },
+    "descripcion": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "estados": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "descripcion",
+          "en_pantalla"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "en_respaldo",
+              "guardado",
+              "enviando_metadatos",
+              "subiendo_adjunto",
+              "esperando_reintento",
+              "requiere_atencion",
+              "entregado"
+            ]
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "en_pantalla": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60,
+            "description": "Lo propone producto-docs con diseno-ux; null hasta que se decida."
+          }
+        }
+      }
+    },
+    "transiciones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "desde",
+          "hacia",
+          "disparo",
+          "condicion"
+        ],
+        "properties": {
+          "desde": {
+            "type": "string",
+            "enum": [
+              "inicio",
+              "en_respaldo",
+              "guardado",
+              "enviando_metadatos",
+              "subiendo_adjunto",
+              "esperando_reintento",
+              "requiere_atencion",
+              "entregado"
+            ]
+          },
+          "hacia": {
+            "type": "string",
+            "enum": [
+              "en_respaldo",
+              "guardado",
+              "enviando_metadatos",
+              "subiendo_adjunto",
+              "esperando_reintento",
+              "requiere_atencion",
+              "entregado",
+              "fin"
+            ]
+          },
+          "disparo": {
+            "type": "string",
+            "enum": [
+              "persona",
+              "ciclo_de_envio",
+              "servidor",
+              "apertura",
+              "reloj"
+            ]
+          },
+          "condicion": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  }
+}

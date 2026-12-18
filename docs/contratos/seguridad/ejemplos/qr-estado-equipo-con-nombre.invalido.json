@@ -1,0 +1,13 @@
+{
+  "estados": [
+    {
+      "tipo": "restriccion",
+      "texto": "Solo con permiso de trabajo.",
+      "puesto_por": "Delfina Arrieta",
+      "en": "2026-12-12T15:40:00Z"
+    }
+  ],
+  "leyenda": "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área.",
+  "aviso_sin_estados": "No hay estados críticos cargados en ObseX para este equipo. Esto no indica que el equipo esté liberado.",
+  "copia_en": "2026-12-12T16:00:00Z"
+}

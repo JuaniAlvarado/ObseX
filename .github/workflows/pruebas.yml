@@ -8,12 +8,21 @@ on:
 
 jobs:
   pruebas:
-    name: API, integraciones e interfaz
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # La misma suite en Linux y en Windows (ADR 0007): el orquestador arma cada instancia, con MODO=simulado,
+    # datos temporales, puertos libres y los falsos en Python del túnel y del navegador.
+    name: Suite completa (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     env:
-      MODO: simulado
-      OBSEX_DATOS: ${{ github.workspace }}/datos-ci
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash        # también en Windows (Git Bash del runner): un comando que falla corta el paso
     steps:
       - uses: actions/checkout@v4
 
@@ -29,38 +38,16 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Verificar sintaxis
-        run: python -m compileall -q app obsex_pc.py iniciar.py tests scripts
+        run: python -m compileall -q app obsex_pc.py iniciar.py tests scripts herramientas
 
-      - name: Integraciones (servidores simulados)
-        run: python tests/prueba_llamadas_externas.py
+      - name: Pruebas (python -m tests)
+        run: python -m tests --registros registros-pruebas
 
-      - name: Arrancar la aplicación
-        run: |
-          python iniciar.py --puerto 8000 > servidor.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:8000/ > /dev/null && exit 0
-            sleep 1
-          done
-          cat servidor.log
-          exit 1
-
-      - name: API
-        run: python tests/prueba_api.py http://127.0.0.1:8000
-
-      - name: Interfaz (Chromium)
-        run: python tests/prueba_navegador.py http://127.0.0.1:8000
-
-      - name: Inicio de sesión (aplicación de escritorio, datos nuevos)
-        env:
-          OBSEX_DATOS: ${{ github.workspace }}/datos-acceso
-        run: |
-          python obsex_pc.py --sin-tunel --puerto 8030 > escritorio.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:8030/ > /dev/null && break
-            sleep 1
-          done
-          python tests/prueba_acceso.py http://127.0.0.1:8030
-
-      - name: Registro del servidor
+      - name: Subir los registros si algo falló
         if: failure()
-        run: cat servidor.log escritorio.log || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros-pruebas-${{ matrix.os }}
+          path: registros-pruebas/
+          if-no-files-found: warn
+          retention-days: 14

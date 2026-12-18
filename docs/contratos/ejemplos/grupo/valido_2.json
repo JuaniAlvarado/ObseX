@@ -1,0 +1,104 @@
+{
+  "version": "grupo.v1",
+  "id": "g-0002",
+  "sitio": "principal",
+  "titulo": "Escalera sin baranda en el sector de tanques",
+  "estado": "propuesto",
+  "modo": "simulado",
+  "rotulo": "Sugerencia simulada: posible misma condición (simulado)",
+  "urgencia": {
+    "peligro_inmediato": false,
+    "confirmar_urgencia": true,
+    "prioridad": "media"
+  },
+  "miembros": [
+    {
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+        "sitio": "principal",
+        "equipo": null,
+        "lugar": "Sector de tanques",
+        "fecha": "2026-12-10T09:40:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Escalera de acceso sin baranda",
+        "tipo_condicion": "otra",
+        "prioridad": "media",
+        "revisada": false,
+        "simulada": true
+      },
+      "estado": "sugerido",
+      "sugerido_por": "reglas",
+      "puntaje": 4.0,
+      "razones": {
+        "comparado_con": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "mismo_qr": false,
+        "mismo_equipo": false,
+        "mismo_lugar": true,
+        "misma_ubicacion_padre": true,
+        "mismo_tipo": true,
+        "horas_diferencia": 1.5,
+        "rango_texto": 1.0,
+        "palabras_en_comun": [
+          "escalera",
+          "baranda",
+          "tanques"
+        ],
+        "comparacion": null,
+        "motivo": null
+      },
+      "decidido_por": null,
+      "decidido_en": null,
+      "motivo": null,
+      "peligro_inmediato": false,
+      "confirmar_urgencia": true,
+      "prioridad": "media"
+    },
+    {
+      "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "sitio": "principal",
+        "equipo": null,
+        "lugar": "Sector de tanques",
+        "fecha": "2026-12-10T09:40:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Escalera de acceso sin baranda",
+        "tipo_condicion": "otra",
+        "prioridad": "baja",
+        "revisada": false,
+        "simulada": true
+      },
+      "estado": "sugerido",
+      "sugerido_por": "reglas",
+      "puntaje": 4.0,
+      "razones": {
+        "comparado_con": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+        "mismo_qr": false,
+        "mismo_equipo": false,
+        "mismo_lugar": true,
+        "misma_ubicacion_padre": true,
+        "mismo_tipo": true,
+        "horas_diferencia": 1.5,
+        "rango_texto": 1.0,
+        "palabras_en_comun": [
+          "escalera",
+          "baranda",
+          "tanques"
+        ],
+        "comparacion": null,
+        "motivo": null
+      },
+      "decidido_por": null,
+      "decidido_en": null,
+      "motivo": null,
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "baja"
+    }
+  ],
+  "acciones": [],
+  "creado_en": "2026-12-10T14:00:00Z",
+  "confirmado_por": null,
+  "motivo": null
+}

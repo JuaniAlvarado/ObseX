@@ -1,0 +1,29 @@
+{
+  "type": "accion.verificada",
+  "timestamp": "2026-12-11T09:30:00Z",
+  "data": {
+    "version": "webhook_evento.v1",
+    "id": "acc-0007",
+    "objeto": "accion",
+    "observacion_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0",
+    "estado": "verificada",
+    "resuelta": false,
+    "modo": "simulado",
+    "urgente_ahora": true,
+    "nivel": "critico",
+    "equipo": "P-101",
+    "codigo_externo": "10004567",
+    "sitio": "principal",
+    "confidencial": false,
+    "horas": {
+      "observacion": "2026-12-10T10:00:00Z",
+      "recibido": "2026-12-10T10:12:44Z",
+      "revisado": "2026-12-10T12:05:00Z",
+      "resuelta": null,
+      "vence": "2026-12-11T12:05:00Z"
+    },
+    "enlace": "https://obsex.ejemplo.test/acciones#acc-0007",
+    "incluye_texto": false,
+    "texto": null
+  }
+}

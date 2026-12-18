@@ -1,0 +1,26 @@
+{
+  "version": "destino.v1",
+  "id": "dst-analistas-01",
+  "nombre": "Analistas por correo",
+  "tipo": "correo",
+  "uso": "avisos",
+  "sitio": "principal",
+  "url": null,
+  "ref_secreto": null,
+  "ref_url": null,
+  "para": null,
+  "escalon": 1,
+  "eventos": null,
+  "acepta_simulado": false,
+  "incluye_texto": {
+    "activo": false,
+    "pedido_por": null,
+    "aprobado_por": null,
+    "en": null
+  },
+  "aviso_t5": null,
+  "activo": false,
+  "creado_por": "usr-adm-01",
+  "creado_en": "2026-12-10T09:00:00+00:00",
+  "modificado_en": "2026-12-10T09:00:00+00:00"
+}

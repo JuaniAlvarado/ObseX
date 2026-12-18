@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/ronda.v1",
+  "title": "Ronda de inspección y su parte consolidado (ADR 0025)",
+  "description": "Lo que devuelve GET /api/rondas/{id}. Los ítems del lote (POST /api/v1/rondas/{id}/items) llevan los mismos campos que items[], salvo recibido, registro_id y visto. Ordena 'secuencia', asignada en el celular al guardar; las horas del celular son informativas. Coherencia en comprobar.py (coherencia_ronda).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "sitio",
+    "firma",
+    "reportante",
+    "iniciada_cliente",
+    "cerrada_cliente",
+    "items_declarados",
+    "confidencial",
+    "recibida",
+    "items",
+    "faltan"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "ronda.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "UUID v4 creado en el celular al empezar la ronda."
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Lo pone el servidor con el primer pedido, con la regla del ADR 0016 (equipo, dispositivo, usuario o sin_sitio); el celular no lo manda (ADR 0025, 5.6)."
+    },
+    "firma": {
+      "type": "string",
+      "enum": [
+        "sesion",
+        "dispositivo",
+        "declarado"
+      ],
+      "description": "La fija el primer pedido que llega de la ronda (lote, novedad o cierre) y no cambia (ADR 0025, 5.7). 'declarado': llegó sin sesión ni credencial del dispositivo (regla 4); el parte lo muestra."
+    },
+    "reportante": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "iniciada_cliente": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Hora del celular: informativa."
+    },
+    "cerrada_cliente": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Nula mientras la ronda no cerró."
+    },
+    "items_declarados": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Cuántos ítems dice el celular que tiene la ronda, al cerrarla. Nulo si no cerró."
+    },
+    "confidencial": {
+      "type": "boolean",
+      "enum": [
+        false
+      ],
+      "description": "Una ronda no puede ser confidencial (decisión 4)."
+    },
+    "recibida": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Cuándo llegó lo primero de esta ronda (hora del servidor)."
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "secuencia",
+          "equipo",
+          "como",
+          "resultado",
+          "motivo",
+          "registro_id",
+          "creado_cliente",
+          "recibido",
+          "visto"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "En un 'con_novedad', el uuid del registro: la novedad no tiene id aparte (ADR 0025, 5.4)."
+          },
+          "secuencia": {
+            "type": "integer",
+            "description": "Entera, desde 1, asignada en el celular al guardar. Ordena la ronda."
+          },
+          "equipo": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "como": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "selector"
+            ],
+            "description": "'qr': la cámara del teléfono abrió /e/CODIGO. 'selector': respaldo."
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "sin_novedad",
+              "no_accesible",
+              "con_novedad"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Solo y siempre en 'no_accesible'."
+          },
+          "registro_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Solo y siempre en 'con_novedad': el registro que va a la bandeja."
+          },
+          "creado_cliente": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "Informativo: no ordena."
+          },
+          "recibido": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "visto": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "usuario_id",
+              "rol",
+              "en"
+            ],
+            "properties": {
+              "usuario_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "rol": {
+                "type": "string",
+                "enum": [
+                  "supervisor_turno",
+                  "analista_hse"
+                ]
+              },
+              "en": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "description": "Lo marca una persona, de a un ítem; no es aprobar. Nunca en 'con_novedad', que se revisa en la bandeja."
+          }
+        }
+      }
+    },
+    "faltan": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "integer"
+      },
+      "description": "Secuencias que no llegaron: de 1 a items_declarados (o a la mayor recibida si no cerró). Un hueco se muestra, nunca se saltea."
+    }
+  }
+}

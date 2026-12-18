@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-tema="sol">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObseX · Sugerencia de agrupación (prototipo)</title>
+<link rel="stylesheet" href="../../../../static/estilos.css">
+<link rel="stylesheet" href="ia.css">
+<script src="tema.js"></script>
+</head>
+<body class="revisor">
+<div class="peligro" role="note"><strong>Peligro inmediato:</strong> avisá por radio o teléfono. Esta aplicación no avisa sola.</div>
+<div class="cinta"><span><strong>Prototipo, no es la aplicación</strong> · Sugerencia de agrupación · datos ficticios · <span data-tema-actual>Tema sol</span></span><a data-cambiar-tema href="?tema=noche">Ver en tema noche</a></div>
+<header class="rev-cab"><div class="izq"><h1>ObseX · Bandeja HSE</h1><span class="chip simulado">IA simulada</span><span class="chip neutro">Planta de demostración</span></div></header>
+<main class="pagina">
+<h2 class="escena">1. En la bandeja: la sugerencia se avisa, no se aplica</h2><p class="nota-diseno">El reporte sigue en su lugar y con su propia urgencia. Solo se agrega una línea.</p><button class="item media sel" type="button"><span class="fila"><span class="chip media">media</span><span class="codigo">P-101</span><span class="chip simulado">simulado</span><span class="chip neutro">pendiente</span></span><span class="res">Pérdida de aceite en el sello de la bomba</span><span class="meta">10/12 08:27 · Posible misma condición que 2 reportes</span></button><h2 class="escena">2. Los reportes lado a lado, con la razón</h2><p class="nota-diseno">Vincular y Descartar pesan igual a la vista: unir mal esconde una condición. Se decide un reporte por vez; no existe un botón para vincular todo.</p><section class="propuesta" aria-label="Sugerencia de agrupación">
+<div class="propuesta-cab"><span class="rotulo-ia">Sugerencia: posible misma condición</span><span class="chip simulado">simulado</span></div>
+<p><strong>Motivo propuesto:</strong> Mismo equipo y la misma pérdida de aceite en la bomba.</p>
+<ul class="razones">
+<li><b>Mismo QR</b><span class="codigo">P-101</span> en los 3 reportes</li>
+<li><b>Ventana</b>1 h 25 min entre el primero y el último (ventana de ejemplo: 12 h)</li>
+<li><b>Palabras en común</b>pérdida, aceite, bomba</li>
+<li><b>Mismo lugar</b>Sala de bombas</li>
+</ul></section>
+<div class="lado-a-lado"><article class="bloque reporte"><h3>Este reporte</h3>
+<div class="fila-rotulos"><span class="chip media">media</span><span class="chip simulado">simulado</span></div>
+<p class="suave">10/12 08:27 · voz · pendiente</p>
+<blockquote>«En la sala de bombas la P-101 tiene una <mark class="coincide">pérdida</mark> de <mark class="coincide">aceite</mark> por el sello de la <mark class="coincide">bomba</mark>.»</blockquote>
+<p class="nota">Derrame o fuga · Sala de bombas</p>
+<div class="foto-ej">Foto de ejemplo<br>charco junto a la bomba</div><div class="audio-ej"><button class="secundario" type="button" aria-label="Escuchar el audio de ejemplo">Escuchar</button><span class="barras" aria-hidden="true"></span><span class="suave">0:14</span></div>
+<p class="nota">Es el reporte abierto: acá no hay nada que decidir.</p></article><article class="bloque reporte"><h3>Reporte de las 09:05</h3>
+<div class="fila-rotulos"><span class="chip media">media</span><span class="chip simulado">simulado</span></div>
+<p class="suave">10/12 09:05 · texto · pendiente</p>
+<blockquote>«La <mark class="coincide">bomba</mark> P-101 está goteando <mark class="coincide">aceite</mark>, hay charco al lado del pasillo.»</blockquote>
+<p class="nota">Derrame o fuga · Sala de bombas</p>
+<div class="foto-ej">Foto de ejemplo<br>sello con goteo</div>
+<div class="acciones"><button class="secundario" type="button">Vincular</button><button class="secundario" type="button">Descartar sugerencia</button></div></article><article class="bloque reporte"><h3>Reporte de las 09:52</h3>
+<div class="fila-rotulos"><span class="chip alta">alta</span><span class="chip urgente">AVISAR YA</span><span class="chip simulado">simulado</span></div>
+<p class="suave">10/12 09:52 · voz · pendiente</p>
+<blockquote>«Sigue la <mark class="coincide">pérdida</mark> de <mark class="coincide">aceite</mark> y ahora la gente pasa pisando el charco.»</blockquote>
+<p class="nota">Derrame o fuga · Sala de bombas</p>
+<div class="audio-ej"><button class="secundario" type="button" aria-label="Escuchar el audio de ejemplo">Escuchar</button><span class="barras" aria-hidden="true"></span><span class="suave">0:09</span></div>
+<div class="acciones"><button class="secundario" type="button">Vincular</button><button class="secundario" type="button">Descartar sugerencia</button></div></article></div><p class="nota">Vincular no aprueba nada: cada reporte se revisa, se corrige o se descarta por separado. «Descartar sugerencia» no descarta ningún reporte.</p><h2 class="escena">3. Después de vincular</h2><div class="aviso-ia" role="status"><div><strong>Vinculaste el reporte de las 09:05. Quedó a tu nombre en la auditoría.</strong><p>La condición tiene 2 reportes. La sugerencia sobre el de las 09:52 sigue sin contestar y no vence ni se acepta sola.</p></div></div><div class="acciones"><a class="secundario" href="b-condicion-agrupada.html">Ver la condición</a><button class="secundario" type="button">Desvincular…</button></div><h2 class="escena">4. Después de descartar la sugerencia</h2><div class="aviso-ia" role="status"><div><strong>Descartaste la sugerencia para el reporte de las 09:52.</strong><p>Los dos reportes quedan separados y ese par no se vuelve a sugerir. Podés vincularlos a mano desde la búsqueda; queda registrado como «agrupada por una persona».</p></div></div><h2 class="escena">5. Desvincular más adelante</h2><p class="nota-diseno">El motivo es obligatorio. No se borra nada y las acciones se quedan en la condición.</p><section class="bloque form-capa"><h3>Desvincular el reporte de las 09:05</h3>
+<label for="motivo-d">Motivo <small>(obligatorio)</small></label>
+<textarea id="motivo-d" placeholder="Por ejemplo: es otra bomba"></textarea>
+<p class="nota">El reporte vuelve a ser una condición propia. La acción abierta queda en la condición y este reporte no la hereda.</p>
+<div class="acciones"><button class="secundario" type="button" disabled>Desvincular</button><button class="secundario" type="button">Cancelar</button></div></section>
+</main>
+</body>
+</html>

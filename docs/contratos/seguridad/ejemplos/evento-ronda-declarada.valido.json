@@ -1,0 +1,27 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000204",
+  "momento": "2026-12-12T16:00:00Z",
+  "tipo": "ronda.registrada",
+  "actor": {
+    "tipo": "anonimo",
+    "id": null,
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "ronda",
+    "id": "r-8e21"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "firma": "declarado",
+    "items": 12,
+    "sin_novedad": 10,
+    "no_accesible": 1
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sello": null
+}

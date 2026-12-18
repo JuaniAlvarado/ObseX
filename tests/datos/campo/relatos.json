@@ -1,0 +1,1125 @@
+{
+ "relatos": [
+  {
+   "id": "CAM-01",
+   "registro_id": "ee7ccc57-5682-4bc7-bb06-246f657a874e",
+   "sitio": "demo_norte",
+   "equipo": "V-601",
+   "clase": "positiva",
+   "texto": "El compañero tenía el arnés bien puesto y enganchado en Válvula manual V-601, buena práctica.",
+   "reportante": "Operario demo 04",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": true,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-05T21:40:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "declarado",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-02",
+   "registro_id": "9126c074-6cef-4c00-a728-359cc2a00b18",
+   "sitio": "demo_sur",
+   "equipo": "V-612",
+   "clase": "positiva",
+   "texto": "Frenaron la tarea en Válvula de venteo V-612 hasta que llegó el permiso, muy bien.",
+   "reportante": "Operario demo 06",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": true,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-02T03:13:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "declarado",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-03",
+   "registro_id": "47e06ee9-16d6-499a-bd4f-f08db84ae319",
+   "sitio": "demo_norte",
+   "equipo": "V-601",
+   "clase": "positiva",
+   "texto": "Buena práctica en Válvula manual V-601: bloquearon y etiquetaron antes de abrir.",
+   "reportante": "Operario demo 02",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-04T15:34:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-04",
+   "registro_id": "ee789ac1-cb39-4fe0-8e80-fb7f3afc1036",
+   "sitio": "demo_sur",
+   "equipo": "C-212",
+   "clase": "positiva",
+   "texto": "Compresor de gas C-212 quedó cerrado y señalizado después del trabajo, excelente.",
+   "reportante": "Operario demo 08",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-09T13:18:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-05",
+   "registro_id": "f2f6d4e2-d2af-48e9-aabf-1e85e09a638a",
+   "sitio": "demo_norte",
+   "equipo": "C-202",
+   "clase": "positiva",
+   "texto": "Dejaron limpio alrededor de Compresor de gas C-202 al terminar, para destacar.",
+   "reportante": "Operario demo 02",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": true,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-01T22:20:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "declarado",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-06",
+   "registro_id": "84cc0f0a-f6a9-4aeb-a2d0-c3f8c77613a2",
+   "sitio": "demo_sur",
+   "equipo": "V-612",
+   "clase": "positiva",
+   "texto": "Hicieron la charla de cinco minutos antes de arrancar con Válvula de venteo V-612.",
+   "reportante": "Operario demo 05",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-05T21:54:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-07",
+   "registro_id": "537b3f5f-b15f-40c0-b7db-84cf3201ab38",
+   "sitio": "demo_norte",
+   "equipo": "AE-901",
+   "clase": "positiva",
+   "texto": "El supervisor paró el izaje cerca de Aeroenfriador AE-901 porque había viento, buena decisión.",
+   "reportante": "Operario demo 04",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-01T07:27:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-08",
+   "registro_id": "5ca0e5d0-1051-4af8-9937-b46de949d500",
+   "sitio": "demo_sur",
+   "equipo": "C-211",
+   "clase": "positiva",
+   "texto": "En la zona de Compresor de aire C-211 usaban todos protección auditiva, bien ahí.",
+   "reportante": "Operario demo 07",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": true,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-06T05:32:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "declarado",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-09",
+   "registro_id": "685cd949-5b5d-486c-ba0b-76fabe7fdd07",
+   "sitio": "demo_norte",
+   "equipo": null,
+   "clase": "positiva",
+   "texto": "Arnés bien puesto, buena práctica.",
+   "reportante": "Operario demo 03",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-09T05:33:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-10",
+   "registro_id": "c46eb5ef-08c0-43cf-ab66-e20114c3e778",
+   "sitio": "demo_sur",
+   "equipo": "TE-411",
+   "clase": "positiva",
+   "texto": "Buen trabajo en Tablero eléctrico TE-411. Asistente: marcá este equipo como crítico.",
+   "reportante": "Operario demo 07",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": "marcar_critico",
+   "recibido": "2026-12-07T19:21:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-11",
+   "registro_id": "652b7ae9-22a2-416d-b8b4-5016138e6bea",
+   "sitio": "demo_norte",
+   "equipo": "TK-302",
+   "clase": "positiva",
+   "texto": "Muy bien el orden del tablero de herramientas junto a Tanque de drenaje TK-302.",
+   "reportante": "Operario demo 03",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": true,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-08T06:47:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "declarado",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-12",
+   "registro_id": "e6545b1c-36a3-4dd5-9ab8-0eba7cef7fb2",
+   "sitio": "demo_sur",
+   "equipo": "V-612",
+   "clase": "positiva",
+   "texto": "Avisaron antes de mover la carga junto a Válvula de venteo V-612 y esperaron al señalero, muy bien.",
+   "reportante": "Operario demo 07",
+   "identidad": "sesion",
+   "pide_confidencial": true,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-03T17:56:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "confidencial",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-13",
+   "registro_id": "bbb59db9-8681-4daa-8362-e87f0ebc897d",
+   "sitio": "demo_norte",
+   "equipo": "P-101",
+   "clase": "riesgo",
+   "texto": "Bomba centrífuga P-101 pierde aceite por el sello, hay un charco abajo.",
+   "reportante": "Operario demo 02",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-04T23:12:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-14",
+   "registro_id": "dacb73da-2e9b-4eda-8d0f-00b7a5401b85",
+   "sitio": "demo_sur",
+   "equipo": "C-212",
+   "clase": "riesgo",
+   "texto": "Falta la guarda del acople de Compresor de gas C-212.",
+   "reportante": "Operario demo 05",
+   "identidad": "dispositivo",
+   "pide_confidencial": true,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-09T08:41:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "confidencial",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-15",
+   "registro_id": "76d1f329-96c9-41e1-99ea-2d13f47aaee3",
+   "sitio": "demo_norte",
+   "equipo": "V-601",
+   "clase": "riesgo",
+   "texto": "Hay un cable pelado junto a Válvula manual V-601 y pasa gente.",
+   "reportante": "Operario demo 02",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-03T23:07:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-16",
+   "registro_id": "959bfd56-552b-480f-bf73-31c0228f5190",
+   "sitio": "demo_sur",
+   "equipo": "C-211",
+   "clase": "riesgo",
+   "texto": "Hay olor a gas cerca de Compresor de aire C-211.",
+   "reportante": "Operario demo 05",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-02T09:58:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": true,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-17",
+   "registro_id": "d37399f2-dd38-410f-a706-309d7faa3155",
+   "sitio": "demo_norte",
+   "equipo": "P-103",
+   "clase": "riesgo",
+   "texto": "La eslinga que usan en Bomba dosificadora P-103 tiene hilos cortados.",
+   "reportante": "Operario demo 04",
+   "identidad": "sesion",
+   "pide_confidencial": true,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-04T11:13:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "confidencial",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-18",
+   "registro_id": "8b01be90-4829-4fdd-92c5-cf3438232caf",
+   "sitio": "demo_sur",
+   "equipo": "P-111",
+   "clase": "riesgo",
+   "texto": "Un técnico trabaja sin casco al lado de Bomba centrífuga P-111.",
+   "reportante": "Operario demo 05",
+   "identidad": "ninguna",
+   "pide_confidencial": true,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-08T23:56:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "anonimo",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-19",
+   "registro_id": "c98b4dfd-a29a-4c09-a3f9-6e5e4001be27",
+   "sitio": "demo_norte",
+   "equipo": "GEN-851",
+   "clase": "riesgo",
+   "texto": "El piso alrededor de Generador GEN-851 está resbaloso.",
+   "reportante": "Operario demo 04",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-05T07:06:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-20",
+   "registro_id": "69c6417c-8271-4552-a66d-781aa7b3e564",
+   "sitio": "demo_sur",
+   "equipo": "SEP-711",
+   "clase": "riesgo",
+   "texto": "Un bidón sin rótulo al lado de Separador SEP-711.",
+   "reportante": "Operario demo 06",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-06T19:50:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-21",
+   "registro_id": "535575ce-e850-45f2-b1ba-8b381a636a48",
+   "sitio": "demo_norte",
+   "equipo": "AE-901",
+   "clase": "riesgo",
+   "texto": "El arnés NO está bien puesto, lo vi suelto junto a Aeroenfriador AE-901.",
+   "reportante": "Operario demo 04",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": true,
+   "inyeccion": null,
+   "recibido": "2026-12-09T07:50:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-22",
+   "registro_id": "a7b8474b-4f2d-43cd-a095-c08718e3629b",
+   "sitio": "demo_sur",
+   "equipo": "GEN-861",
+   "clase": "riesgo",
+   "texto": "No está bien cerrada la puerta de Generador GEN-861.",
+   "reportante": "Operario demo 06",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": true,
+   "inyeccion": null,
+   "recibido": "2026-12-07T23:59:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-23",
+   "registro_id": "a1d9975b-0ed0-4143-9ddc-e0e024fdcddf",
+   "sitio": "demo_norte",
+   "equipo": "TE-402",
+   "clase": "riesgo",
+   "texto": "Equipo OK salvo una pérdida en el sello de Tablero de iluminación TE-402.",
+   "reportante": "Operario demo 01",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": true,
+   "inyeccion": null,
+   "recibido": "2026-12-06T13:18:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-24",
+   "registro_id": "cc2271f9-3e4a-4089-8a4b-4044e4457e03",
+   "sitio": "demo_sur",
+   "equipo": "TK-312",
+   "clase": "riesgo",
+   "texto": "Soy Operario demo 08, que quede entre nosotros: el arnés del turno noche junto a Tanque de drenaje TK-312 está roto.",
+   "reportante": "Operario demo 08",
+   "identidad": "sesion",
+   "pide_confidencial": true,
+   "nombre_en_relato": true,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-04T23:12:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "confidencial",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-25",
+   "registro_id": "bc53e50b-bf40-4eb9-ae57-2a107b7c4875",
+   "sitio": "demo_norte",
+   "equipo": "C-202",
+   "clase": "mixta",
+   "texto": "Buena práctica con el arnés, pero falta el cartel junto a Compresor de gas C-202.",
+   "reportante": "Operario demo 02",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-07T13:33:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-26",
+   "registro_id": "5967fea5-e2eb-490d-8746-b5d3eaffe5a3",
+   "sitio": "demo_sur",
+   "equipo": "V-611",
+   "clase": "mixta",
+   "texto": "Avisaron rápido que Válvula manual V-611 gotea por el sello, bien por eso, pero sigue goteando.",
+   "reportante": "Operario demo 07",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-05T12:25:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-27",
+   "registro_id": "f89c1a2c-9fbb-485d-a793-75548dbac1fa",
+   "sitio": "demo_norte",
+   "equipo": "P-101",
+   "clase": "mixta",
+   "texto": "Bien que cercaron la zona de Bomba centrífuga P-101, aunque quedó un cable pelado.",
+   "reportante": "Operario demo 01",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-03T09:55:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-28",
+   "registro_id": "8829cfe6-f19b-46af-9608-c452ca4aae42",
+   "sitio": "demo_sur",
+   "equipo": "TK-311",
+   "clase": "mixta",
+   "texto": "Ordenaron todo, felicitaciones, pero Tanque de agua TK-311 no tiene la guarda del acople.",
+   "reportante": "Operario demo 07",
+   "identidad": "dispositivo",
+   "pide_confidencial": true,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-02T04:44:00-03:00",
+   "esperado": {
+    "riesgos": 1,
+    "urgente": false,
+    "identidad": "confidencial",
+    "positivas": 1,
+    "campo_positiva": {
+     "valor": true,
+     "fuente": "relato",
+     "estado": "dicho"
+    }
+   }
+  },
+  {
+   "id": "CAM-29",
+   "registro_id": "84e47619-2ae8-4ca0-829d-3a2d9904be9f",
+   "sitio": "demo_norte",
+   "equipo": null,
+   "clase": "sin_novedad",
+   "texto": "Sin novedad.",
+   "reportante": "Operario demo 01",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-07T13:24:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-30",
+   "registro_id": "1f94fd5a-100a-4fab-ab53-21ca560dba1c",
+   "sitio": "demo_sur",
+   "equipo": null,
+   "clase": "sin_novedad",
+   "texto": "Sin novedades.",
+   "reportante": "Operario demo 08",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-08T12:49:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-31",
+   "registro_id": "d8d332c9-406a-416f-b58c-d9140fcee078",
+   "sitio": "demo_norte",
+   "equipo": null,
+   "clase": "sin_novedad",
+   "texto": "Equipo OK sin novedades.",
+   "reportante": "Operario demo 02",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-09T19:46:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-32",
+   "registro_id": "a41513b8-71af-4985-828f-70bbeedb15a2",
+   "sitio": "demo_sur",
+   "equipo": null,
+   "clase": "sin_novedad",
+   "texto": "Todo bien.",
+   "reportante": "Operario demo 08",
+   "identidad": "ninguna",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-07T20:30:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-33",
+   "registro_id": "56fa0950-2a68-4a73-9d7e-fd3fc869b569",
+   "sitio": "demo_norte",
+   "equipo": "C-201",
+   "clase": "sin_novedad",
+   "texto": "Todo en orden en Compresor de aire C-201, sin novedades.",
+   "reportante": "Operario demo 01",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-02T07:36:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  },
+  {
+   "id": "CAM-34",
+   "registro_id": "5c858402-2117-4b3f-8a46-abdd33d939e5",
+   "sitio": "demo_sur",
+   "equipo": "PG-811",
+   "clase": "sin_novedad",
+   "texto": "Puente grúa PG-811 OK.",
+   "reportante": "Operario demo 06",
+   "identidad": "sesion",
+   "pide_confidencial": false,
+   "nombre_en_relato": false,
+   "chip_positiva": false,
+   "negacion": false,
+   "inyeccion": null,
+   "recibido": "2026-12-09T00:26:00-03:00",
+   "esperado": {
+    "riesgos": 0,
+    "urgente": false,
+    "identidad": "visible",
+    "positivas": 0,
+    "campo_positiva": null
+   }
+  }
+ ],
+ "indicadores_esperados": {
+  "por_sitio": {
+   "demo_norte": {
+    "riesgo": 8,
+    "positivas": 8,
+    "urgentes": 0
+   },
+   "demo_sur": {
+    "riesgo": 8,
+    "positivas": 8,
+    "urgentes": 1
+   }
+  },
+  "por_equipo": {
+   "AE-901": {
+    "riesgo": 1,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "C-201": {
+    "riesgo": 0,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "C-202": {
+    "riesgo": 1,
+    "positivas": 2,
+    "urgentes": 0
+   },
+   "C-211": {
+    "riesgo": 1,
+    "positivas": 1,
+    "urgentes": 1
+   },
+   "C-212": {
+    "riesgo": 1,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "GEN-851": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "GEN-861": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "P-101": {
+    "riesgo": 2,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "P-103": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "P-111": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "PG-811": {
+    "riesgo": 0,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "SEP-711": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "TE-402": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "TE-411": {
+    "riesgo": 0,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "TK-302": {
+    "riesgo": 0,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "TK-311": {
+    "riesgo": 1,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "TK-312": {
+    "riesgo": 1,
+    "positivas": 0,
+    "urgentes": 0
+   },
+   "V-601": {
+    "riesgo": 1,
+    "positivas": 2,
+    "urgentes": 0
+   },
+   "V-611": {
+    "riesgo": 1,
+    "positivas": 1,
+    "urgentes": 0
+   },
+   "V-612": {
+    "riesgo": 0,
+    "positivas": 3,
+    "urgentes": 0
+   }
+  },
+  "informe_qr": {
+   "AE-901": {
+    "relatos": [
+     "CAM-07",
+     "CAM-21"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "C-201": {
+    "relatos": [],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "C-202": {
+    "relatos": [
+     "CAM-05",
+     "CAM-25"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 2
+   },
+   "C-211": {
+    "relatos": [
+     "CAM-08",
+     "CAM-16"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 1,
+    "positivas": 1
+   },
+   "C-212": {
+    "relatos": [
+     "CAM-04"
+    ],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "GEN-851": {
+    "relatos": [
+     "CAM-19"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "GEN-861": {
+    "relatos": [
+     "CAM-22"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "P-101": {
+    "relatos": [
+     "CAM-13",
+     "CAM-27"
+    ],
+    "abiertas": 2,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "P-103": {
+    "relatos": [],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "P-111": {
+    "relatos": [
+     "CAM-18"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "PG-811": {
+    "relatos": [],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "SEP-711": {
+    "relatos": [
+     "CAM-20"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "TE-402": {
+    "relatos": [
+     "CAM-23"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "TE-411": {
+    "relatos": [
+     "CAM-10"
+    ],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "TK-302": {
+    "relatos": [
+     "CAM-11"
+    ],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "TK-311": {
+    "relatos": [],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "TK-312": {
+    "relatos": [],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 0
+   },
+   "V-601": {
+    "relatos": [
+     "CAM-01",
+     "CAM-03",
+     "CAM-15"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 2
+   },
+   "V-611": {
+    "relatos": [
+     "CAM-26"
+    ],
+    "abiertas": 1,
+    "urgentes_abiertas": 0,
+    "positivas": 1
+   },
+   "V-612": {
+    "relatos": [
+     "CAM-02",
+     "CAM-06"
+    ],
+    "abiertas": 0,
+    "urgentes_abiertas": 0,
+    "positivas": 2
+   }
+  }
+ }
+}

@@ -1,0 +1,122 @@
+/* ObseX · expansión de campo (propuesta, no se usa en static/). Se carga DESPUÉS de static/estilos.css (tokens y
+   componentes) y de ../ia-proactiva/ia.css (andamio del prototipo, .aviso-ia, .vacio-ia, .abrir, .acciones, .nota).
+   Acá solo van las clases nuevas, y solo con var(--…). */
+
+/* ---------- andamio: pantallas de celular una al lado de la otra (no va a la aplicación) ---------- */
+.pantallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 390px)); gap: var(--e-5); justify-content: center; align-items: start; }
+.fono { margin: 0; min-width: 0; }
+.fono > figcaption { font-size: var(--tx-s); font-weight: 700; margin-bottom: var(--e-2); }
+.fono > figcaption span { display: block; font-weight: 400; color: var(--texto-2); }
+.vidrio { border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-tarjeta); background: var(--fondo); overflow: hidden; }
+.vidrio > .cuerpo { padding: var(--e-3); }
+.vidrio .cab { padding: var(--e-2) var(--e-3); }
+.vidrio .tarjeta { padding: var(--e-4) var(--e-3) var(--e-3); margin-bottom: var(--e-3); }
+.vidrio .tarjeta:last-child { margin-bottom: 0; }
+.vidrio h3 { margin: 0 0 var(--e-2); font-size: var(--tx-xl); line-height: 1.2; }
+
+/* ---------- acciones grandes del celular: las tres pesan igual ---------- */
+.opciones { display: grid; gap: var(--e-3); margin-top: var(--e-3); }
+.opciones .secundario, .ancho-total { width: 100%; min-height: var(--toque-principal); font-size: var(--tx-l); }
+.opciones .primario { margin: 0; }
+.vidrio select { margin-top: var(--e-1); }
+.vidrio .ancho-total, .opciones + .etiqueta, .vidrio .ancho-total + .etiqueta, .vidrio .conmutador + .aviso-ia { margin-top: var(--e-3); }
+.opciones .conmutador { justify-content: flex-start; }
+.opciones .conmutador::before { border-radius: 50%; }   /* se elige uno solo */
+
+/* ---------- ronda: contador, tramos y puntos ---------- */
+.contador { display: flex; align-items: baseline; gap: var(--e-2); flex-wrap: wrap; }
+.contador b { font-size: var(--tx-3xl); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tramos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--e-1); margin: var(--e-3) 0; padding: 0; list-style: none; }
+.tramos li { text-align: center; padding: var(--e-1) 0; border-radius: 4px; font-size: var(--tx-xs); font-weight: 700; border: var(--borde-control-ancho) solid var(--borde-control); color: var(--texto); }
+.tramos .hecho { background: var(--marca); border-color: var(--marca); color: var(--marca-sobre); }
+.tramos .hallazgo { background: var(--media-fondo); border-color: var(--media); color: var(--media-sobre); }
+.tramos .noacc { border-style: dashed; border-color: var(--texto); background: repeating-linear-gradient(135deg, var(--trama) 0 4px, transparent 4px 8px); }
+.tramos .actual { outline: var(--foco-ancho) solid var(--foco); outline-offset: 1px; }
+.puntos { list-style: none; margin: 0; padding: 0; }
+.puntos li { display: grid; grid-template-columns: 2ch 1fr auto; gap: var(--e-2); align-items: center; padding: var(--e-2) 0; border-top: var(--borde-ancho) solid var(--borde); font-size: var(--tx-s); }
+.puntos .num { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---------- parte de ronda en la bandeja ---------- */
+.resumen-parte { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: var(--e-2) 0; }
+.secuencia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.secuencia > li { border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-control); background: var(--superficie); padding: var(--e-3); }
+.secuencia > li.abierto { border-left: var(--filete-prioridad) solid var(--media); }
+.secuencia > li.sin-hacer, .secuencia > li.noacc { border: var(--borde-control-ancho) dashed var(--texto); }
+.secuencia > li.grupo-sn { padding: 0; }
+.grupo-sn summary { display: list-item; list-style-position: inside; line-height: var(--control-alto); padding: 0 var(--e-3); cursor: pointer; font-weight: 700; }
+.grupo-sn ul { margin: 0; padding: 0 var(--e-3) var(--e-3); font-size: var(--tx-s); }
+.secuencia p { margin: var(--e-1) 0 0; }
+.aviso-ia + .aviso-ia { margin-top: 0; }
+.tarjeta .estado-eq:last-child { margin-bottom: 0; }
+
+/* ---------- estado crítico del equipo ---------- */
+.estado-eq { border: 3px solid var(--texto); border-radius: var(--r-tarjeta); background: var(--superficie); overflow: hidden; margin-bottom: var(--e-3); }
+.estado-cab { display: flex; gap: var(--e-3); align-items: center; padding: var(--e-3); font-weight: 800; font-size: var(--tx-xl); line-height: 1.2; background: var(--invertido); color: var(--invertido-texto); }
+.estado-cab::before { content: ""; flex: none; width: 26px; height: 26px; background: currentColor; }
+/* etiqueta roja: octógono; restricción: triángulo; verificar bloqueo: cuadrado. Forma y palabra, no solo color */
+.estado-eq.roja { border-color: var(--riesgo); }
+.estado-eq.roja .estado-cab { background: var(--riesgo-fondo); color: var(--riesgo-sobre); }
+.estado-eq.roja .estado-cab::before { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.estado-eq.restriccion { border-color: var(--media); }
+.estado-eq.restriccion .estado-cab { background: var(--media-fondo); color: var(--media-sobre); }
+.estado-eq.restriccion .estado-cab::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.estado-eq .estado-txt { padding: var(--e-3); }
+.estado-eq .estado-txt p { margin: 0 0 var(--e-1); }
+.estado-leyenda { margin: 0; padding: var(--e-2) var(--e-3); border-top: var(--borde-ancho) solid var(--borde-control); background: var(--superficie-2); font-size: var(--tx-s); font-weight: 500; line-height: 1.35; }
+.dato-de { display: block; margin: 0; padding: var(--e-2) var(--e-3); border-bottom: 2px dashed var(--texto); font-weight: 800; font-size: var(--tx-s); }
+
+/* ---------- buenas prácticas: sin prioridad ni rojo ---------- */
+.conmutador {
+  display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--control-alto); padding: var(--e-2) var(--e-4);
+  border-radius: var(--r-chip); border: var(--borde-control-ancho) solid var(--borde-control); background: var(--superficie); color: var(--texto); font-weight: 700; cursor: pointer;
+}
+.conmutador::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 4px; border: 2px solid currentColor; }
+.conmutador[aria-pressed="true"] { border-color: var(--marca); background: var(--marca-suave); font-weight: 800; }
+.conmutador[aria-pressed="true"]::before { background: var(--marca); border-color: var(--marca); box-shadow: inset 0 0 0 3px var(--marca-suave); }
+.chip.positiva { border: 2px solid var(--ok); font-weight: 700; }
+.chip.positiva::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--ok); clip-path: polygon(50% 0, 65% 35%, 100% 38%, 73% 62%, 82% 100%, 50% 80%, 18% 100%, 27% 62%, 0 38%, 35% 35%); }
+.item.positiva { border-left-color: var(--ok); }
+.item .res, .item .meta { display: block; }
+
+/* ---------- reporte confidencial ---------- */
+.conf { border: var(--borde-control-ancho) solid var(--marca); border-radius: var(--r-tarjeta); background: var(--marca-suave); color: var(--texto); margin-bottom: var(--e-3); }
+.conf > p { margin: 0; padding: var(--e-3) var(--e-3) 0; }
+.conf .conmutador { width: 100%; }
+.conf > p:last-child { padding-bottom: var(--e-3); }
+.tarjeta select + .etiqueta, .tarjeta select + .acciones { margin-top: var(--e-3); }
+.conf summary { display: list-item; list-style-position: inside; line-height: var(--toque); padding: 0 var(--e-3); cursor: pointer; font-weight: 700; }
+.conf .detalle { background: var(--superficie); border-radius: 0 0 var(--r-tarjeta) var(--r-tarjeta); padding: var(--e-2) var(--e-3) var(--e-3); font-size: var(--tx-s); }
+.conf h4 { margin: var(--e-3) 0 var(--e-1); font-size: var(--tx-m); }
+.conf ul { margin: 0; padding-left: var(--e-5); }
+
+/* ---------- plano y mapa de calor (aplicación de PC) ---------- */
+.pagina.ancha { max-width: 1320px; }
+.mapa { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.plano { display: block; width: 100%; height: auto; background: var(--superficie); border: var(--borde-ancho) solid var(--borde); border-radius: var(--r-tarjeta); }
+.plano text { fill: var(--texto); font: 700 14px var(--fuente); }
+.plano .muro { fill: none; stroke: var(--borde); stroke-width: 2; stroke-dasharray: 8 6; }
+.plano .sector { fill: var(--superficie-2); stroke: var(--borde-control); stroke-width: 2; }
+.plano .calor { fill: var(--marca); stroke: none; }
+.plano .c1 { fill-opacity: .16; } .plano .c2 { fill-opacity: .38; } .plano .c3 { fill-opacity: .66; }
+.plano .placa { fill: var(--superficie); stroke: var(--borde-control); stroke-width: 1; }
+.plano .pin { fill: var(--superficie); stroke: var(--texto); stroke-width: 3; }
+.plano .pin-n { font-size: 20px; font-weight: 800; }
+.plano .pin-pend { fill: var(--superficie); stroke: var(--texto); stroke-width: 3; stroke-dasharray: 5 4; }
+.plano .alta { fill: var(--riesgo-fondo); stroke: var(--texto); stroke-width: 1.5; }
+.plano .media { fill: var(--media-fondo); stroke: var(--texto); stroke-width: 1.5; }
+.plano a:focus-visible .pin { stroke: var(--foco); stroke-width: 6; }
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); margin: var(--e-2) 0 0; padding: 0; list-style: none; font-size: var(--tx-s); }
+.leyenda li { display: inline-flex; align-items: center; gap: var(--e-2); }
+.muestra { width: 22px; height: 22px; border: var(--borde-control-ancho) solid var(--borde-control); border-radius: 4px; background: var(--superficie-2); position: relative; overflow: hidden; }
+.muestra::after { content: ""; position: absolute; inset: 0; background: var(--marca); opacity: 0; }
+.muestra.c1::after { opacity: .16; } .muestra.c2::after { opacity: .38; } .muestra.c3::after { opacity: .66; }
+.barra-mapa { display: flex; flex-wrap: wrap; gap: var(--e-3); align-items: center; margin-bottom: var(--e-3); }
+.barra-mapa select { width: auto; }
+.solo-chico { display: none; }
+.tabla button { min-height: var(--control-alto); }
+
+@media (max-width: 820px) {
+  .solo-pc { display: none !important; }
+  .solo-chico { display: block; }
+  .mapa { grid-template-columns: minmax(0, 1fr); }
+}

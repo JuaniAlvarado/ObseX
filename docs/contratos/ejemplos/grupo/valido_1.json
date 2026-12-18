@@ -1,0 +1,173 @@
+{
+  "version": "grupo.v1",
+  "id": "g-0001",
+  "sitio": "pad-07",
+  "titulo": "Pérdida de aceite en la bomba P-101",
+  "estado": "confirmado",
+  "modo": "real",
+  "rotulo": "Sugerencia: posible misma condición",
+  "urgencia": {
+    "peligro_inmediato": true,
+    "confirmar_urgencia": false,
+    "prioridad": "alta"
+  },
+  "miembros": [
+    {
+      "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+        "sitio": "pad-07",
+        "equipo": "P-101",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-12-10T07:10:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Pérdida de aceite por el sello de la bomba",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      },
+      "estado": "vinculado",
+      "sugerido_por": "ia",
+      "puntaje": 8.6,
+      "razones": {
+        "comparado_con": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "mismo_qr": true,
+        "mismo_equipo": true,
+        "mismo_lugar": true,
+        "misma_ubicacion_padre": false,
+        "mismo_tipo": true,
+        "horas_diferencia": 2.5,
+        "rango_texto": 0.6,
+        "palabras_en_comun": [
+          "aceite",
+          "sello",
+          "bomba"
+        ],
+        "comparacion": "si",
+        "motivo": "Mismo QR y la misma pérdida de aceite por el sello"
+      },
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": null,
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "media"
+    },
+    {
+      "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "sitio": "pad-07",
+        "equipo": "P-101",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-12-10T09:40:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Charco de aceite debajo de la bomba, sigue goteando",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "alta",
+        "revisada": true,
+        "simulada": false
+      },
+      "estado": "vinculado",
+      "sugerido_por": "ia",
+      "puntaje": 8.6,
+      "razones": {
+        "comparado_con": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/0",
+        "mismo_qr": true,
+        "mismo_equipo": true,
+        "mismo_lugar": true,
+        "misma_ubicacion_padre": false,
+        "mismo_tipo": true,
+        "horas_diferencia": 2.5,
+        "rango_texto": 0.6,
+        "palabras_en_comun": [
+          "aceite",
+          "sello",
+          "bomba"
+        ],
+        "comparacion": "si",
+        "motivo": "Mismo QR y la misma pérdida de aceite por el sello"
+      },
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": null,
+      "peligro_inmediato": true,
+      "confirmar_urgencia": false,
+      "prioridad": "alta"
+    },
+    {
+      "id": "c0ffee00-1234-4abc-8def-0123456789ab/0",
+      "ficha": {
+        "id": "c0ffee00-1234-4abc-8def-0123456789ab/0",
+        "sitio": "pad-07",
+        "equipo": "P-102",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-12-10T14:40:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Aceite en la base de la bomba P-102",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "baja",
+        "revisada": true,
+        "simulada": false
+      },
+      "estado": "desvinculado",
+      "sugerido_por": "ia",
+      "puntaje": 3.9,
+      "razones": {
+        "comparado_con": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0",
+        "mismo_qr": false,
+        "mismo_equipo": false,
+        "mismo_lugar": true,
+        "misma_ubicacion_padre": true,
+        "mismo_tipo": true,
+        "horas_diferencia": 5.0,
+        "rango_texto": 0.9,
+        "palabras_en_comun": [
+          "aceite",
+          "bomba"
+        ],
+        "comparacion": "si",
+        "motivo": "Pérdida de aceite en el mismo sector de bombas"
+      },
+      "decidido_por": "usr-hse-01",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": "Es otra bomba, P-102",
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "baja"
+    },
+    {
+      "id": "0b7e4f2a-6c3d-4e1f-8a9b-2c3d4e5f6a7b/0",
+      "ficha": {
+        "id": "0b7e4f2a-6c3d-4e1f-8a9b-2c3d4e5f6a7b/0",
+        "sitio": "pad-07",
+        "equipo": "P-101",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-12-10T08:00:00-03:00",
+        "fecha_origen": "recibido",
+        "resumen": "Bandeja de la bomba llena de aceite",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      },
+      "estado": "vinculado",
+      "sugerido_por": "persona",
+      "puntaje": null,
+      "razones": null,
+      "decidido_por": "usr-sup-02",
+      "decidido_en": "2026-12-10T13:00:00Z",
+      "motivo": null,
+      "peligro_inmediato": false,
+      "confirmar_urgencia": false,
+      "prioridad": "media"
+    }
+  ],
+  "acciones": [
+    "a-0001"
+  ],
+  "creado_en": "2026-12-10T12:10:00Z",
+  "confirmado_por": "usr-hse-01",
+  "motivo": null
+}

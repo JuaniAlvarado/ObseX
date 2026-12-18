@@ -4,90 +4,248 @@
   python tests/prueba_api.py http://127.0.0.1:8000            # modo simulado o real: chequeos que valen para ambos
   python tests/prueba_api.py http://127.0.0.1:8000 --pin 1234 # si el servidor tiene PIN_REVISOR
 
+Si OBSEX_DATOS (o --datos) apunta a la carpeta de datos del servidor, también revisa el disco y la base
+(archivos subidos: que nada quede fuera de la carpeta y qué nombre quedó guardado).
+
 Con un modelo real, los chequeos de contenido (prioridad, lugar) pueden variar: el script solo exige
 lo que no depende del modelo (formato, idempotencia, estados, bandeja, revisión, exportación).
 """
 import argparse
+import csv
+import http.client
+import io
 import json
-import sys
-import time
-import urllib.error
-import urllib.request
+import os
+import shutil
+import sqlite3
+import tempfile
+import threading
 import uuid
+from pathlib import Path
+from urllib.parse import urlsplit
 
-ok_total = fallos = 0
-
-
-def chequeo(nombre, cond, detalle=""):
-    global ok_total, fallos
-    if cond:
-        ok_total += 1
-        print("  ok   ", nombre)
-    else:
-        fallos += 1
-        print("  FALLA", nombre, detalle)
+from comun import Cliente, apagar_app, arrancar_app, chequeo, multipart, terminar  # noqa: E402,F401  (Cliente y multipart: los importa scripts/capturas.py)
 
 
-def multipart(campos, archivos=()):
-    borde = uuid.uuid4().hex
-    partes = []
-    for k, v in campos.items():
-        partes.append(f'--{borde}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    for campo, nombre, datos, tipo in archivos:
-        partes.append((f'--{borde}\r\nContent-Disposition: form-data; name="{campo}"; filename="{nombre}"\r\n'
-                       f"Content-Type: {tipo}\r\n\r\n").encode() + datos + b"\r\n")
-    partes.append(f"--{borde}--\r\n".encode())
-    return b"".join(partes), f"multipart/form-data; boundary={borde}"
+PNG_MIN = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+           b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
 
 
-class Cliente:
-    def __init__(self, base, pin=""):
-        self.base, self.pin = base.rstrip("/"), pin
-
-    def pedir(self, metodo, ruta, cuerpo=None, ctype=None):
-        h = {"X-Pin": self.pin} if self.pin else {}
-        if ctype:
-            h["Content-Type"] = ctype
-        req = urllib.request.Request(self.base + ruta, data=cuerpo, method=metodo, headers=h)
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                datos = r.read()
-                return r.status, datos, r.headers
-        except urllib.error.HTTPError as e:
-            return e.code, e.read(), e.headers
-
-    def json(self, metodo, ruta, cuerpo=None, ctype=None):
-        s, d, _ = self.pedir(metodo, ruta, cuerpo, ctype)
-        try:
-            return s, json.loads(d.decode("utf-8"))
-        except ValueError:
-            return s, d
-
-    def alta(self, texto="", audio=None, foto=None, rid=None, reportante="Prueba", equipo=""):
-        rid = rid or str(uuid.uuid4())
-        arch = []
-        if audio:
-            arch.append(("audio", "audio.webm", audio, "audio/webm"))
-        if foto:
-            arch.append(("foto", "foto.jpg", foto, "image/jpeg"))
-        cuerpo, ct = multipart({"id": rid, "creado": "2026-12-09T12:00:00Z", "reportante": reportante, "texto": texto, "equipo": equipo}, arch)
-        s, j = self.json("POST", "/api/registros", cuerpo, ct)
-        return rid, s, j
-
-    def esperar(self, rid, estados=("listo", "a_mano"), seg=90):
-        t0 = time.time()
-        while time.time() - t0 < seg:
-            s, j = self.json("GET", "/api/registros/" + rid)
-            if s == 200 and j["estado"] in estados:
-                return j
-            time.sleep(0.7)
+def _fila_db(datos, rid):
+    if not datos:
         return None
+    con = sqlite3.connect(str(Path(datos) / "obsex.db"), timeout=15)
+    con.row_factory = sqlite3.Row
+    try:
+        return con.execute("SELECT foto, foto_tipo, audio, audio_tipo FROM registros WHERE id=?", (rid,)).fetchone()
+    finally:
+        con.close()
+
+
+def archivos_subidos(c, datos):
+    """S1 y S2: el Content-Type del cliente no arma rutas ni se devuelve al servir audio y foto."""
+    marca = "poc-" + uuid.uuid4().hex[:12]
+    # En Windows la barra invertida separa carpetas: hasta 2.4.1 el nombre quedaba "{id}..\..\..\..\poc-….txt"
+    # y el archivo se escribía en la carpeta que contiene a la de datos. En Linux (CI) no escapa, pero el nombre
+    # guardado en la base igual delata la falla.
+    malicioso = "image/" + "\\".join([".."] * 4) + "\\" + marca + ".txt"
+    rid, s, j = c.alta_archivos([("foto", "foto.jpg", PNG_MIN, malicioso)])
+    chequeo("foto con Content-Type malicioso: el registro entra (201)", s == 201 and j.get("duplicado") is False, (s, j))
+    s, cuerpo, h = c.pedir("GET", f"/api/registros/{rid}/foto")
+    chequeo("la foto se sirve como image/png (por sus bytes, no por el cliente)",
+            s == 200 and (h.get("Content-Type") or "").startswith("image/png") and cuerpo == PNG_MIN, (s, h.get("Content-Type")))
+    chequeo("la foto se sirve con X-Content-Type-Options: nosniff", (h.get("X-Content-Type-Options") or "").lower() == "nosniff", dict(h or {}))
+
+    html = b"<html><script>alert(1)</script></html>"
+    rid_h, s, j = c.alta_archivos([("foto", "foto.html", html, "text/html")])
+    chequeo("una 'foto' que no es imagen no traba el envío (201) y se descarta", s == 201 and j.get("foto_descartada") is True, (s, j))
+    s, _, _ = c.pedir("GET", f"/api/registros/{rid_h}/foto")
+    chequeo("la 'foto' descartada no se sirve (404)", s == 404, s)
+
+    rid_a, s, j = c.alta_archivos([("audio", "audio.html", b"RIFF....audio-falso" * 50, "text/html")], texto="")
+    chequeo("audio con Content-Type raro: el registro entra (201)", s == 201, (s, j))
+    s, _, h = c.pedir("GET", f"/api/registros/{rid_a}/audio")
+    chequeo("el audio se sirve con un tipo de la lista fija y nosniff",
+            s == 200 and (h.get("Content-Type") or "").startswith("audio/webm")
+            and (h.get("X-Content-Type-Options") or "").lower() == "nosniff", (s, h.get("Content-Type")))
+
+    if not datos:
+        print("   (sin OBSEX_DATOS ni --datos: se omiten los chequeos del disco y de la base)")
+        return
+    base = Path(datos)
+    fila = _fila_db(datos, rid)
+    chequeo("en la base la foto quedó como {id}.png con tipo image/png",
+            bool(fila) and fila["foto"] == f"{rid}.png" and fila["foto_tipo"] == "image/png", dict(fila) if fila else None)
+    chequeo("el archivo quedó en datos/fotos/{id}.png", (base / "fotos" / f"{rid}.png").read_bytes() == PNG_MIN
+            if (base / "fotos" / f"{rid}.png").is_file() else False)
+    fuera = list(base.parent.glob(marca + "*")) + list(base.rglob(marca + "*"))
+    chequeo("nada se escribió con el nombre del Content-Type (ni fuera ni dentro de la carpeta)", not fuera, fuera)
+    for x in fuera:                      # si la falla volviera, no dejar el marcador tirado
+        x.unlink(missing_ok=True)
+    fila = _fila_db(datos, rid_h)
+    chequeo("la 'foto' descartada no quedó en la base", bool(fila) and fila["foto"] is None and fila["foto_tipo"] is None,
+            dict(fila) if fila else None)
+    fila = _fila_db(datos, rid_a)
+    chequeo("en la base el audio quedó como {id}.webm con tipo audio/webm",
+            bool(fila) and fila["audio"] == f"{rid_a}.webm" and fila["audio_tipo"] == "audio/webm", dict(fila) if fila else None)
+
+
+def _db(datos, sql, args=()):
+    con = sqlite3.connect(str(Path(datos) / "obsex.db"), timeout=15)
+    try:
+        con.execute(sql, args)
+        con.commit()
+    finally:
+        con.close()
+
+
+def _arrancar(datos, puerto=None):
+    env = dict(os.environ, MODO="simulado", OBSEX_DATOS=datos, PIN_REVISOR="", USUARIOS="")
+    proc, c = arrancar_app(env, datos, puerto)
+    return proc, c, int(c.base.rsplit(":", 1)[1])
+
+
+def retomar_al_reiniciar():
+    """H0: con una instancia propia (modo de prueba, carpeta de datos nueva) se simula un corte en pleno proceso."""
+    datos = tempfile.mkdtemp(prefix="obsex_retomar_")
+    proc, c, puerto = _arrancar(datos)          # puerto que elige el sistema; el reinicio usa el mismo
+    try:
+        rid_a, _, _ = c.alta("Hay una pérdida de aceite en la bomba del pad 8 y el operador está al lado.")
+        rid_b, _, _ = c.alta("Cable pelado en el tablero del obrador, hay gente trabajando cerca.")
+        rid_c, _, _ = c.alta("Hay una pérdida en una manguera.")
+        rid_d, _, _ = c.alta("Todo bien, sin novedad.")
+        listos = [c.esperar(r) for r in (rid_a, rid_b, rid_c, rid_d)]
+        chequeo("instancia propia: los registros quedan listos", all(x and x["estado"] == "listo" for x in listos), listos)
+
+        _db(datos, "UPDATE registros SET estado='procesando' WHERE id=?", (rid_a,))
+        s, j = c.json("PUT", f"/api/observaciones/{rid_a}/0", json.dumps({"accion": "aprobar"}).encode(), "application/json")
+        chequeo("aprobar mientras el registro se procesa da 409", s == 409, (s, j))
+        s, det = c.json("GET", f"/api/observaciones/{rid_a}/0")
+        chequeo("y la ficha sigue pendiente", det.get("estado") == "pendiente", det.get("estado"))
+        s, j = c.json("PUT", f"/api/observaciones/{rid_a}/0", json.dumps({"accion": "descartar"}).encode(), "application/json")
+        chequeo("descartar en ese momento también da 409", s == 409, (s, j))
+
+        _db(datos, "DELETE FROM observaciones WHERE registro_id=?", (rid_a,))
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        suelto = [x for x in b.get("sin_ordenar", []) if x["registro_id"] == rid_a]
+        chequeo("un registro sin observaciones que no terminó aparece en la bandeja como 'sin ordenar'",
+                len(suelto) == 1 and suelto[0]["estado"] == "procesando" and "pad 8" in suelto[0]["relato"], b.get("sin_ordenar"))
+        chequeo("un relato sin novedad (listo y sin observaciones) no figura ahí",
+                [x["registro_id"] for x in b.get("sin_ordenar", [])] == [rid_a], b.get("sin_ordenar"))
+    finally:
+        apagar_app(proc)
+
+    # corte: A quedó en 'procesando' sin fichas, B en 'recibido', C con la respuesta a la repregunta a medio incorporar
+    _db(datos, "DELETE FROM observaciones WHERE registro_id=?", (rid_b,))
+    _db(datos, "UPDATE registros SET estado='recibido', modo=NULL WHERE id=?", (rid_b,))
+    _db(datos, "UPDATE registros SET estado='procesando', respondido=1, respuesta_texto=? WHERE id=?",
+        ("Es la manguera hidráulica de la grúa, en el pad 3.", rid_c))
+    proc, c, _ = _arrancar(datos, puerto)
+    try:
+        ra, rb, rc = (c.esperar(r, seg=40) for r in (rid_a, rid_b, rid_c))
+        chequeo("al reiniciar, el registro que quedó en 'procesando' se vuelve a procesar",
+                bool(ra) and ra["estado"] == "listo" and ra["observaciones"], ra)
+        chequeo("y el que quedó en 'recibido' también", bool(rb) and rb["estado"] == "listo" and rb["observaciones"], rb)
+        s, det = c.json("GET", f"/api/observaciones/{rid_c}/0")
+        chequeo("el que tenía la respuesta a la repregunta la incorpora (va al reproceso con la respuesta)",
+                bool(rc) and rc["estado"] == "listo" and rc["respondido"] is True and "grúa" in (det.get("respuesta") or ""),
+                (rc, det.get("respuesta")))
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        chequeo("después no queda nada 'sin ordenar'", b.get("sin_ordenar") == [] and b.get("procesando") == 0,
+                (b.get("sin_ordenar"), b.get("procesando")))
+    finally:
+        apagar_app(proc)
+        shutil.rmtree(datos, ignore_errors=True)
+
+
+def respuestas_simultaneas(c):
+    rid, _, _ = c.alta("Hay una pérdida en una manguera.")
+    r = c.esperar(rid)
+    if not (r and r["preguntas"]):
+        print("   (el modelo no hizo repregunta para ese relato: se omite)")
+        return
+    resultados = []
+
+    def responder(texto):
+        cuerpo, ct = multipart({"resp_id": str(uuid.uuid4()), "texto": texto})
+        resultados.append(c.json("POST", f"/api/registros/{rid}/respuesta", cuerpo, ct)[0])
+    hilos = [threading.Thread(target=responder, args=(t,)) for t in ("En el pad 3, la grúa.", "En el pad 9, el camión.")]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    chequeo("dos respuestas simultáneas: una se acepta y la otra queda como duplicada", sorted(resultados) == [200, 201], resultados)
+    r = c.esperar(rid)
+    chequeo("y el registro termina 'listo' con una sola respuesta incorporada", bool(r) and r["estado"] == "listo" and r["respondido"], r)
+
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def _con_host(base, host, ruta="/api/estado"):
+    """Pedido con una cabecera Host elegida (como llega por el túnel o en un ataque de DNS rebinding)."""
+    u = urlsplit(base)
+    con = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=20)
+    try:
+        con.putrequest("GET", ruta, skip_host=True)
+        con.putheader("Host", host)
+        con.endheaders()
+        return con.getresponse().status
+    finally:
+        con.close()
+
+
+def seguridad_h3(c, estado_inicial):
+    """H3: versión, S9 (Host), S5 (firma del revisor sin sesión) y S11 (fórmulas en el CSV)."""
+    archivo = RAIZ / "VERSION"
+    if archivo.is_file():
+        v = archivo.read_text(encoding="utf-8").strip()
+        chequeo("/api/estado devuelve la versión del archivo VERSION", estado_inicial.get("version") == v, (estado_inicial.get("version"), v))
+        rc = RAIZ / "fuentes_lanzador" / "lanzador.rc"
+        if rc.is_file():
+            chequeo("y coincide con la del lanzador (lanzador.rc)", f'"ProductVersion", "{v}"' in rc.read_text(encoding="utf-8", errors="replace"), v)
+
+    puerto = urlsplit(c.base).port or 80
+    chequeo("un Host ajeno da 400 (DNS rebinding)", _con_host(c.base, "atacante.example") == 400)
+    chequeo("un Host ajeno con puerto también da 400", _con_host(c.base, f"atacante.example:{puerto}", "/api/pc/estado") == 400)
+    chequeo("un nombre que solo empieza como el túnel da 400", _con_host(c.base, "x.trycloudflare.com.atacante.example") == 400)
+    chequeo("localhost se acepta", _con_host(c.base, f"localhost:{puerto}") == 200)
+    chequeo("la IP de la red local se acepta (--red)", _con_host(c.base, f"192.168.0.10:{puerto}") == 200)
+    chequeo("el túnel rápido (*.trycloudflare.com) se acepta", _con_host(c.base, "una-prueba-del-tunel.trycloudflare.com") == 200)
+
+    rid, _, _ = c.alta("Hay una pérdida de aceite en la bomba del pad 4 y el operador está al lado.")
+    r = c.esperar(rid)
+    if not (r and r["observaciones"]):
+        chequeo("el registro para S5 y S11 tiene una observación", False, r)
+        return
+    s, det = c.json("GET", f"/api/observaciones/{rid}/0")
+    datos = dict(det["datos_final"])
+    datos.update({"resumen": "=1+2", "lugar": "+54 299 4000000", "descripcion": "@SUMA(A1:A9)", "tarea_en_curso": "-2+3",
+                  "accion_inmediata": "\tcmd"})
+    s, j = c.json("PUT", f"/api/observaciones/{rid}/0",
+                  json.dumps({"accion": "aprobar", "datos": datos, "revisor": "Ana Prueba"}).encode(), "application/json")
+    chequeo("se aprueba la ficha con textos que parecen fórmulas", s == 200, (s, j))
+    s, det = c.json("GET", f"/api/observaciones/{rid}/0")
+    if not c.pin:   # sin sesión ni PIN: lo único que hay es el nombre escrito
+        chequeo("sin sesión, el revisor queda como 'nombre declarado'", det.get("revisor") == "Ana Prueba (nombre declarado)", det.get("revisor"))
+    s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
+    # utf-8-sig acepta el texto con o sin la marca de orden de bytes: este chequeo es el que la exige (sin ella, Excel
+    # abre el CSV con los acentos rotos).
+    chequeo("el CSV empieza con la marca de orden de bytes (UTF-8 para Excel)", dt.startswith(b"\xef\xbb\xbf"), dt[:8])
+    filas = [f for f in csv.reader(io.StringIO(dt.decode("utf-8-sig")), delimiter=";") if f and f[0] == rid]
+    fila = filas[0] if filas else []
+    chequeo("en el CSV, una celda '=1+2' sale \"'=1+2\"", "'=1+2" in fila and "=1+2" not in fila, fila)
+    chequeo("y lo mismo con +, - y @", all(x in fila for x in ("'+54 299 4000000", "'-2+3", "'@SUMA(A1:A9)")), fila)
+    chequeo("y con un tabulador al principio", "'\tcmd" in fila, fila)
+    chequeo("los números y fechas no cambian", fila[:2] == [rid, "1"] and fila[2][:1].isdigit(), fila[:3])
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
     ap.add_argument("--pin", default="")
+    ap.add_argument("--datos", default=os.environ.get("OBSEX_DATOS", ""),
+                    help="carpeta de datos del servidor (por defecto, OBSEX_DATOS)")
     a = ap.parse_args()
     c = Cliente(a.base, a.pin)
 
@@ -96,6 +254,7 @@ def main():
     chequeo("responde /api/estado", s == 200 and e.get("ok") is True)
     simulado = e.get("modo_estructura") == "simulado"
     print("   modo estructura:", e.get("modo_estructura"), "| transcripción:", e.get("modo_transcripcion"))
+    estado_inicial = e
 
     print("Alta e idempotencia")
     rid, s, j = c.alta("Hay una pérdida de aceite en la bomba de la locación, el operador está al lado.")
@@ -129,6 +288,32 @@ def main():
         chequeo("sin clave de voz queda 'a_mano' y lo dice", bool(ra) and ra["estado"] == "a_mano" and "transcrip" in (ra["error"] or "").lower(), ra)
     else:
         chequeo("con audio inválido no se rompe (listo o a_mano)", bool(ra) and ra["estado"] in ("listo", "a_mano"), ra)
+
+    print("Reintentar")
+    s, j = c.json("POST", "/api/registros/" + "0" * 32 + "/reintentar")
+    chequeo("reintentar un registro que no existe da 404", s == 404, (s, j))
+    s, j = c.json("POST", "/api/registros/no..valido/reintentar")
+    chequeo("con un id inválido da 400", s in (400, 404), (s, j))
+    if r:
+        s, j = c.json("POST", f"/api/registros/{rid}/reintentar")
+        chequeo("un registro que ya quedó listo no se vuelve a procesar", s == 200 and j.get("duplicado") is True and j.get("estado") == "listo", (s, j))
+        chequeo("y el detalle no ofrece reintentar", c.json("GET", f"/api/observaciones/{rid}/0")[1].get("puede_reintentar") is False)
+    if ra and ra["estado"] == "a_mano":
+        s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
+        it = [i for i in b.get("items", []) if i["registro_id"] == rida]
+        chequeo("la bandeja marca que el registro 'a mano' se puede reintentar", bool(it) and it[0]["puede_reintentar"] is True and it[0]["registro_estado"] == "a_mano", it)
+        s, j = c.json("POST", f"/api/registros/{rida}/reintentar")
+        chequeo("el reintento se acepta (202)", s == 202 and j.get("duplicado") is False, (s, j))
+        ra2 = c.esperar(rida)
+        if e.get("modo_transcripcion") == "simulado":
+            chequeo("sin clave de voz vuelve a quedar 'a_mano', lo dice y se puede volver a intentar",
+                    bool(ra2) and ra2["estado"] == "a_mano" and "transcrip" in (ra2["error"] or "").lower()
+                    and c.json("GET", f"/api/observaciones/{rida}/0")[1].get("puede_reintentar") is True, ra2)
+        else:
+            chequeo("el reintento termina (listo o a_mano)", bool(ra2) and ra2["estado"] in ("listo", "a_mano"), ra2)
+
+    print("Archivos subidos: tipo y nombre no salen del cliente")
+    archivos_subidos(c, a.datos)
 
     print("Bandeja")
     s, b = c.json("GET", "/api/bandeja?filtro=pendientes")
@@ -214,16 +399,59 @@ def main():
     chequeo("un código inválido da 400", s == 400, (s, j))
     s, _ = c.json("GET", "/api/equipos/NOEXISTE/informe")
     chequeo("informe de un equipo que no existe da 404", s == 404, s)
+
+    print("Flota (vehículos por patente)")
+    J = lambda d: json.dumps(d).encode()
+    s, le = c.json("GET", "/api/equipos?clase=vehiculo")
+    vehs = le.get("equipos", []) if s == 200 else []
+    chequeo("la lista pública filtra por clase y trae los vehículos de ejemplo", s == 200 and vehs and all(v["clase"] == "vehiculo" for v in vehs), vehs)
+    chequeo("la lista pública no muestra responsable, km ni vencimientos",
+            not any(k in v for v in vehs for k in ("responsable", "km", "revision_vence", "seguro_vence", "service_vence")), vehs[:1])
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "zz 950.aa", "tipo": "camioneta", "modelo": "Camioneta de prueba",
+                                             "km": "84.200", "responsable": "Responsable ficticio", "seguro_vence": "2030-01-31",
+                                             "fuera_servicio": "false", "nuevo": True}), "application/json")
+    chequeo("se agrega un vehículo y la patente queda sin espacios ni puntos", s == 200 and j.get("codigo") == "ZZ950AA", (s, j))
+    s, act = c.json("GET", "/api/activos?clase=vehiculo")
+    v = next((x for x in act.get("activos", []) if x["codigo"] == "ZZ950AA"), None) if s == 200 else None
+    chequeo("/api/activos trae los datos internos del vehículo", bool(v) and v["km"] == 84200 and v["responsable"] == "Responsable ficticio", v)
+    chequeo("'false' de texto no lo deja fuera de servicio", bool(v) and v["fuera_servicio"] is False, v)
+    chequeo("cada activo trae cuántas fichas son simuladas", bool(v) and "simuladas" in v["fichas"], v)
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ950AA", "nombre": "Otro", "nuevo": True}), "application/json")
+    chequeo("un alta con una patente que ya existe da 409 y no la pisa", s == 409, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"codigo": "ZZ950AA", "nombre": "Ahora soy equipo"}), "application/json")
+    chequeo("una corrección no cambia un vehículo en equipo (409)", s == 409, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ951AA", "km": "15800.5"}), "application/json")
+    chequeo("un kilometraje con decimales da 400 (no se multiplica)", s == 400, (s, j))
+    s, j = c.json("POST", "/api/equipos", J({"clase": "vehiculo", "codigo": "ZZ951AA", "seguro_vence": "31/01/2030"}), "application/json")
+    chequeo("una fecha que no es AAAA-MM-DD da 400", s == 400, (s, j))
+    s, j = c.json("DELETE", "/api/equipos/ZZ950AA")
+    chequeo("se da de baja un vehículo", s == 200, (s, j))
+    s, j = c.json("DELETE", "/api/equipos/ZZ950AA")
+    chequeo("dar de baja uno que no existe da 404", s == 404, (s, j))
     s, dt, _ = c.pedir("GET", "/api/export.csv?filtro=todas")
     chequeo("el CSV trae el código y el nombre del equipo", s == 200 and ";P-101;Bomba centrífuga de transferencia P-101;" in dt.decode("utf-8-sig"))
+
+    print("Foto de más de 8 MB")
+    ridf, s, j = c.alta("Hay una pérdida de aceite en la bomba del pad 2.", foto=b"\xff\xd8\xff\xe0" + b"0" * (9 * 1024 * 1024))
+    chequeo("una foto de 9 MB no rechaza el registro: entra sin la foto y lo dice", s == 201 and j.get("foto_descartada") is True, (s, j))
+    rf = c.esperar(ridf)
+    chequeo("y el registro se procesa igual", bool(rf) and rf["estado"] in ("listo", "a_mano"), rf)
+
+    print("Dos respuestas a la repregunta al mismo tiempo")
+    respuestas_simultaneas(c)
+
+    print("Retomar al reiniciar y no pisar lo que se procesa (instancia propia)")
+    retomar_al_reiniciar()
+
+    print("Seguridad H3: versión, Host, firma del revisor y fórmulas en el CSV")
+    seguridad_h3(c, estado_inicial)
 
     print("Sin novedad")
     ridn, _, _ = c.alta("Todo bien, sin novedad.")
     rn = c.esperar(ridn)
     chequeo("un relato sin condiciones no inventa observaciones", bool(rn) and rn["estado"] == "listo" and rn["observaciones"] == [], rn)
 
-    print(f"\n{ok_total} chequeos bien, {fallos} con falla")
-    sys.exit(1 if fallos else 0)
+    terminar()
 
 
 if __name__ == "__main__":

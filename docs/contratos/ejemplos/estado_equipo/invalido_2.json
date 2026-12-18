@@ -1,0 +1,18 @@
+{
+  "version": "estado_equipo.v1",
+  "vista": "interna",
+  "id": "est-0001",
+  "equipo": "P-101",
+  "sitio": "principal",
+  "accion": "puesto",
+  "tipo": "etiqueta_roja",
+  "texto": "Sello mecánico con pérdida: no operar hasta el cambio.",
+  "en": "2026-12-10T08:15:00+00:00",
+  "actor": {
+    "usuario_id": "usr-sup-01",
+    "nombre": "Supervisora de ejemplo",
+    "rol": "operario",
+    "tipo": "usuario"
+  },
+  "leyenda": "Solo informativo. Este estado lo cargó una persona en ObseX y puede no estar al día. No reemplaza el bloqueo y etiquetado ni el permiso de trabajo: antes de intervenir, verificá en el equipo el candado y la tarjeta, y consultá al responsable del área."
+}

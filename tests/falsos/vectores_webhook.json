@@ -1,0 +1,39 @@
+{
+  "descripcion": "Vectores de firma de webhooks (Standard Webhooks). Todo es ficticio. Cada secreto es 'whsec_' + base64 de su texto. La firma de cada caso se arma con la sublista 'firmas' (los dos secretos de una rotación, o uno) sobre el cuerpo 'firmado'; el receptor verifica el cuerpo 'recibido' con los secretos 'acepta' a la hora marca + 'desfase' segundos. 'resultado' es null si vale, o el motivo del rechazo.",
+  "secretos": {
+    "actual": "secreto-ficticio-de-ejemplo-obsex-0001",
+    "nuevo": "secreto-ficticio-de-ejemplo-obsex-0002",
+    "ajeno": "secreto-ficticio-que-no-es-de-este-destino"
+  },
+  "webhook_id": "msg_ejemplo_0001",
+  "marca": 1796900760,
+  "tolerancia_s": 300,
+  "cuerpo": "{\"type\":\"observacion.aprobada\",\"timestamp\":\"2026-12-10T11:05:00+00:00\",\"data\":{\"id\":\"3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b:0\",\"modo\":\"real\",\"sitio\":\"principal\",\"equipo\":{\"codigo\":\"P-101\"},\"urgente_ahora\":false,\"prioridad\":\"alta\"}}",
+  "hmac_sha256_hex": {
+    "actual": "fd145fe69a6a7aef933406f2d95f1d00529e07757cdff86243bc6456b0a85ee7",
+    "nuevo": "185b94b91398ec1cec6bfcf1e2ea28e997ec65f3c7efe26a363bb90e1238a593"
+  },
+  "casos": [
+    {"id": "valida", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "resultado": null},
+    {"id": "valida_en_el_borde", "firmas": ["actual"], "acepta": ["actual"], "desfase": 300, "resultado": null},
+    {"id": "valida_con_reloj_del_receptor_atrasado", "firmas": ["actual"], "acepta": ["actual"], "desfase": -300, "resultado": null},
+    {"id": "firma_vieja", "firmas": ["actual"], "acepta": ["actual"], "desfase": 301, "resultado": "fuera_de_tolerancia"},
+    {"id": "reenvio_de_dos_dias_despues", "firmas": ["actual"], "acepta": ["actual"], "desfase": 172800, "resultado": "fuera_de_tolerancia"},
+    {"id": "marca_del_futuro", "firmas": ["actual"], "acepta": ["actual"], "desfase": -301, "resultado": "fuera_de_tolerancia"},
+    {"id": "marca_cambiada_sin_firmar_de_nuevo", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "encabezados": {"webhook-timestamp": "1796900761"}, "resultado": "firma_invalida"},
+    {"id": "marca_que_no_es_un_numero", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "encabezados": {"webhook-timestamp": "1796900760.5"}, "resultado": "marca_invalida"},
+    {"id": "id_cambiado", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "encabezados": {"webhook-id": "msg_ejemplo_0002"}, "resultado": "firma_invalida"},
+    {"id": "cuerpo_alterado", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "reemplazar": ["P-101", "P-102"], "resultado": "firma_invalida"},
+    {"id": "cuerpo_reescrito_con_espacios", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "reemplazar": ["\":\"alta", "\": \"alta"], "resultado": "firma_invalida"},
+    {"id": "secreto_ajeno", "firmas": ["ajeno"], "acepta": ["actual"], "desfase": 0, "resultado": "firma_invalida"},
+    {"id": "rotacion_dos_firmas_receptor_viejo", "firmas": ["actual", "nuevo"], "acepta": ["actual"], "desfase": 0, "resultado": null},
+    {"id": "rotacion_dos_firmas_receptor_nuevo", "firmas": ["actual", "nuevo"], "acepta": ["nuevo"], "desfase": 0, "resultado": null},
+    {"id": "rotacion_receptor_con_los_dos", "firmas": ["nuevo"], "acepta": ["actual", "nuevo"], "desfase": 0, "resultado": null},
+    {"id": "secreto_retirado", "firmas": ["actual"], "acepta": ["nuevo"], "desfase": 0, "resultado": "firma_invalida"},
+    {"id": "dos_firmas_ninguna_sirve", "firmas": ["ajeno", "actual"], "acepta": ["nuevo"], "desfase": 0, "resultado": "firma_invalida"},
+    {"id": "otra_version_junto_a_v1", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "anteponer": "v2,aGVjaGE=", "resultado": null},
+    {"id": "solo_otra_version", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "cambiar_version": "v2,", "resultado": "firma_invalida"},
+    {"id": "sin_firma", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "encabezados": {"webhook-signature": ""}, "resultado": "falta_encabezado"},
+    {"id": "sin_id", "firmas": ["actual"], "acepta": ["actual"], "desfase": 0, "encabezados": {"webhook-id": ""}, "resultado": "falta_encabezado"}
+  ]
+}

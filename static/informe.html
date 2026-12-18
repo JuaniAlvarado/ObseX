@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/estilos.css">
+<script src="/tema.js"></script>
+<title>ObseX, informes</title>
+</head>
+<body class="revisor">
+<header class="rev-cab">
+  <div class="izq"><button id="volver" class="secundario tenue" type="button" hidden>← Volver a la bandeja</button><h1>Informes</h1></div>
+  <div class="der">
+    <button id="copiar" class="secundario" type="button">Copiar texto</button>
+    <button id="enviar" class="secundario" type="button">Enviar por correo</button>
+    <button id="imprimir" class="primario" type="button">Imprimir o guardar PDF</button>
+    <a class="enlace nav-suelta" href="/revisor.html">Bandeja</a>
+    <button type="button" class="secundario tenue" data-boton-tema></button>
+  </div>
+</header>
+<div class="inf-pag">
+  <aside class="inf-opciones" aria-label="Qué informe">
+    <div class="inf-tipos" id="tipos" role="group" aria-label="Tipo de informe"></div>
+    <div id="opciones"></div>
+    <p class="inf-enviar"><strong>Para mandarlo con el PDF:</strong> tocá "Imprimir o guardar PDF", elegí "Guardar como PDF" y adjuntalo al correo. "Enviar por correo" abre tu programa de correo con el texto del informe.</p>
+  </aside>
+  <section class="inf-vista"><article id="hoja" class="hoja-informe" aria-live="polite"><p class="suave">Cargando…</p></article></section>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/acceso.js"></script>
+<script src="/informe.js"></script>
+</body>
+</html>

@@ -31,15 +31,17 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 
-if not (RAIZ / ".env").exists() and (RAIZ / ".env.example").exists():
-    shutil.copyfile(RAIZ / ".env.example", RAIZ / ".env")
-
 from app import acceso, config, pc  # noqa: E402
 
-# Abierto desde ObseX.exe no hay consola: lo que se imprime va a datos/obsex.log
+# Sin .env (primera vez), se crea desde .env.example en la carpeta de configuración (OBSEX_CONFIG o la del programa)
+if not config.ruta_env().exists():
+    config.asegurar_env()
+    config.cargar_env()
+
+# Abierto desde ObseX.exe no hay consola: lo que se imprime va a obsex.log, en la carpeta de datos
 SIN_CONSOLA = sys.stdout is None or sys.stderr is None
 if SIN_CONSOLA:
-    _registro = open(config.datos_dir() / "obsex.log", "a", encoding="utf-8", buffering=1)
+    _registro = open(config.ruta_registro(), "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = _registro
     print(f"\n==== ObseX abierto {time.strftime('%Y-%m-%d %H:%M:%S')} ====")
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0) if (sys.platform == "win32" and SIN_CONSOLA) else 0
@@ -56,6 +58,12 @@ def puerto_libre(desde):
             except OSError:
                 continue
     sys.exit(f"No hay un puerto libre entre {desde} y {desde + 19}.")
+
+
+def comando(exe):
+    """Los dobles de prueba en Python (OBSEX_CLOUDFLARED / OBSEX_NAVEGADOR terminados en .py) se corren con este mismo
+    Python, así funcionan también en Windows. Los ejecutables reales se llaman tal cual."""
+    return [sys.executable, exe] if exe.lower().endswith(".py") else [exe]
 
 
 def buscar_navegador():
@@ -106,7 +114,7 @@ def correr_tunel(exe, puerto, parar):
     for protocolo in (None, "http2"):
         if parar.is_set():
             return
-        cmd = [exe, "tunnel", "--no-autoupdate"] + (["--protocol", protocolo] if protocolo else []) + ["--url", f"http://127.0.0.1:{puerto}"]
+        cmd = comando(exe) + ["tunnel", "--no-autoupdate"] + (["--protocol", protocolo] if protocolo else []) + ["--url", f"http://127.0.0.1:{puerto}"]
         pc.ESTADO["tunel"] = {"estado": "iniciando", "detalle": "Abriendo el túnel" + (" (segundo intento, por http2)" if protocolo else "") + "…"}
         try:
             proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True,
@@ -210,7 +218,7 @@ def main():
     try:
         if nav:
             perfil = config.datos_dir() / "ventana_app"
-            proc = subprocess.Popen([nav, f"--app={url}", f"--user-data-dir={perfil}", "--window-size=1320,880",
+            proc = subprocess.Popen(comando(nav) + [f"--app={url}", f"--user-data-dir={perfil}", "--window-size=1320,880",
                                      "--no-first-run", "--no-default-browser-check"])
             t0 = time.time()
             while proc.poll() is None and not apagar.is_set():

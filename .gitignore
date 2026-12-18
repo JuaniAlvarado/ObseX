@@ -4,7 +4,7 @@
 !.env.example
 
 # Datos generados por la aplicación
-datos/
+/datos/
 
 # Python
 __pycache__/
@@ -32,3 +32,7 @@ env/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Preferencias personales de Claude Code (no se comparten)
+CLAUDE.local.md
+.claude/settings.local.json

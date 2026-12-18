@@ -1,0 +1,151 @@
+{
+  "version": "politica_salida.v1",
+  "entorno": "piloto",
+  "esquemas": [
+    "https"
+  ],
+  "puertos": [
+    443
+  ],
+  "seguir_redirecciones": false,
+  "usar_proxy_del_entorno": false,
+  "verificar_tls": true,
+  "tls_minimo": "1.2",
+  "validar_ip_en_cada_envio": true,
+  "conectar_a_ip_validada": true,
+  "rechazar_si_alguna_ip_bloqueada": true,
+  "redes_bloqueadas": [
+    "0.0.0.0/8",
+    "10.0.0.0/8",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "172.16.0.0/12",
+    "192.0.0.0/24",
+    "192.0.2.0/24",
+    "192.168.0.0/16",
+    "198.18.0.0/15",
+    "198.51.100.0/24",
+    "203.0.113.0/24",
+    "224.0.0.0/4",
+    "240.0.0.0/4",
+    "::/128",
+    "::1/128",
+    "::ffff:0:0/96",
+    "64:ff9b::/96",
+    "100::/64",
+    "2001::/32",
+    "2001:db8::/32",
+    "2002::/16",
+    "fc00::/7",
+    "fe80::/10",
+    "ff00::/8"
+  ],
+  "redes_privadas_permitidas": [
+    "10.20.0.0/16",
+    "fd12:3456::/48"
+  ],
+  "lista_pruebas": [],
+  "firma": {
+    "algoritmo": "HMAC-SHA256",
+    "formato": "v1",
+    "contenido": "{webhook-id}.{webhook-timestamp}.{cuerpo}",
+    "prefijo_secreto": "whsec_",
+    "secreto_bytes": 32,
+    "firmas_max": 2,
+    "tolerancia_s": 300,
+    "ventana_rotacion_h": 24,
+    "ventana_rotacion_h_max": 168,
+    "dedup_receptor_dias_min": 7
+  },
+  "claves_integracion": {
+    "prefijo": "obsk_",
+    "bytes": 32,
+    "hash": "SHA-256",
+    "vence_dias": 90,
+    "vence_dias_max": 365,
+    "convivencia_dias_max": 7,
+    "cache_revocacion_s": 0,
+    "alcances": [
+      "leer",
+      "leer_pendientes",
+      "equipos:escribir"
+    ]
+  },
+  "tiempos": {
+    "conectar_s": 5,
+    "total_s": 15,
+    "respuesta_max_bytes": 65536
+  },
+  "limites": {
+    "api_por_clave_min": 60,
+    "api_rafaga": 120,
+    "api_por_clave_dia": 10000,
+    "clave_invalida_por_ip_min": 10,
+    "importar_por_hora": 6,
+    "importar_filas_max": 5000,
+    "importar_bytes_max": 2097152,
+    "envios_en_vuelo_por_destino": 1,
+    "teams_por_s": 4,
+    "correo_por_hora": 30,
+    "avisos_por_observacion": 3,
+    "fallas_para_suspender": 10,
+    "entregas_retencion_dias": 90
+  },
+  "cuerpo": {
+    "campos_permitidos": [
+      "tipo",
+      "version",
+      "evento",
+      "id",
+      "registro_id",
+      "idx",
+      "sitio",
+      "equipo",
+      "codigo",
+      "codigo_externo",
+      "sistema_externo",
+      "estado",
+      "critico",
+      "motivo_critico",
+      "prioridad",
+      "tipo_condicion",
+      "urgente_ahora",
+      "revisado_en",
+      "resuelta_en",
+      "modo",
+      "confidencial",
+      "enlace"
+    ],
+    "campos_texto": [
+      "resumen",
+      "descripcion"
+    ],
+    "campos_prohibidos": [
+      "relato",
+      "transcripcion",
+      "transcripcion_limpia",
+      "audio",
+      "foto",
+      "reportante",
+      "revisor",
+      "nombre",
+      "usuario_id",
+      "dispositivo_id",
+      "correo",
+      "email",
+      "exposicion_personas",
+      "ficha",
+      "propuesta_ia",
+      "datos_ia",
+      "datos_final",
+      "seudonimo",
+      "actor"
+    ]
+  },
+  "canales_encendidos": {
+    "webhook": false,
+    "teams": false,
+    "correo": false
+  }
+}

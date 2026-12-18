@@ -9,7 +9,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml"><img src="https://github.com/JuaniAlvarado/ObseX/actions/workflows/pruebas.yml/badge.svg" alt="Pruebas"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/PWA-funciona%20sin%20conexi%C3%B3n-5A0FC8" alt="PWA sin conexión">
@@ -93,7 +92,7 @@ flowchart LR
 | Interfaz | HTML, CSS y JavaScript sin frameworks, Canvas 2D para el modelo 3D, PWA, tipografía Plus Jakarta Sans incluida |
 | Escritorio | Lanzador en C (compilado con Zig) y Python 3.12 embebido; túnel con Cloudflare Tunnel |
 | IA | Anthropic Claude (estructuración), ElevenLabs Scribe (transcripción) |
-| Calidad | 146 pruebas automáticas (API, integraciones, interfaz e inicio de sesión, con Playwright) en GitHub Actions |
+| Calidad | Doce conjuntos de pruebas automáticas (API, integraciones, modo de prueba, configuración, migraciones, rutas, interfaz, inicio de sesión, aplicación de escritorio, cliente externo y otros, con Playwright); los doce corren en GitHub Actions, en Linux y Windows, junto con chequeos estáticos |
 
 ## Inicio rápido
 
@@ -110,8 +109,7 @@ La primera vez, Windows puede mostrar "Windows protegió su PC" porque el ejecut
 Requiere Python 3.10 o superior.
 
 ```bash
-git clone https://github.com/JuaniAlvarado/ObseX.git
-cd ObseX
+# desde la carpeta del proyecto
 pip install -r requirements.txt
 cp .env.example .env        # en Windows: copy .env.example .env
 python iniciar.py
@@ -123,9 +121,9 @@ python iniciar.py
 | Revisor | http://localhost:8000/revisor.html |
 | Equipos y hoja de QR | http://localhost:8000/equipos.html |
 
-Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
+`iniciar.py` escucha solo en esta computadora; para abrirlo a la red local, `python iniciar.py --red`, o `--host DIRECCIÓN` para una sola dirección (definí antes `PIN_REVISOR` o el inicio de sesión, o la bandeja queda abierta para esa red). Para la versión de escritorio, con túnel y ventana propia: `python obsex_pc.py`.
 
-Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
+Sin claves configuradas, la aplicación funciona en **modo de prueba** y lo indica en pantalla. Para usar la IA real, completar `ANTHROPIC_API_KEY` y `ELEVENLABS_API_KEY` en `.env`. El `.env` y los datos se pueden sacar de la carpeta del programa con `OBSEX_CONFIG` y `OBSEX_DATOS` (ver la [guía técnica](docs/GUIA.md#2-configuración)). Para usarla desde un celular hace falta https; ver la [guía técnica](docs/GUIA.md#3-uso-desde-el-celular-https).
 
 ## Estructura del proyecto
 
@@ -137,7 +135,10 @@ integraciones/v0/ cliente JavaScript y guía para conectar una interfaz hecha en
 fuentes_lanzador/ código fuente del lanzador ObseX.exe
 tests/            pruebas automáticas
 scripts/          utilidades (generación de capturas)
-docs/             guía técnica y capturas
+herramientas/     guiones para grabar el video de demostración
+docs/             guía técnica, estado, hoja de ruta, decisiones (ADR), propuestas, cómo contribuir, material del hackathon y capturas
+.claude/agents/   definiciones del equipo de agentes de Claude Code, uno por área
+CLAUDE.md         contexto e instrucciones para trabajar el proyecto con Claude Code
 iniciar.py        arranque del servidor
 obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y ventana)
 ```
@@ -146,16 +147,18 @@ obsex_pc.py       arranque de la aplicación de escritorio (servidor, túnel y v
 
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
-python iniciar.py                                          # en otra terminal
-python tests/prueba_api.py http://localhost:8000           # API: 41 chequeos
-python tests/prueba_llamadas_externas.py                   # integraciones: 18 chequeos
-python tests/prueba_navegador.py http://localhost:8000     # interfaz: 52 chequeos
-python tests/prueba_acceso.py http://127.0.0.1:8000        # inicio de sesión: 35 chequeos (ver la guía)
+python -m tests                                            # las doce pruebas
+python -m tests api navegador                              # solo esas
+python herramientas/ci/todos.py                            # chequeos estáticos, en segundos
 ```
+
+Todas corren en modo de prueba, sin llamar a ElevenLabs ni a Claude. Cada prueba también se puede correr sola; el comando está en la cabecera de su archivo y en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
 El detalle de qué cubre cada conjunto y qué falta validar en condiciones reales está en la [guía técnica](docs/GUIA.md#8-pruebas-y-estado-de-validación).
 
 ## Documentación
+
+El [estado del proyecto](docs/ESTADO.md) dice qué está verificado con servicios reales y qué no, y la [hoja de ruta](docs/HOJA_DE_RUTA.md), qué sigue.
 
 La [guía técnica](docs/GUIA.md) cubre la configuración, la aplicación de escritorio, el uso desde el celular, los códigos QR, cada pantalla, el funcionamiento del servidor, la integración con interfaces externas, el inicio de sesión, la personalización, la privacidad de los datos, los límites conocidos y la solución de problemas.
 

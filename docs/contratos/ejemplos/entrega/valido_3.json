@@ -1,0 +1,38 @@
+{
+  "version": "entrega.v1",
+  "id": "ent-0003",
+  "evento_id": "evt_2f9c4b1e8a7d",
+  "aviso_id": null,
+  "destino_id": "dst-cmms-01",
+  "tipo_destino": "webhook",
+  "estado": "pendiente",
+  "intentos": [
+    {
+      "n": 1,
+      "en": "2026-12-10T12:05:01Z",
+      "status": null,
+      "duracion_ms": 15000,
+      "error": "tiempo agotado",
+      "hash_cuerpo": "cb53b2e603767661b92383111040ce516f30f40ac946a2590f9648a19080f15d"
+    },
+    {
+      "n": 2,
+      "en": "2026-12-10T12:05:21Z",
+      "status": null,
+      "duracion_ms": 15000,
+      "error": "tiempo agotado",
+      "hash_cuerpo": "bc7fefda27276c9898a2980a305ae50d0b295c3ed5606a7f757f63bdd3478b5f"
+    },
+    {
+      "n": 3,
+      "en": "2026-12-10T12:10:22Z",
+      "status": 503,
+      "duracion_ms": 180,
+      "error": "HTTP 503",
+      "hash_cuerpo": "aae0cbb233c10ab4c7eb98fcc0870b6dd4aefcf9a74bc243eaa23a7fa9c6bff5"
+    }
+  ],
+  "proximo_intento": "2026-12-10T12:40:07Z",
+  "creada": "2026-12-10T12:05:00Z",
+  "entregada_en": null
+}

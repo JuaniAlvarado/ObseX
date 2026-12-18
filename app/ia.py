@@ -5,6 +5,7 @@ Reglas:
 - El modo simulado existe para probar sin claves y se marca en cada registro; no se hace pasar por real.
 """
 import base64
+import http.client
 import json
 import re
 import time
@@ -20,10 +21,45 @@ class ErrorIA(Exception):
     pass
 
 
+def _pedir_json(req, servicio, espera):
+    """Hace el pedido y devuelve el objeto JSON de la respuesta. Toda falla sale como ErrorIA con el motivo,
+    para que el registro pase a "a mano" y nunca quede colgado: HTTP con error, sin conexión, tiempo agotado,
+    conexión cortada, respuesta que no es JSON o JSON que no es un objeto."""
+    try:
+        with urllib.request.urlopen(req, timeout=espera) as r:
+            crudo = r.read()
+    except urllib.error.HTTPError as e:
+        try:
+            cuerpo = e.read().decode("utf-8", "replace")[:300]
+        except (OSError, http.client.HTTPException):
+            cuerpo = ""
+        raise ErrorIA(f"{servicio}: HTTP {e.code} {cuerpo}") from e
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, TimeoutError):
+            raise ErrorIA(f"{servicio}: no respondió en {espera:g} s (tiempo agotado)") from e
+        raise ErrorIA(f"{servicio}: no se pudo conectar ({e.reason})") from e
+    except TimeoutError as e:
+        raise ErrorIA(f"{servicio}: no respondió en {espera:g} s (tiempo agotado)") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise ErrorIA(f"{servicio}: se cortó la conexión ({type(e).__name__}: {e})") from e
+    try:
+        dato = json.loads(crudo.decode("utf-8"))
+    except ValueError as e:   # incluye UnicodeDecodeError
+        raise ErrorIA(f"{servicio}: la respuesta no es JSON (empieza con {crudo[:60]!r})") from e
+    if not isinstance(dato, dict):
+        raise ErrorIA(f"{servicio}: respuesta inesperada (se esperaba un objeto JSON y llegó {type(dato).__name__})")
+    return dato
+
+
+def esquema():
+    """Esquema de la respuesta (prompts/esquema_respuesta.json): la fuente de verdad de los campos de la ficha.
+    Se lee en cada llamada, como las instrucciones: un cambio en el archivo vale sin reiniciar el servidor."""
+    return json.loads((config.RAIZ / "prompts" / "esquema_respuesta.json").read_text(encoding="utf-8"))
+
+
 def _prompt_y_esquema():
     sistema = (config.RAIZ / "prompts" / "sistema_estructurar.md").read_text(encoding="utf-8")
-    esquema = json.loads((config.RAIZ / "prompts" / "esquema_respuesta.json").read_text(encoding="utf-8"))
-    return sistema, esquema
+    return sistema, esquema()
 
 
 # ---------------------------------------------------------------- transcripción
@@ -57,13 +93,7 @@ def _stt_una_vez(datos, nombre, tipo, modelo):
         url, data=cuerpo, method="POST",
         headers={"xi-api-key": config.clave("ELEVENLABS_API_KEY"), "Content-Type": ctype},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ErrorIA(f"Transcripción: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
-    except urllib.error.URLError as e:
-        raise ErrorIA(f"Transcripción: no se pudo conectar ({e.reason})") from e
+    return _pedir_json(req, "Transcripción", config.espera_s("ELEVENLABS_TIMEOUT_S"))
 
 
 def transcribir(datos, nombre, tipo):
@@ -76,45 +106,95 @@ def transcribir(datos, nombre, tipo):
             resp = _stt_una_vez(datos, nombre, tipo, "scribe_v2")
         else:
             raise
-    return (resp.get("text") or "").strip()
+    texto = resp.get("text")
+    return texto.strip() if isinstance(texto, str) else ""
 
 
 # ---------------------------------------------------------------- estructuración (Claude)
 
+HERRAMIENTA = "registrar_observaciones"
+# Modelos que no aceptan que se les obligue a usar la herramienta (los que razonan siempre antes de
+# contestar). Se descubre con el primer pedido y se recuerda mientras la aplicación esté abierta.
+_SIN_FORZAR = set()
+_SOLO_HERRAMIENTA = ("\n\nRespondé únicamente llamando a la herramienta " + HERRAMIENTA
+                     + ", una sola vez. No escribas texto fuera de la herramienta.")
+
+
+def _pedir_claude(url, cuerpo):
+    req = urllib.request.Request(
+        url, data=json.dumps(cuerpo).encode("utf-8"), method="POST",
+        headers={"x-api-key": config.clave("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01",
+                 "Content-Type": "application/json"},
+    )
+    return _pedir_json(req, "Modelo", config.espera_s("ANTHROPIC_TIMEOUT_S"))
+
+
+def _json_del_texto(texto):
+    """Si el modelo contestó con texto en vez de usar la herramienta, busca el objeto JSON adentro."""
+    texto = (texto or "").strip()
+    a, b = texto.find("{"), texto.rfind("}")
+    if a < 0 or b <= a:
+        return None
+    try:
+        dato = json.loads(texto[a:b + 1])
+    except ValueError:
+        return None
+    return dato if isinstance(dato, dict) and "observaciones" in dato else None
+
+
 def _llamar_claude(sistema, relato, esquema, imagen=None):
     url = config.clave("ANTHROPIC_URL") or "https://api.anthropic.com/v1/messages"
+    modelo = config.modelo_anthropic()
     contenido = []
     if imagen:
         contenido.append({"type": "image", "source": {"type": "base64", "media_type": imagen[0], "data": imagen[1]}})
     contenido.append({"type": "text", "text": relato})
     esq = {k: v for k, v in esquema.items() if k != "$schema"}
     cuerpo = {
-        "model": config.modelo_anthropic(),
+        "model": modelo,
         "max_tokens": 2500,
         "system": sistema,
         "messages": [{"role": "user", "content": contenido}],
         "tools": [{
-            "name": "registrar_observaciones",
+            "name": HERRAMIENTA,
             "description": "Registra las observaciones de campo ya estructuradas.",
             "input_schema": esq,
         }],
-        "tool_choice": {"type": "tool", "name": "registrar_observaciones"},
     }
-    req = urllib.request.Request(
-        url, data=json.dumps(cuerpo).encode("utf-8"), method="POST",
-        headers={"x-api-key": config.clave("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01",
-                 "Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            resp = json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ErrorIA(f"Modelo: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from e
-    except urllib.error.URLError as e:
-        raise ErrorIA(f"Modelo: no se pudo conectar ({e.reason})") from e
-    for bloque in resp.get("content", []):
-        if bloque.get("type") == "tool_use":
+
+    def sin_forzar():
+        # la herramienta queda disponible y la instrucción pide usarla; más lugar porque el modelo razona antes
+        cuerpo.pop("tool_choice", None)
+        cuerpo["system"] = sistema + _SOLO_HERRAMIENTA
+        cuerpo["max_tokens"] = 8000
+
+    if modelo in _SIN_FORZAR:
+        sin_forzar()
+        resp = _pedir_claude(url, cuerpo)
+    else:
+        cuerpo["tool_choice"] = {"type": "tool", "name": HERRAMIENTA}
+        try:
+            resp = _pedir_claude(url, cuerpo)
+        except ErrorIA as e:
+            if "HTTP 400" not in str(e) or "tool_choice" not in str(e):
+                raise
+            _SIN_FORZAR.add(modelo)
+            sin_forzar()
+            resp = _pedir_claude(url, cuerpo)
+    textos = []
+    bloques = resp.get("content")
+    for bloque in bloques if isinstance(bloques, list) else []:
+        if not isinstance(bloque, dict):
+            continue
+        if bloque.get("type") == "tool_use" and isinstance(bloque.get("input"), dict):
             return bloque["input"]
+        if bloque.get("type") == "text":
+            textos.append(bloque.get("text") or "")
+    dato = _json_del_texto("\n".join(textos))
+    if dato is not None:
+        return dato
+    if resp.get("stop_reason") == "max_tokens":
+        raise ErrorIA("Modelo: la respuesta quedó cortada antes de terminar")
     raise ErrorIA("Modelo: la respuesta no trae el resultado de la herramienta")
 
 
@@ -143,10 +223,41 @@ def _limpio(v, largo=90):
     return re.sub(r"[\[\]\r\n]+", " ", str(v or "")).strip()[:largo]
 
 
+def cortar_por_palabra(texto, largo=90):
+    """Deja el texto en una línea de hasta `largo` caracteres sin partir palabras.
+    Si hay que cortar, termina en '…' (cuenta dentro del largo) para que se vea que sigue.
+    No agrega contenido: solo quita lo que sobra. Una palabra que sola no entra se corta igual, con '…'."""
+    texto = re.sub(r"\s+", " ", str(texto or "")).strip()
+    if len(texto) <= largo:
+        return texto
+    if largo < 2:
+        return texto[:largo]
+    corte = texto[:largo - 1]
+    if texto[largo - 1] != " ":
+        espacio = corte.rfind(" ")
+        if espacio >= largo // 2:  # si no hay un espacio razonable, la palabra es demasiado larga: corte duro
+            corte = corte[:espacio]
+    corte = corte.rstrip(" ,;:-–—(")
+    return corte + "…"
+
+
+def primera_oracion(texto):
+    """Primera oración no vacía. Corta en . ! ? seguidos de espacio o del final, así '2.5 m' o 'P-101.A' no se parten."""
+    for parte in re.split(r"[.!?]+(?:\s|$)", str(texto or "").strip()):
+        if parte.strip():
+            return parte.strip()
+    return ""
+
+
 def bloque_equipo(equipo):
     """Encabezado que recibe el modelo cuando el registro viene de un QR de equipo."""
     if not equipo:
         return ""
+    if equipo.get("clase") == "vehiculo":
+        modelo = " ".join(_limpio(equipo.get(k), 40) for k in ("marca", "modelo") if equipo.get(k))
+        return (f"[Vehículo identificado por QR: patente {_limpio(equipo.get('codigo'), 24)}; "
+                f"descripción: {_limpio(equipo.get('nombre'))}; modelo: {modelo or 'sin dato'}; "
+                f"base: {_limpio(equipo.get('ubicacion')) or 'sin dato'}]\n\n")
     return (f"[Equipo identificado por QR: código {_limpio(equipo.get('codigo'), 24)}; "
             f"nombre: {_limpio(equipo.get('nombre'))}; ubicación: {_limpio(equipo.get('ubicacion')) or 'sin dato'}]\n\n")
 
@@ -180,7 +291,7 @@ def estructurar_simulado(relato, equipo=None):
               "Es un tema de orden o señalización. ") + "(Regla simulada)"
     if urgente:
         motivo = "Avisar ya. " + motivo
-    resumen = ("Revisar: " + relato.strip().split(".")[0])[:90]
+    resumen = cortar_por_palabra("Revisar: " + primera_oracion(relato), 90)
     obs = {
         "resumen": resumen,
         "tipo_condicion": tipo,
@@ -252,7 +363,7 @@ def observacion_manual(relato, motivo_error, equipo=None):
     """Estructura vacía para que el revisor complete a mano cuando la IA no pudo."""
     texto = (relato or "").strip()
     return {
-        "resumen": ("Completar a mano: " + (texto or "sin texto"))[:90],
+        "resumen": cortar_por_palabra("Completar a mano: " + (texto or "sin texto"), 90),
         "tipo_condicion": "otra",
         "lugar": texto_equipo(equipo) if equipo else None,
         "tarea_en_curso": None,

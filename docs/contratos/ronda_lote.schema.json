@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/ronda_lote.v1",
+  "title": "Lote de ítems de una ronda: POST /api/v1/rondas/{ronda_id}/items (ADR 0025)",
+  "description": "Lo que manda el celular: hasta 50 ítems 'sin_novedad' o 'no_accesible', en orden de secuencia. Sin sitio, firma ni usuario: los pone el servidor con el primer pedido de la ronda (ADR 0025, 5.6 y 5.7). Una novedad no va acá: va como registro. Coherencia en comprobar.py (coherencia_ronda_lote).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "ronda_id",
+    "reportante",
+    "version_app",
+    "items"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "ronda_lote.v1"
+      ]
+    },
+    "ronda_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "reportante": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120,
+      "description": "El nombre escrito en el celular; con sesión, el de la sesión."
+    },
+    "version_app": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "confidencial": {
+      "type": "boolean",
+      "description": "Se acepta y se ignora: una ronda nunca es confidencial (regla 4)."
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "secuencia",
+          "equipo",
+          "como",
+          "resultado",
+          "motivo",
+          "creado_cliente",
+          "huella"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "El uuid del ítem en la cola."
+          },
+          "secuencia": {
+            "type": "integer"
+          },
+          "equipo": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "como": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "selector"
+            ]
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "sin_novedad",
+              "no_accesible"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "creado_cliente": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "huella": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "null sin crypto.subtle (http): la calcula el servidor (ADR 0012)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "version": "ficha.v2",
+  "registro_id": "3f2a1c9e-0b7d-4e21-9a55-6c1d2e3f4a5b",
+  "resultado": "ia",
+  "modo": "simulado",
+  "modelo": null,
+  "camino": "ninguno",
+  "entrada_usada": {
+    "texto": false,
+    "audio": true,
+    "foto": false,
+    "aclaraciones": 0,
+    "solo_texto": false
+  },
+  "transcripcion_limpia": "En la sala de bombas la P-101 está perdiendo aceite por el sello, a las 7 lo vi, pasa gente todo el tiempo, le tiré arena.",
+  "observaciones": [
+    {
+      "campos": {
+        "resumen": {
+          "valor": "Revisar pérdida de aceite en el sello de la bomba P-101",
+          "fuente": "relato",
+          "estado": "dicho",
+          "cita": "está perdiendo aceite por el sello"
+        },
+        "tipo_condicion": {
+          "valor": "derrame_o_fuga",
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "categoria_peligro": {
+          "valor": "perdida_de_contencion",
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "acto_o_condicion": {
+          "valor": "condicion",
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "lugar": {
+          "valor": "sala de bombas",
+          "fuente": "relato",
+          "estado": "dicho",
+          "cita": "en la sala de bombas"
+        },
+        "equipo": {
+          "valor": "P-101",
+          "fuente": "declarado",
+          "estado": "dicho"
+        },
+        "tarea_en_curso": {
+          "valor": null,
+          "fuente": "relato",
+          "estado": "dicho"
+        },
+        "descripcion": {
+          "valor": "Pérdida de aceite por el sello de la bomba, con charco en el piso.",
+          "fuente": "relato",
+          "estado": "dicho"
+        },
+        "potencial_dano": {
+          "valor": "Resbalón y caída en el charco",
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "exposicion_personas": {
+          "valor": "si",
+          "fuente": "relato",
+          "estado": "dicho",
+          "cita": "pasa gente todo el tiempo"
+        },
+        "control_afectado": {
+          "valor": null,
+          "fuente": null,
+          "estado": "faltante"
+        },
+        "accion_inmediata": {
+          "valor": "Puso arena sobre el charco",
+          "fuente": "relato",
+          "estado": "dicho",
+          "cita": "le tiré arena"
+        },
+        "casi_accidente_o_evento": {
+          "valor": false,
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "hora_observacion": {
+          "valor": "2026-12-10T07:00:00-03:00",
+          "fuente": "relato",
+          "estado": "dicho",
+          "cita": "a las 7"
+        },
+        "posible_incidente": {
+          "valor": false,
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "prioridad_sugerida": {
+          "valor": "media",
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "riesgo_probabilidad": {
+          "valor": 3,
+          "fuente": "deducido",
+          "estado": "deducido"
+        },
+        "riesgo_severidad": {
+          "valor": 2,
+          "fuente": "deducido",
+          "estado": "deducido"
+        }
+      },
+      "motivo_prioridad": "Hay charco de aceite en un paso con gente; la persona ya puso arena.",
+      "peligro_inmediato": {
+        "valor": false,
+        "fuente": "deducido",
+        "estado": "deducido",
+        "senales": [],
+        "confirmar_urgencia": false
+      },
+      "confianza": {
+        "valor": 0.7,
+        "rotulo": "no_calibrada"
+      }
+    }
+  ],
+  "aclaraciones": [
+    {
+      "id": "acl-1",
+      "observacion_idx": 0,
+      "campo": "lugar",
+      "pregunta": "¿La bomba tiene bandeja de contención debajo?",
+      "opciones": [
+        {
+          "etiqueta": "Sí, pero rebalsa",
+          "valor": "bandeja de contención rebalsada"
+        },
+        {
+          "etiqueta": "No tiene",
+          "valor": "sin bandeja de contención"
+        }
+      ],
+      "admite_texto": true
+    }
+  ],
+  "error": null
+}

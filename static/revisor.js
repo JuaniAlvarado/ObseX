@@ -51,14 +51,28 @@ function pedirSesion() {   // la sesión venció o se cerró: se vuelve a pedir
   if (EN_APP && window.top !== window) { try { window.top.location.reload(); } catch (e) { /* otra página */ } return; }
   if (window.ObsexAcceso) window.ObsexAcceso.exigir({ rol: 'revisor' }).then((s) => { if (s) location.reload(); });
 }
+// El PIN viaja solo en la cabecera X-Pin, nunca en la dirección. Para el audio, la foto y el CSV (que se abren con una
+// dirección) el servidor da, a cambio del PIN, un pase de 2 horas en una cookie que no contiene el PIN.
 let pin = '';
 try { pin = sessionStorage.getItem('obsex.pin') || ''; } catch (e) { /* ignorar */ }
-const conPin = (url) => (pin ? url + (url.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(pin) : url);
+async function pedirPase() {
+  if (!pin) return true;
+  try {
+    const r = await fetch('/api/acceso/pin', { method: 'POST', headers: { 'X-Pin': pin }, cache: 'no-store' });
+    if (r.status === 401) { mostrarPin('PIN incorrecto.'); return false; }
+    if (r.status === 429) { mostrarPin(await detalle(r, 'Demasiados intentos. Esperá un momento.')); return false; }
+  } catch (e) { /* sin conexión: se sigue con la cabecera */ }
+  return true;
+}
+async function detalle(r, porDefecto) {
+  try { return (await r.json()).detail || porDefecto; } catch (e) { return porDefecto; }
+}
 async function api(url, opciones) {
   const o = Object.assign({ cache: 'no-store' }, opciones);
   o.headers = Object.assign({}, o.headers, pin ? { 'X-Pin': pin } : {});
   const r = await fetch(url, o);
-  if (r.status === 401) { if (requiereSesion) pedirSesion(); else mostrarPin(true); throw new Error('PIN'); }
+  if (r.status === 401) { if (requiereSesion) pedirSesion(); else mostrarPin('PIN incorrecto.'); throw new Error('PIN'); }
+  if (r.status === 429 && !requiereSesion) { mostrarPin(await detalle(r, 'Demasiados intentos.')); throw new Error('PIN'); }
   if (!r.ok) {
     let det = 'HTTP ' + r.status;
     try { det = (await r.json()).detail || det; } catch (e) { /* sin cuerpo */ }
@@ -66,30 +80,35 @@ async function api(url, opciones) {
   }
   return r.json();
 }
-function mostrarPin(errorPrevio) {
+function mostrarPin(error) {
   $('pin-caja').hidden = false; $('cuerpo').hidden = true;
-  $('pin-error').hidden = !errorPrevio;
+  $('pin-error').hidden = !error;
+  if (error) $('pin-error').textContent = error;
 }
-$('pin-ok').addEventListener('click', () => {
+$('pin-ok').addEventListener('click', async () => {
   pin = $('pin').value.trim();
   try { sessionStorage.setItem('obsex.pin', pin); } catch (e) { /* ignorar */ }
+  if (!(await pedirPase())) return;
   $('pin-caja').hidden = true; $('cuerpo').hidden = false;
-  $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
   cargarLista();
 });
+// el pase dura 2 horas: se renueva antes de que venza mientras la bandeja esté abierta
+setInterval(() => { if (pin && $('pin-caja').hidden) pedirPase(); }, 30 * 60 * 1000);
 
 /* ---------------------------------------------------------------- bandeja */
 let filtro = 'pendientes';
 let seleccion = null;      // { registro_id, idx }
 let detalleActual = null;  // datos del detalle abierto
 let sucio = false;         // hay cambios sin guardar en el detalle
+let retener = false;       // el registro salió de la lista por una acción propia: se sigue mostrando hasta cambiar de filtro
 
 const filtroExport = () => (filtro === 'todas' ? 'todas' : 'aprobadas');
 
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
   filtro = b.dataset.f;
+  retener = false;
   document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('act', x === b));
-  $('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
+  $('exportar').href = '/api/export.csv?filtro=' + filtroExport();
   cargarLista();
 }));
 
@@ -113,10 +132,15 @@ let ultimaLista = '';
 async function cargarLista() {
   let d;
   try { d = await api('/api/bandeja?filtro=' + filtro); } catch (e) { return; }
-  const firma = JSON.stringify(d) + (seleccion ? seleccion.registro_id + seleccion.idx : '');
+  // el registro abierto ya no está en la lista (otro filtro, o lo revisó otra persona): el detalle no queda colgado
+  if (seleccion && !retener && !sucio && !d.items.some((it) => it.registro_id === seleccion.registro_id && it.idx === seleccion.idx)) vaciarDetalle(d.items.length);
+  const q = normal($('buscar').value);
+  const items = q ? d.items.filter((it) => normal([it.resumen, it.lugar, it.equipo, it.equipo_nombre, it.reportante, TIPOS[it.tipo]].join(' ')).includes(q)) : d.items;
+  const firma = JSON.stringify(items) + q + (seleccion ? seleccion.registro_id + seleccion.idx : '');
   if (firma !== ultimaLista) {
     ultimaLista = firma;
-    $('lista').replaceChildren(...(d.items.length ? d.items.map(itemLista) : [el('p', { class: 'vacio-det' }, filtro === 'pendientes' ? 'No hay observaciones pendientes.' : 'Nada para mostrar.')]));
+    $('lista').replaceChildren(...(items.length ? items.map(itemLista) : [el('p', { class: 'vacio-det' },
+      q ? 'Nada coincide con la búsqueda.' : filtro === 'pendientes' ? 'No hay observaciones pendientes.' : 'Nada para mostrar.')]));
   }
   const p = $('proc');
   p.hidden = !d.procesando; p.textContent = d.procesando ? d.procesando + ' en proceso' : '';
@@ -127,13 +151,14 @@ async function consultarEstado() {
   try {
     const e = await api('/api/estado');
     const m = $('modo');
-    const partes = [];
-    partes.push(e.modo_estructura === 'real' ? 'IA: ' + e.modelo : 'IA SIMULADA');
-    partes.push(e.modo_transcripcion === 'real' ? 'voz: ' + e.stt_modelo : 'voz SIN CLAVE');
-    m.textContent = partes.join(' · '); m.hidden = false;
-    m.className = 'chip ' + (e.modo_estructura === 'real' && e.modo_transcripcion === 'real' ? 'neutro' : 'simulado');
-    $('n-pend').textContent = '(' + e.pendientes + ')';
-    $('n-apr').textContent = '(' + e.aprobadas + ')';
+    const real = e.modo_estructura === 'real' && e.modo_transcripcion === 'real';
+    // modo de prueba (regla 1): el rótulo queda a la vista mientras falte alguna de las dos claves
+    m.textContent = real ? 'IA: ' + e.modelo : 'Modo de prueba · ' + (e.modo_estructura === 'real' ? 'voz simulada' : e.modo_transcripcion === 'real' ? 'IA simulada' : 'IA y voz simuladas');
+    m.title = 'IA: ' + (e.modo_estructura === 'real' ? e.modelo : 'simulada (reglas simples)') + ' · voz: ' + (e.modo_transcripcion === 'real' ? e.stt_modelo : 'sin clave');
+    m.hidden = false;
+    m.className = 'chip ' + (real ? 'neutro' : 'simulado');
+    $('n-pend').textContent = e.pendientes;
+    $('n-apr').textContent = e.aprobadas;
   } catch (er) { /* ignorar */ }
 }
 
@@ -141,12 +166,18 @@ async function consultarEstado() {
 async function abrir(rid, idx) {
   if (sucio && !confirmarDescarte()) return;
   seleccion = { registro_id: rid, idx };
+  retener = false;
   ultimaLista = '';
   try { detalleActual = await api('/api/observaciones/' + rid + '/' + idx); } catch (e) { toast('No se pudo abrir: ' + e.message); return; }
   sucio = false;
   pintarDetalle();
   cargarLista();
   if (window.innerWidth <= 820) $('detalle').scrollIntoView({ behavior: 'smooth' });
+}
+function vaciarDetalle(hayItems) {
+  seleccion = null; detalleActual = null; ultimaLista = '';
+  $('detalle').replaceChildren(el('p', { class: 'vacio-det' },
+    hayItems ? 'La observación que tenías abierta no está en este filtro. Elegí otra de la lista.' : 'No hay observaciones en este filtro.'));
 }
 function confirmarDescarte() { return window.confirm('Hay cambios sin guardar. ¿Descartarlos?'); }
 
@@ -205,22 +236,32 @@ function pintarDetalle() {
   btnAprobar.addEventListener('click', () => enviarRevision('aprobar', leer()));
   const btnDescartar = el('button', { class: 'secundario peligro-btn', type: 'button' }, 'Descartar');
   btnDescartar.addEventListener('click', () => { if (window.confirm('¿Descartar esta observación?')) enviarRevision('descartar'); });
-  const btnImprimir = el('button', { class: 'secundario', type: 'button', onclick: () => window.print() }, 'Imprimir o guardar PDF');
+  const btnImprimir = el('button', { class: 'secundario', type: 'button', onclick: () => abrirInforme('tipo=caso&r=' + encodeURIComponent(d.registro_id) + '&i=' + d.idx) }, 'Informe del caso');
   const aprobada = d.estado === 'aprobada' || d.estado === 'corregida';
   const btnResolver = aprobada ? el('button', { class: 'secundario', type: 'button', onclick: () => enviarRevision(d.resuelta_en ? 'reabrir' : 'resolver') }, d.resuelta_en ? 'Reabrir' : 'Marcar resuelta') : null;
   actualizarBotones();
+  const enProceso = d.origen === 'manual' && (d.registro_estado === 'procesando' || d.registro_estado === 'recibido');
+  const btnReintentar = d.puede_reintentar ? el('button', { id: 'btn-reintentar', class: 'secundario', type: 'button' }, 'Reintentar') : null;
+  if (btnReintentar) btnReintentar.addEventListener('click', () => reintentar(d, btnReintentar));
 
-  const url = (ruta) => conPin('/api/registros/' + d.registro_id + ruta);
+  const url = (ruta) => '/api/registros/' + d.registro_id + ruta;
   const bloques = [
     el('div', { class: 'imprimir-titulo' }, el('h1', {}, 'ObseX · Registro de condición observada'),
       el('p', {}, 'Registro ' + d.registro_id + ' · observación ' + (d.idx + 1) + ' · recibido ' + fechaHora(d.recibido))),
-    el('h2', {}, fin.resumen, el('span', { class: 'chip estado-rev ' + (reviewed ? 'neutro' : 'simulado') }, reviewed ? d.estado + (d.resuelta_en ? ', resuelta' : '') : 'pendiente de revisión')),
-    d.equipo ? el('div', { class: 'bloque' }, el('h3', {}, 'Equipo (leído del QR o elegido en la lista)'),
+    recorrido(d),
+    el('h2', {}, fin.resumen, el('span', { class: 'chip estado-rev ' + (reviewed ? 'neutro' : 'pendiente') }, reviewed ? d.estado + (d.resuelta_en ? ', resuelta' : '') : 'pendiente de revisión')),
+    d.equipo ? el('div', { class: 'bloque' }, el('h3', {}, (d.equipo.clase === 'vehiculo' ? 'Vehículo' : 'Equipo') + ' (leído del QR o elegido en la lista)'),
       el('p', { style: 'margin:0' }, el('strong', {}, d.equipo.codigo),
-        d.equipo.registrado ? ' · ' + d.equipo.nombre + (d.equipo.ubicacion ? ' · ' + d.equipo.ubicacion : '') : ' · no figura en la lista de equipos', ' ',
-        el('a', { class: 'no-imprimir', href: '/e/' + encodeURIComponent(d.equipo.codigo), target: '_blank', rel: 'noopener' }, 'Ver ficha del equipo'))) : null,
-    d.error ? el('div', { class: 'bloque' }, el('h3', {}, 'Aviso del sistema'), el('p', { class: 'error', style: 'margin:0' }, d.error)) : null,
-    fin.urgente_ahora ? el('div', { class: 'bloque', style: 'border:2px solid var(--alta)' }, el('strong', { style: 'color:var(--alta)' }, 'Peligro inmediato. '), 'Confirmar por radio o teléfono que ya se avisó. Esta aplicación no avisa sola.') : null,
+        d.equipo.registrado ? ' · ' + d.equipo.nombre + (d.equipo.ubicacion ? ' · ' + d.equipo.ubicacion : '') : ' · no figura en la lista', ' ',
+        el('a', { class: 'no-imprimir', href: '/e/' + encodeURIComponent(d.equipo.codigo), target: '_blank', rel: 'noopener' }, 'Ver ficha'))) : null,
+    d.error || d.puede_reintentar || enProceso ? el('div', { class: 'bloque', id: 'aviso-sistema' }, el('h3', {}, 'Aviso del sistema'),
+      d.error ? el('p', { class: 'error', style: 'margin:0' }, d.error) : null,
+      enProceso ? el('p', { style: 'margin:8px 0 0', role: 'status' }, 'Se está volviendo a ordenar este registro…') : null,
+      d.puede_reintentar ? el('div', { class: 'no-imprimir', style: 'margin-top:10px' },
+        el('p', { style: 'margin:0 0 8px' }, 'La ficha quedó para completar a mano porque falló el servicio. Podés volver a intentarlo con el relato y el audio guardados.'),
+        btnReintentar,
+        el('p', { id: 'reintento-msj', class: 'error', role: 'alert', style: 'margin:8px 0 0', hidden: !avisoReintento }, avisoReintento || '')) : null) : null,
+    fin.urgente_ahora ? el('div', { class: 'bloque', style: 'border:2px solid var(--alta)' }, el('strong', { class: 'texto-riesgo' }, 'Peligro inmediato. '), 'Confirmar por radio o teléfono que ya se avisó. Esta aplicación no avisa sola.') : null,
     (d.tiene_audio || d.tiene_foto) ? el('div', { class: 'bloque no-imprimir' }, el('h3', {}, 'Lo que se grabó'),
       d.tiene_audio ? el('audio', { controls: true, preload: 'none', src: url('/audio') }) : null,
       d.tiene_foto ? el('div', { style: 'margin-top:10px' }, el('img', { class: 'foto', alt: 'Foto del registro', src: url('/foto') })) : null) : null,
@@ -241,33 +282,99 @@ function pintarDetalle() {
       d.revisado_en ? 'Revisado ' + fechaHora(d.revisado_en) + (d.revisor ? ' por ' + d.revisor : '') : null,
       d.resuelta_en ? 'Resuelta ' + fechaHora(d.resuelta_en) : null,
     ].filter(Boolean).join(' · ')),
-    el('div', { class: 'rev-acciones' }, btnAprobar, btnResolver, btnDescartar, btnImprimir),
+    el('div', { class: 'rev-acciones' }, btnAprobar, btnResolver, btnDescartar, el('span', { class: 'espacio' }), btnImprimir),
   ];
   $('detalle').replaceChildren(...bloques.flat().filter(Boolean));
+  avisoReintento = '';
+}
+
+/* ---------------------------------------------------------------- reintentar (registro que quedó "a mano" por una falla) */
+let avisoReintento = '';   // error del último reintento, para mostrarlo al volver a pintar el detalle
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function reintentar(d, btn) {
+  if (sucio && !window.confirm('Hay cambios sin guardar. Al reintentar, la ficha se vuelve a armar y se pierden. ¿Seguir?')) return;
+  const msj = $('reintento-msj');
+  const fallo = (texto) => {
+    btn.disabled = false; btn.textContent = 'Reintentar'; btn.removeAttribute('aria-busy');
+    if (msj) { msj.textContent = texto; msj.hidden = false; }
+  };
+  btn.disabled = true; btn.textContent = 'Reintentando…'; btn.setAttribute('aria-busy', 'true');
+  if (msj) msj.hidden = true;
+  try {
+    await api('/api/registros/' + d.registro_id + '/reintentar', { method: 'POST' });
+  } catch (e) { fallo('No se pudo pedir el reintento: ' + e.message); return; }
+  let r = null;
+  const hasta = Date.now() + 90000;
+  while (Date.now() < hasta) {
+    try { r = await api('/api/registros/' + d.registro_id); } catch (e) { r = null; }
+    if (r && (r.estado === 'listo' || r.estado === 'a_mano')) break;
+    await pausa(1000);
+  }
+  if (!r || (r.estado !== 'listo' && r.estado !== 'a_mano')) { fallo('Sigue procesando. La bandeja se va a actualizar sola cuando termine.'); return; }
+  if (detalleActual !== d) return;   // la persona abrió otra observación mientras tanto
+  sucio = false;
+  ultimaLista = '';
+  if (r.estado === 'listo') {
+    toast('Listo: la ficha se volvió a ordenar');
+    if (r.observaciones.length) abrir(d.registro_id, 0);
+    else { vaciarDetalle(1); toast('Listo: el relato no trae condiciones para registrar'); cargarLista(); }
+    return;
+  }
+  avisoReintento = 'No se pudo ordenar otra vez: ' + (r.error || 'sin detalle').replace(/[.\s]+$/, '') + '. Podés completarla a mano o reintentar más tarde.';
+  try { detalleActual = await api('/api/observaciones/' + d.registro_id + '/' + d.idx); } catch (e) { fallo(avisoReintento); return; }
+  pintarDetalle();
+  cargarLista();
 }
 
 async function enviarRevision(accion, datos) {
   const d = detalleActual;
-  const cuerpo = { accion, revisor: $('revisor-nombre').value.trim() };
+  const cuerpo = { accion };
+  if (!requiereSesion) cuerpo.revisor = $('revisor-nombre').value.trim();   // con sesión, firma el servidor con el correo
   if (datos) cuerpo.datos = datos;
   try {
     await api('/api/observaciones/' + d.registro_id + '/' + d.idx, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   } catch (e) { toast('No se pudo guardar: ' + e.message); return; }
   sucio = false;
+  retener = true;   // al aprobar o descartar sale de "Pendientes": se deja a la vista el resultado
   toast({ aprobar: 'Aprobada', descartar: 'Descartada', resolver: 'Marcada como resuelta', reabrir: 'Reabierta' }[accion]);
   detalleActual = await api('/api/observaciones/' + d.registro_id + '/' + d.idx);
   pintarDetalle();
   ultimaLista = ''; cargarLista();
 }
 
+/* ---------------------------------------------------------------- recorrido e informes */
+const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Dónde está el caso: Recibido → En revisión → Aprobado → Resuelto (o Descartado). La IA no avanza ningún paso sola. */
+function recorrido(d) {
+  const descartada = d.estado === 'descartada';
+  const aprobada = d.estado === 'aprobada' || d.estado === 'corregida';
+  const pasos = [['Recibido', true], ['En revisión', true], [descartada ? 'Descartado' : (d.estado === 'corregida' ? 'Corregido y aprobado' : 'Aprobado'), aprobada || descartada], ['Resuelto', !!d.resuelta_en]];
+  const actual = d.resuelta_en ? 3 : (aprobada || descartada) ? 2 : 1;
+  const hijos = [];
+  pasos.forEach(([t, hecho], i) => {
+    if (descartada && i === 3) return;
+    if (i) hijos.push(el('i', { 'aria-hidden': 'true' }));
+    hijos.push(el('span', { class: (hecho ? 'hecho' : '') + (i === actual ? ' actual' : '') }, t));
+  });
+  return el('div', { class: 'recorrido no-imprimir', 'aria-label': 'Estado del caso' }, hijos);
+}
+function abrirInforme(consulta) {
+  if (EN_APP && window.parent !== window && window.parent.ObsexPC) { window.parent.ObsexPC.ir('informes', consulta + '&origen=bandeja'); return; }
+  window.open('/informe.html?' + consulta, '_blank', 'noopener');
+}
+$('buscar').addEventListener('input', () => { ultimaLista = ''; cargarLista(); });
+$('informe-bandeja').addEventListener('click', (ev) => { ev.preventDefault(); abrirInforme('tipo=periodo'); });
+
 /* ---------------------------------------------------------------- arranque */
 try { $('revisor-nombre').value = localStorage.getItem('obsex.revisor') || ''; } catch (e) { /* ignorar */ }
 $('revisor-nombre').addEventListener('change', () => { try { localStorage.setItem('obsex.revisor', $('revisor-nombre').value.trim()); } catch (e) { /* ignorar */ } });
-$('exportar').href = conPin('/api/export.csv?filtro=' + filtroExport());
+$('exportar').href = '/api/export.csv?filtro=' + filtroExport();
 window.addEventListener('beforeunload', (e) => { if (sucio) { e.preventDefault(); e.returnValue = ''; } });
 fetch('/api/estado').then((r) => r.json()).then(async (e) => {
   requiereSesion = !!e.requiere_sesion;
+  $('revisor-nombre').hidden = requiereSesion;   // con sesión, el nombre sale de la sesión
   if (requiereSesion && !EN_APP && window.ObsexAcceso) await window.ObsexAcceso.exigir({ rol: 'revisor' });
-  if (e.requiere_pin && !pin) mostrarPin(false); else cargarLista();
+  if (e.requiere_pin && !pin) mostrarPin(''); else if (!e.requiere_pin || (await pedirPase())) cargarLista();
 }).catch(() => cargarLista());
 setInterval(() => { if ($('pin-caja').hidden) cargarLista(); }, 4000);

@@ -1,0 +1,37 @@
+{
+  "version": "regla_aviso.v1",
+  "id": "principal-resumen",
+  "sitio": "principal",
+  "desfase_min": -180,
+  "disparo": "resumen_turno",
+  "fuente": "datos_final",
+  "nivel": "alto",
+  "escalones": [],
+  "turnos": [
+    {
+      "id": "principal-06-14",
+      "nombre": "06-14",
+      "desde": "06:00",
+      "hasta": "14:00"
+    },
+    {
+      "id": "principal-14-22",
+      "nombre": "14-22",
+      "desde": "14:00",
+      "hasta": "22:00"
+    },
+    {
+      "id": "principal-22-06",
+      "nombre": "22-06",
+      "desde": "22:00",
+      "hasta": "06:00"
+    }
+  ],
+  "silencio_horas": 4,
+  "tope_por_rol_turno": 10,
+  "agrupar": true,
+  "activa": true,
+  "rotulo": "ejemplo",
+  "actualizado": "2026-12-10T00:00:00+00:00",
+  "actualizado_por": null
+}

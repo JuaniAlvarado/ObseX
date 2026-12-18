@@ -1,0 +1,1095 @@
+{
+  "version": "1",
+  "variante_supervisor": "B",
+  "alcances": {
+    "no": "Sin permiso. Una ruta con identificador de otro sitio responde 404.",
+    "por_id": "Quien conoce el identificador aleatorio del registro (el celular que lo envió).",
+    "propio": "Lo que registró esa persona o su dispositivo.",
+    "sitio": "Los sitios asignados a esa persona.",
+    "todos": "Toda la instalación.",
+    "solo_local": "Solo desde la propia computadora (aplicación de PC), sin cabeceras de proxy ni Origin ajeno."
+  },
+  "roles": {
+    "anonimo": {
+      "estado.ver": "todos",
+      "registro.crear": "todos",
+      "registro.ver_estado": "por_id",
+      "registro.responder": "por_id",
+      "equipo.listar": "todos",
+      "equipo.informe": "todos",
+      "equipo.editar": "no",
+      "bandeja.ver": "no",
+      "observacion.ver": "no",
+      "observacion.aprobar": "no",
+      "observacion.descartar": "no",
+      "observacion.resolver": "no",
+      "observacion.reabrir": "no",
+      "registro.reintentar": "no",
+      "evidencia.ver": "no",
+      "exportar.csv": "no",
+      "acceso.estado": "todos",
+      "acceso.entrar": "todos",
+      "acceso.salir": "todos",
+      "acceso.pin": "todos",
+      "acceso.definir": "solo_local",
+      "usuarios.gestionar": "no",
+      "dispositivos.gestionar": "no",
+      "auditoria.ver": "no",
+      "auditoria.verificar": "no",
+      "pc.estado": "solo_local",
+      "pc.apagar": "solo_local",
+      "pc.claves": "solo_local",
+      "pc.portada": "solo_local",
+      "api.documentacion": "no",
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.ver": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
+    },
+    "operario": {
+      "estado.ver": "todos",
+      "registro.crear": "todos",
+      "registro.ver_estado": "por_id",
+      "registro.responder": "por_id",
+      "equipo.listar": "todos",
+      "equipo.informe": "todos",
+      "equipo.editar": "no",
+      "bandeja.ver": "propio",
+      "observacion.ver": "propio",
+      "observacion.aprobar": "no",
+      "observacion.descartar": "no",
+      "observacion.resolver": "no",
+      "observacion.reabrir": "no",
+      "registro.reintentar": "no",
+      "evidencia.ver": "propio",
+      "exportar.csv": "no",
+      "acceso.estado": "todos",
+      "acceso.entrar": "todos",
+      "acceso.salir": "todos",
+      "acceso.pin": "todos",
+      "acceso.definir": "no",
+      "usuarios.gestionar": "no",
+      "dispositivos.gestionar": "no",
+      "auditoria.ver": "no",
+      "auditoria.verificar": "no",
+      "pc.estado": "no",
+      "pc.apagar": "no",
+      "pc.claves": "no",
+      "pc.portada": "no",
+      "api.documentacion": "no",
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.ver": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "propio",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
+    },
+    "supervisor_turno": {
+      "estado.ver": "todos",
+      "registro.crear": "todos",
+      "registro.ver_estado": "por_id",
+      "registro.responder": "por_id",
+      "equipo.listar": "todos",
+      "equipo.informe": "todos",
+      "equipo.editar": "no",
+      "bandeja.ver": "sitio",
+      "observacion.ver": "sitio",
+      "observacion.aprobar": "sitio",
+      "observacion.descartar": "sitio",
+      "observacion.resolver": "sitio",
+      "observacion.reabrir": "no",
+      "registro.reintentar": "sitio",
+      "evidencia.ver": "sitio",
+      "exportar.csv": "no",
+      "acceso.estado": "todos",
+      "acceso.entrar": "todos",
+      "acceso.salir": "todos",
+      "acceso.pin": "todos",
+      "acceso.definir": "no",
+      "usuarios.gestionar": "no",
+      "dispositivos.gestionar": "sitio",
+      "auditoria.ver": "no",
+      "auditoria.verificar": "no",
+      "pc.estado": "no",
+      "pc.apagar": "no",
+      "pc.claves": "no",
+      "pc.portada": "no",
+      "api.documentacion": "no",
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "sitio",
+      "grupo.ver": "sitio",
+      "grupo.vincular": "sitio",
+      "grupo.desvincular": "sitio",
+      "patron.ver": "sitio",
+      "patron.revisar": "no",
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "no",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "no"
+    },
+    "analista_hse": {
+      "estado.ver": "todos",
+      "registro.crear": "todos",
+      "registro.ver_estado": "por_id",
+      "registro.responder": "por_id",
+      "equipo.listar": "todos",
+      "equipo.informe": "todos",
+      "equipo.editar": "sitio",
+      "bandeja.ver": "sitio",
+      "observacion.ver": "sitio",
+      "observacion.aprobar": "sitio",
+      "observacion.descartar": "sitio",
+      "observacion.resolver": "sitio",
+      "observacion.reabrir": "sitio",
+      "registro.reintentar": "sitio",
+      "evidencia.ver": "sitio",
+      "exportar.csv": "sitio",
+      "acceso.estado": "todos",
+      "acceso.entrar": "todos",
+      "acceso.salir": "todos",
+      "acceso.pin": "todos",
+      "acceso.definir": "no",
+      "usuarios.gestionar": "no",
+      "dispositivos.gestionar": "sitio",
+      "auditoria.ver": "sitio",
+      "auditoria.verificar": "todos",
+      "pc.estado": "solo_local",
+      "pc.apagar": "solo_local",
+      "pc.claves": "solo_local",
+      "pc.portada": "solo_local",
+      "api.documentacion": "no",
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "sitio",
+      "grupo.ver": "sitio",
+      "grupo.vincular": "sitio",
+      "grupo.desvincular": "sitio",
+      "patron.ver": "sitio",
+      "patron.revisar": "sitio",
+      "capa.sugerir": "sitio",
+      "equipo_estado.poner": "sitio",
+      "equipo_estado.levantar": "sitio",
+      "ronda.registrar": "todos",
+      "ronda.ver": "sitio",
+      "ronda.marcar_visto": "sitio",
+      "identidad.revelar": "sitio",
+      "plano.cargar": "sitio",
+      "plano.ver": "sitio",
+      "equipo_estado.historial": "sitio",
+      "plano.ubicar": "sitio",
+      "integracion.configurar": "no",
+      "integracion.log_ver": "sitio",
+      "integracion.aprobar_texto": "sitio",
+      "alertas.configurar": "sitio",
+      "equipo.importar": "sitio"
+    },
+    "administrador": {
+      "estado.ver": "todos",
+      "registro.crear": "todos",
+      "registro.ver_estado": "por_id",
+      "registro.responder": "por_id",
+      "equipo.listar": "todos",
+      "equipo.informe": "todos",
+      "equipo.editar": "todos",
+      "bandeja.ver": "no",
+      "observacion.ver": "no",
+      "observacion.aprobar": "no",
+      "observacion.descartar": "no",
+      "observacion.resolver": "no",
+      "observacion.reabrir": "no",
+      "registro.reintentar": "no",
+      "evidencia.ver": "no",
+      "exportar.csv": "no",
+      "acceso.estado": "todos",
+      "acceso.entrar": "todos",
+      "acceso.salir": "todos",
+      "acceso.pin": "todos",
+      "acceso.definir": "todos",
+      "usuarios.gestionar": "todos",
+      "dispositivos.gestionar": "todos",
+      "auditoria.ver": "todos",
+      "auditoria.verificar": "todos",
+      "pc.estado": "solo_local",
+      "pc.apagar": "solo_local",
+      "pc.claves": "solo_local",
+      "pc.portada": "solo_local",
+      "api.documentacion": "todos",
+      "estaticos.ver": "todos",
+      "copiloto.preguntar": "no",
+      "grupo.ver": "no",
+      "grupo.vincular": "no",
+      "grupo.desvincular": "no",
+      "patron.ver": "no",
+      "patron.revisar": "no",
+      "capa.sugerir": "no",
+      "equipo_estado.poner": "no",
+      "equipo_estado.levantar": "no",
+      "ronda.registrar": "todos",
+      "ronda.ver": "no",
+      "ronda.marcar_visto": "no",
+      "identidad.revelar": "no",
+      "plano.cargar": "no",
+      "plano.ver": "no",
+      "equipo_estado.historial": "no",
+      "plano.ubicar": "no",
+      "integracion.configurar": "solo_local",
+      "integracion.log_ver": "todos",
+      "integracion.aprobar_texto": "no",
+      "alertas.configurar": "no",
+      "equipo.importar": "todos"
+    }
+  },
+  "condiciones": [
+    {
+      "rol": "analista_hse",
+      "accion": "observacion.reabrir",
+      "regla": "Pide motivo; queda en la auditoría."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "observacion.resolver",
+      "regla": "Solo observaciones ya aprobadas o corregidas."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "observacion.aprobar",
+      "regla": "Solo prioridad baja o media, no urgente y no casi accidente; la prioridad es la mayor entre la de la IA y el piso de urgencia."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "copiloto.preguntar",
+      "regla": "Solo lee lo que observacion.ver le deja leer, con el sitio de la sesión aplicado en cada consulta."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "grupo.vincular",
+      "regla": "Mismo sitio; vincular no aprueba ninguna ficha (en la variante A el Supervisor sigue sin aprobar)."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "grupo.vincular",
+      "regla": "La observación y el grupo tienen que ser del mismo sitio; una sugerencia de la IA se acepta a mano."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "grupo.desvincular",
+      "regla": "Pide motivo; el vínculo queda en el historial como desvinculado."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "capa.sugerir",
+      "regla": "Nunca más que accion.crear cuando la matriz la sume (ADR 0013, punto 4); la sugerencia no crea la acción."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "equipo_estado.poner",
+      "regla": "Solo con sesión; nunca la IA ni el dispositivo. Informativo: no bloquea ni libera; el QR no muestra quién lo puso."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "identidad.revelar",
+      "regla": "Dos personas distintas del mismo sitio (una pide con motivo, otra decide); nunca el Administrador; queda en la auditoría."
+    },
+    {
+      "rol": "supervisor_turno",
+      "accion": "ronda.marcar_visto",
+      "regla": "De a un ítem sin_novedad o no_accesible, nunca varios ni la ronda entera (decisión 4); marcar visto no aprueba ninguna ficha."
+    },
+    {
+      "rol": "administrador",
+      "accion": "integracion.configurar",
+      "regla": "Solo desde la propia computadora; nunca vuelve a ver un secreto guardado (solo su huella); la URL pasa por el cliente contra SSRF."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "integracion.aprobar_texto",
+      "regla": "Segunda persona: distinta de quien pidió incluir el texto; el Administrador nunca aprueba."
+    },
+    {
+      "rol": "analista_hse",
+      "accion": "alertas.configurar",
+      "regla": "Elige destinos que ya creó el Administrador y destinatarios que son usuarios de su sitio; nunca escribe una URL ni un correo suelto."
+    }
+  ],
+  "rutas": [
+    {
+      "metodo": "GET",
+      "ruta": "/api/estado",
+      "acciones": [
+        "estado.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/registros",
+      "acciones": [
+        "registro.crear"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Regla 4: sin sesión. Con sesión firma la persona."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/registros/{rid}",
+      "acciones": [
+        "registro.ver_estado"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/registros/{rid}/respuesta",
+      "acciones": [
+        "registro.responder"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/acceso/estado",
+      "acciones": [
+        "acceso.estado"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acceso/definir",
+      "acciones": [
+        "acceso.definir"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acceso/entrar",
+      "acciones": [
+        "acceso.entrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acceso/salir",
+      "acciones": [
+        "acceso.salir"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acceso/pin",
+      "acciones": [
+        "acceso.pin"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "H3, fusionado: el PIN en la cabecera X-Pin a cambio de un pase en cookie."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/equipos",
+      "acciones": [
+        "equipo.listar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Sin sesión (la captura la usa sin señal, regla 4). ADR 0025 y 0026: suma copia_en y estados_criticos en vista pública (tipo, texto y en; sin nombre, id ni sitio)."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos",
+      "acciones": [
+        "equipo.editar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/equipos/{codigo}/informe",
+      "acciones": [
+        "equipo.informe"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Sin nombres de personas. ADR 0026: estados críticos vigentes en vista pública; sin fichas pendientes ni confidenciales."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/bandeja",
+      "acciones": [
+        "bandeja.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/observaciones/{rid}/{idx}",
+      "acciones": [
+        "observacion.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/observaciones/{rid}/{idx}",
+      "acciones": [
+        "observacion.aprobar",
+        "observacion.descartar",
+        "observacion.resolver",
+        "observacion.reabrir"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "La acción la elige el campo 'accion' del cuerpo."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/registros/{rid}/reintentar",
+      "acciones": [
+        "registro.reintentar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/registros/{rid}/audio",
+      "acciones": [
+        "evidencia.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Se reemplaza por la URL firmada (ADR 0018)."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/registros/{rid}/foto",
+      "acciones": [
+        "evidencia.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Se reemplaza por la URL firmada (ADR 0018)."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/export.csv",
+      "acciones": [
+        "exportar.csv"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/pc/estado",
+      "acciones": [
+        "pc.estado"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/abrir-claves",
+      "acciones": [
+        "pc.claves"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/apagar",
+      "acciones": [
+        "pc.apagar"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/recargar-claves",
+      "acciones": [
+        "pc.claves"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/portada",
+      "acciones": [
+        "pc.portada"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/api/pc/portada",
+      "acciones": [
+        "pc.portada"
+      ],
+      "contexto": "solo_local",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/portada.jpg",
+      "acciones": [
+        "estaticos.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/revisor",
+      "acciones": [
+        "estaticos.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/e/{codigo}",
+      "acciones": [
+        "estaticos.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe"
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/openapi.json",
+      "acciones": [
+        "api.documentacion"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "La agrega FastAPI. Hoy abierta; se cierra en H21."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/docs",
+      "acciones": [
+        "api.documentacion"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "La agrega FastAPI."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/docs/oauth2-redirect",
+      "acciones": [
+        "api.documentacion"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "La agrega FastAPI."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/redoc",
+      "acciones": [
+        "api.documentacion"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "La agrega FastAPI."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/",
+      "acciones": [
+        "estaticos.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "existe",
+      "nota": "Montaje de static/ (StaticFiles): páginas, scripts, estilos e íconos."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/auditoria",
+      "acciones": [
+        "auditoria.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0017, H7."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/auditoria/verificar",
+      "acciones": [
+        "auditoria.verificar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0017, H7."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/evidencias/{rid}/{tipo}",
+      "acciones": [
+        "evidencia.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0018: la URL firmada es la credencial; el permiso se mira al emitirla."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/usuarios",
+      "acciones": [
+        "usuarios.gestionar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "H6."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/usuarios",
+      "acciones": [
+        "usuarios.gestionar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "H6."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/dispositivos",
+      "acciones": [
+        "dispositivos.gestionar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "H6: códigos de alta y revocación."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/grupos",
+      "acciones": [
+        "grupo.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020. Grupos del sitio de la sesión."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/grupos/{id}",
+      "acciones": [
+        "grupo.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020. Un grupo de otro sitio responde 404, no 403."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/grupos/{id}/miembros",
+      "acciones": [
+        "grupo.vincular"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020: vincular exige una persona; el reporte y el grupo tienen que ser del mismo sitio."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/grupos/{id}/miembros/{rid}/{idx}",
+      "acciones": [
+        "grupo.desvincular"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020: rechazar una sugerencia o desvincular, con motivo; no borra la fila."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/grupos/{id}",
+      "acciones": [
+        "grupo.vincular"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0020: título y cierre del grupo, por quien puede vincular."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/copiloto",
+      "acciones": [
+        "copiloto.preguntar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0021 y 0023. Solo lectura: las herramientas del copiloto no escriben."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/patrones",
+      "acciones": [
+        "patron.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: alertas de patrón del sitio."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/patrones/{id}",
+      "acciones": [
+        "patron.revisar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: vista, util, no_util o descartada (con motivo)."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/resumen-semanal",
+      "acciones": [
+        "patron.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022: resumen con citas verificadas."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/acciones/sugerencia",
+      "acciones": [
+        "capa.sugerir"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0022 y 0023: guarda la sugerencia; la acción CAPA la crea una persona con su propia acción."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/{codigo}/estados",
+      "acciones": [
+        "equipo_estado.poner"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: solo con sesión; nunca la IA ni el dispositivo. Nombre a confirmar con el ADR 0025."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/rondas",
+      "acciones": [
+        "ronda.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: lista de rondas del sitio, con sesión."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/confidenciales/{rid}/revelaciones",
+      "acciones": [
+        "identidad.revelar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: pide la revelación, con motivo de lista cerrada."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/confidenciales/{rid}/revelaciones/{sid}/decision",
+      "acciones": [
+        "identidad.revelar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: aprueba o rechaza otra persona del sitio, distinta de quien pidió; nunca el Administrador."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/planos/{sitio}",
+      "acciones": [
+        "plano.cargar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: en la PC, después del piloto; controles de entrada del ADR 0018."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/planos/{sitio}",
+      "acciones": [
+        "plano.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/planos/{sitio}/calor",
+      "acciones": [
+        "plano.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0026: celdas con pocas observaciones no se separan."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/{codigo}/estados/{tipo}/levantar",
+      "acciones": [
+        "equipo_estado.levantar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: se levanta el vigente de ese tipo; historial de solo agregado, no es un borrado."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/equipos/{codigo}/estados",
+      "acciones": [
+        "equipo_estado.historial"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: historial en vista interna, con la persona; nunca público."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/v1/rondas/{ronda_id}/items",
+      "acciones": [
+        "ronda.registrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: lote de ítems sin_novedad o no_accesible; sin sesión entra como 'declarado' (regla 4); una marca de confidencial se ignora."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/v1/rondas/{ronda_id}",
+      "acciones": [
+        "ronda.registrar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: cierre de la ronda, sin sesión (regla 4)."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/rondas/{ronda_id}",
+      "acciones": [
+        "ronda.ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025: parte consolidado, con sesión."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/rondas/{ronda_id}/items/{item_id}/visto",
+      "acciones": [
+        "ronda.marcar_visto"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 y 0026: de a un ítem sin_novedad o no_accesible; no hay ruta para varios ni para la ronda entera (decisión 4)."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/planos/{sitio}/observaciones/{rid}/{idx}",
+      "acciones": [
+        "plano.ubicar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0025 sección 7 y 0026: una persona ubica una observación en el plano; la IA no. Ruta provisoria hasta H36."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/pc/integraciones",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: destinos con su huella; nunca muestra un secreto guardado. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: crear o cambiar un destino; la URL pasa por el cliente contra SSRF al guardar. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones/{destino_id}/rotar",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: secreto nuevo en .env; dos firmas durante la ventana (24 h, hasta 7 días). ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/integraciones/{destino_id}/suspender",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: revocación inmediata; los envíos pendientes esperan. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/claves-integracion",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028 y 0015: clave obsk_ mostrada una vez; la base guarda el SHA-256 y el prefijo. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/pc/claves-integracion/{clave_id}/revocar",
+      "acciones": [
+        "integracion.configurar"
+      ],
+      "contexto": "solo_local",
+      "estado": "prevista",
+      "nota": "ADR 0028: revocación inmediata, sin caché. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/integraciones/{destino_id}/texto/aprobar",
+      "acciones": [
+        "integracion.aprobar_texto"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: segunda persona para incluye_texto; distinta de quien lo pidió, nunca el Administrador. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/integraciones/entregas",
+      "acciones": [
+        "integracion.log_ver"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: solo metadatos y el hash del cuerpo; nunca el cuerpo, la respuesta ni la URL. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/alertas/reglas",
+      "acciones": [
+        "alertas.configurar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/alertas/reglas/{regla_id}",
+      "acciones": [
+        "alertas.configurar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: destinos ya creados y destinatarios que son usuarios del sitio; nunca una URL ni un correo suelto. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/equipos/importar",
+      "acciones": [
+        "equipo.importar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028: todo o nada, solo su sitio, sin fórmulas; evento equipo.importacion. ADR 0028; ruta provisoria hasta el ADR 0027."
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/api/v1/equipos",
+      "acciones": [
+        "equipo.importar"
+      ],
+      "contexto": "cualquiera",
+      "estado": "prevista",
+      "nota": "ADR 0028 y 0015: con sesión o con una clave de alcance equipos:escribir de ese sitio. ADR 0028; ruta provisoria hasta el ADR 0027."
+    }
+  ]
+}

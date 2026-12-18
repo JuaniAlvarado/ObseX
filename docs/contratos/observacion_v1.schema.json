@@ -1,0 +1,2517 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/observacion.v1",
+  "title": "obsex.observacion v1: contrato de integración (ADR 0015, H21)",
+  "description": "Uno solo para la API de lectura, los webhooks y el CSV de integración. Solo palabras de app/validar.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tipo",
+    "version_contrato",
+    "id",
+    "registro_id",
+    "idx",
+    "estado",
+    "resuelta",
+    "resuelta_en",
+    "modo",
+    "sitio",
+    "hora_observacion",
+    "capturado_en",
+    "recibido_en",
+    "revisado_en",
+    "revisor",
+    "reportante",
+    "equipo",
+    "ficha",
+    "propuesta_ia",
+    "faltantes",
+    "inferido",
+    "peligro_inmediato",
+    "enlace",
+    "modificado_en"
+  ],
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "obsex.observacion"
+      ]
+    },
+    "version_contrato": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 140,
+      "description": "{registro_id}:{idx}"
+    },
+    "registro_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "idx": {
+      "type": "integer"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "aprobada",
+        "corregida",
+        "descartada"
+      ]
+    },
+    "resuelta": {
+      "type": "boolean"
+    },
+    "resuelta_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "real",
+        "simulado"
+      ]
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "hora_observacion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valor",
+        "fuente",
+        "estado"
+      ],
+      "properties": {
+        "valor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "fuente": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "relato",
+            "foto",
+            "deducido",
+            "declarado",
+            null
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "dicho",
+            "deducido",
+            "faltante"
+          ]
+        }
+      }
+    },
+    "capturado_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40,
+      "description": "Hora del celular (registros.creado_cliente)."
+    },
+    "recibido_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "revisado_en": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 40
+    },
+    "revisor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "reportante": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 60
+    },
+    "equipo": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "codigo",
+        "nombre",
+        "codigo_externo",
+        "sistema_externo"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nombre": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "codigo_externo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "sistema_externo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        }
+      }
+    },
+    "ficha": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "campos",
+        "motivo_prioridad",
+        "peligro_inmediato"
+      ],
+      "properties": {
+        "campos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "resumen",
+            "tipo_condicion",
+            "categoria_peligro",
+            "acto_o_condicion",
+            "lugar",
+            "equipo",
+            "tarea_en_curso",
+            "descripcion",
+            "potencial_dano",
+            "exposicion_personas",
+            "control_afectado",
+            "accion_inmediata",
+            "casi_accidente_o_evento",
+            "hora_observacion",
+            "posible_incidente",
+            "prioridad_sugerida",
+            "riesgo_probabilidad",
+            "riesgo_severidad"
+          ],
+          "properties": {
+            "resumen": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 90
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Una línea con verbo para la bandeja."
+            },
+            "tipo_condicion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "equipo_rotativo_o_maquinaria",
+                    "electrico",
+                    "izaje",
+                    "derrame_o_fuga",
+                    "gas_o_incendio",
+                    "epp",
+                    "orden_y_limpieza",
+                    "transito_y_vial",
+                    "quimicos_y_residuos",
+                    "senalizacion",
+                    "otra",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Tipo de condición (lista de la ficha v1)."
+            },
+            "categoria_peligro": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Valor del catálogo del cliente (prompts/catalogo_categorias.json, H10)."
+            },
+            "acto_o_condicion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "acto",
+                    "condicion",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si es un acto o una condición."
+            },
+            "lugar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Dónde está, como lo dijo la persona."
+            },
+            "equipo": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 40
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Código del equipo; con QR, fuente declarado."
+            },
+            "tarea_en_curso": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué se estaba haciendo."
+            },
+            "descripcion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 1000
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué se ve. En una ficha a mano, el relato."
+            },
+            "potencial_dano": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué podría pasar, sin inventar."
+            },
+            "exposicion_personas": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "si",
+                    "no",
+                    "no_se",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si hay personas expuestas."
+            },
+            "control_afectado": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Barrera o control que falta o está degradado."
+            },
+            "accion_inmediata": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Lo que hizo la persona en el momento."
+            },
+            "casi_accidente_o_evento": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si cuenta un casi accidente o un hecho ocurrido."
+            },
+            "hora_observacion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 40,
+                  "description": "ISO 8601 con zona."
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Cuándo se vio. Nunca se completa con la hora de captura ni la de recepción (regla 3)."
+            },
+            "posible_incidente": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Posible incidente reportable; lo confirma o descarta una persona. No genera eventos."
+            },
+            "prioridad_sugerida": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "alta",
+                    "media",
+                    "baja",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Prioridad que propone el modelo."
+            },
+            "riesgo_probabilidad": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "riesgo_severidad": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "positiva": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Observación positiva (ADR 0025, decisión 3). La declara el operario con el chip 'positiva' (fuente 'declarado'); la IA solo la propone si el relato lo dice (fuente 'relato'), nunca la deduce. Con valor true no lleva prioridad, potencial de daño ni urgencia, y queda fuera de abiertas, del mapa, de CAPA y de la recurrencia. Opcional: sin el campo, con valor nulo o false, es una condición (fichas viejas)."
+            }
+          }
+        },
+        "motivo_prioridad": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Una o dos frases que nombran lo que la persona dijo."
+        },
+        "peligro_inmediato": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valor",
+            "fuente",
+            "estado",
+            "senales",
+            "confirmar_urgencia"
+          ],
+          "properties": {
+            "valor": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "true: peligro inmediato para personas. Ordena la bandeja; no avisa a nadie (regla 5)."
+            },
+            "fuente": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "relato",
+                "foto",
+                "deducido",
+                "declarado",
+                null
+              ]
+            },
+            "estado": {
+              "type": "string",
+              "enum": [
+                "dicho",
+                "deducido",
+                "faltante"
+              ]
+            },
+            "cita": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "senales": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "maxItems": 5,
+              "description": "Palabras o chips que lo sostienen."
+            },
+            "confirmar_urgencia": {
+              "type": "boolean",
+              "description": "Lo pone el servidor (piso de urgencia, H9). No cambia valor."
+            }
+          }
+        },
+        "confianza": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valor",
+            "rotulo"
+          ],
+          "properties": {
+            "valor": {
+              "type": "number",
+              "description": "0 a 1 (el validador no verifica el rango)."
+            },
+            "rotulo": {
+              "type": "string",
+              "enum": [
+                "no_calibrada"
+              ]
+            }
+          },
+          "description": "Opcional. No ordena, no aprueba y no dispara nada."
+        }
+      }
+    },
+    "propuesta_ia": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "campos",
+        "motivo_prioridad",
+        "peligro_inmediato"
+      ],
+      "properties": {
+        "campos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "resumen",
+            "tipo_condicion",
+            "categoria_peligro",
+            "acto_o_condicion",
+            "lugar",
+            "equipo",
+            "tarea_en_curso",
+            "descripcion",
+            "potencial_dano",
+            "exposicion_personas",
+            "control_afectado",
+            "accion_inmediata",
+            "casi_accidente_o_evento",
+            "hora_observacion",
+            "posible_incidente",
+            "prioridad_sugerida",
+            "riesgo_probabilidad",
+            "riesgo_severidad"
+          ],
+          "properties": {
+            "resumen": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 90
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Una línea con verbo para la bandeja."
+            },
+            "tipo_condicion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "equipo_rotativo_o_maquinaria",
+                    "electrico",
+                    "izaje",
+                    "derrame_o_fuga",
+                    "gas_o_incendio",
+                    "epp",
+                    "orden_y_limpieza",
+                    "transito_y_vial",
+                    "quimicos_y_residuos",
+                    "senalizacion",
+                    "otra",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Tipo de condición (lista de la ficha v1)."
+            },
+            "categoria_peligro": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Valor del catálogo del cliente (prompts/catalogo_categorias.json, H10)."
+            },
+            "acto_o_condicion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "acto",
+                    "condicion",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si es un acto o una condición."
+            },
+            "lugar": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Dónde está, como lo dijo la persona."
+            },
+            "equipo": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 40
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Código del equipo; con QR, fuente declarado."
+            },
+            "tarea_en_curso": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué se estaba haciendo."
+            },
+            "descripcion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 1000
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué se ve. En una ficha a mano, el relato."
+            },
+            "potencial_dano": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Qué podría pasar, sin inventar."
+            },
+            "exposicion_personas": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "si",
+                    "no",
+                    "no_se",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si hay personas expuestas."
+            },
+            "control_afectado": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Barrera o control que falta o está degradado."
+            },
+            "accion_inmediata": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Lo que hizo la persona en el momento."
+            },
+            "casi_accidente_o_evento": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Si cuenta un casi accidente o un hecho ocurrido."
+            },
+            "hora_observacion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 40,
+                  "description": "ISO 8601 con zona."
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Cuándo se vio. Nunca se completa con la hora de captura ni la de recepción (regla 3)."
+            },
+            "posible_incidente": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Posible incidente reportable; lo confirma o descarta una persona. No genera eventos."
+            },
+            "prioridad_sugerida": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "alta",
+                    "media",
+                    "baja",
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Prioridad que propone el modelo."
+            },
+            "riesgo_probabilidad": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "riesgo_severidad": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    null
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "1 a 5. El nivel lo calcula el código con la matriz."
+            },
+            "positiva": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "valor",
+                "fuente",
+                "estado"
+              ],
+              "properties": {
+                "valor": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "fuente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "relato",
+                    "foto",
+                    "deducido",
+                    "declarado",
+                    null
+                  ],
+                  "description": "De dónde salió: relato, foto, deducido o declarado (QR, chip, hora elegida). null si falta."
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "dicho",
+                    "deducido",
+                    "faltante"
+                  ],
+                  "description": "Lo que ve el revisor."
+                },
+                "cita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "Palabras del relato que sostienen el valor. Opcional."
+                }
+              },
+              "description": "Observación positiva (ADR 0025, decisión 3). La declara el operario con el chip 'positiva' (fuente 'declarado'); la IA solo la propone si el relato lo dice (fuente 'relato'), nunca la deduce. Con valor true no lleva prioridad, potencial de daño ni urgencia, y queda fuera de abiertas, del mapa, de CAPA y de la recurrencia. Opcional: sin el campo, con valor nulo o false, es una condición (fichas viejas)."
+            }
+          }
+        },
+        "motivo_prioridad": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Una o dos frases que nombran lo que la persona dijo."
+        },
+        "peligro_inmediato": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valor",
+            "fuente",
+            "estado",
+            "senales",
+            "confirmar_urgencia"
+          ],
+          "properties": {
+            "valor": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "true: peligro inmediato para personas. Ordena la bandeja; no avisa a nadie (regla 5)."
+            },
+            "fuente": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "relato",
+                "foto",
+                "deducido",
+                "declarado",
+                null
+              ]
+            },
+            "estado": {
+              "type": "string",
+              "enum": [
+                "dicho",
+                "deducido",
+                "faltante"
+              ]
+            },
+            "cita": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "senales": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "maxItems": 5,
+              "description": "Palabras o chips que lo sostienen."
+            },
+            "confirmar_urgencia": {
+              "type": "boolean",
+              "description": "Lo pone el servidor (piso de urgencia, H9). No cambia valor."
+            }
+          }
+        },
+        "confianza": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valor",
+            "rotulo"
+          ],
+          "properties": {
+            "valor": {
+              "type": "number",
+              "description": "0 a 1 (el validador no verifica el rango)."
+            },
+            "rotulo": {
+              "type": "string",
+              "enum": [
+                "no_calibrada"
+              ]
+            }
+          },
+          "description": "Opcional. No ordena, no aprueba y no dispara nada."
+        }
+      }
+    },
+    "faltantes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "resumen",
+          "tipo_condicion",
+          "categoria_peligro",
+          "acto_o_condicion",
+          "lugar",
+          "equipo",
+          "tarea_en_curso",
+          "descripcion",
+          "potencial_dano",
+          "exposicion_personas",
+          "control_afectado",
+          "accion_inmediata",
+          "casi_accidente_o_evento",
+          "hora_observacion",
+          "posible_incidente",
+          "prioridad_sugerida",
+          "riesgo_probabilidad",
+          "riesgo_severidad"
+        ]
+      },
+      "description": "Calculada desde estado en ficha."
+    },
+    "inferido": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "resumen",
+          "tipo_condicion",
+          "categoria_peligro",
+          "acto_o_condicion",
+          "lugar",
+          "equipo",
+          "tarea_en_curso",
+          "descripcion",
+          "potencial_dano",
+          "exposicion_personas",
+          "control_afectado",
+          "accion_inmediata",
+          "casi_accidente_o_evento",
+          "hora_observacion",
+          "posible_incidente",
+          "prioridad_sugerida",
+          "riesgo_probabilidad",
+          "riesgo_severidad"
+        ]
+      },
+      "description": "Calculada desde estado en ficha."
+    },
+    "peligro_inmediato": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valor",
+        "confirmar_urgencia"
+      ],
+      "properties": {
+        "valor": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "confirmar_urgencia": {
+          "type": "boolean"
+        }
+      },
+      "description": "Dato, no evento: ningún webhook sale por esto (regla 5)."
+    },
+    "enlace": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "modificado_en": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "positiva": {
+      "type": "boolean",
+      "description": "ADR 0025: true si la ficha final es una observación positiva (ficha.campos.positiva.valor). Opcional para leer documentos de antes; el servidor lo manda siempre. Una positiva no cuenta como abierta ni como resuelta y nunca se agrega por persona."
+    }
+  }
+}

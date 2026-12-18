@@ -1,0 +1,15 @@
+{
+  "version": "copiloto.respuesta.v1",
+  "pregunta_id": "p-0004",
+  "estado": "personas",
+  "modo": "real",
+  "modelo": null,
+  "rotulo": null,
+  "texto": "El copiloto no informa quién reporta ni quién revisa.",
+  "consultas": [],
+  "citas": [],
+  "cifras": [],
+  "citas_quitadas": 0,
+  "cifras_quitadas": 0,
+  "avisos": []
+}

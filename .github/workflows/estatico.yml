@@ -1,0 +1,99 @@
+# Chequeos estáticos: corren en segundos, sin servidores ni navegador, y atajan errores antes de la suite (pruebas.yml).
+# Solo usan la biblioteca estándar de Python y el Node que ya trae el runner: no se instala ninguna dependencia (regla 8).
+# La excepción es el trabajo ruff (ADR 0019, aceptada): solo en la integración continua, versión fija y, hasta que termine
+# H4, solo informa los hallazgos con su dueño, sin frenar.
+# En la PC: python herramientas/ci/todos.py
+name: Chequeos estáticos
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  estatico:
+    name: Estático (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # regla_12.py compara static/sw.js con la rama base
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Python compila (app, iniciar.py, obsex_pc.py, tests)
+        run: python -m compileall -q app iniciar.py obsex_pc.py tests
+
+      - name: JavaScript se puede leer (node --check)
+        if: always()
+        run: python herramientas/ci/js_sintaxis.py
+
+      - name: JSON de prompts/ y docs/contratos/
+        if: always()
+        run: python herramientas/ci/json_valido.py
+
+      - name: Versión única (VERSION y lanzador.rc)
+        if: always()
+        run: python fuentes_lanzador/comprobar_version.py
+
+      - name: Regla 12 (lista y versión del service worker)
+        if: always()
+        run: python herramientas/ci/regla_12.py --base "origin/${{ github.base_ref || 'main' }}"
+
+      - name: Regla 11 (colores fuera de :root)
+        if: always()
+        run: python herramientas/ci/regla_11.py
+
+      - name: Secretos (.env, datos/ y claves en lo versionado)
+        if: always()
+        run: python herramientas/ci/secretos.py
+
+      - name: Dependencias de ejecución (regla 8)
+        if: always()
+        run: python herramientas/ci/dependencias.py
+
+      - name: Peso de static/
+        if: always()
+        run: python herramientas/ci/peso_static.py
+
+  ruff:
+    name: ruff (informativo hasta H4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true     # hasta H4: ni los hallazgos ni una falla al instalar ruff frenan el pull request
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Instalar ruff (versión fija, ADR 0019)
+        run: python -m pip install --disable-pip-version-check ruff==0.16.10
+
+      # Reglas de pyflakes (F: nombres sin definir, imports sin usar o repetidos, variables pisadas) y except sin tipo (E722).
+      # Sin formatear y sin archivo de configuración. --exit-zero: hasta H4 no frena; el informe lista cada hallazgo y su dueño.
+      - name: ruff check
+        run: ruff check --select F,E722 --target-version py310 --no-cache --output-format json --exit-zero . > ruff.json
+
+      - name: Hallazgos por dueño
+        if: always()
+        run: python herramientas/ci/ruff_informe.py ruff.json

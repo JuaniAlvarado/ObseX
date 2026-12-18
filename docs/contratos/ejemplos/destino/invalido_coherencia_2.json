@@ -1,0 +1,26 @@
+{
+  "version": "destino.v1",
+  "id": "dst-jefe-01",
+  "nombre": "Jefe de sitio (Teams de ejemplo)",
+  "tipo": "teams",
+  "uso": "avisos",
+  "sitio": "principal",
+  "url": null,
+  "ref_secreto": null,
+  "ref_url": "OBSEX_DESTINO_JEFE_TEAMS_URL",
+  "para": null,
+  "escalon": 3,
+  "eventos": null,
+  "acepta_simulado": false,
+  "incluye_texto": {
+    "activo": true,
+    "pedido_por": "usr-adm-01",
+    "aprobado_por": "usr-hse-01",
+    "en": "2026-12-10T09:30:00+00:00"
+  },
+  "aviso_t5": "2026-12-10",
+  "activo": true,
+  "creado_por": "usr-adm-01",
+  "creado_en": "2026-12-10T09:00:00+00:00",
+  "modificado_en": "2026-12-10T09:00:00+00:00"
+}

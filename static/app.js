@@ -83,8 +83,24 @@ async function consultarServidor() {
     const m = $('modo');
     m.hidden = !av.length;
     m.textContent = av.length ? 'Modo de prueba: ' + av.join('; ') + '.' : '';
+    fijarTranscripcion(e.modo_transcripcion !== 'real');
   } catch (e) { redOk = false; }
   pintarRed();
+}
+
+/* Sin transcripción (modo de prueba sin clave de voz) la voz no se pasa a texto: se ofrece escribir primero y la
+   repregunta se contesta escribiendo. Se recuerda el último modo conocido para que, sin señal, la pantalla abra igual;
+   si nunca se supo, se queda en voz como siempre. Grabar sigue disponible: el audio se guarda y lo escucha el revisor. */
+let sinTranscripcion = false;
+try { sinTranscripcion = localStorage.getItem('obsex.transcripcion') === 'simulado'; } catch (e) { /* sin almacenamiento */ }
+const entradaInicial = () => (sinTranscripcion ? 'texto' : 'voz');
+function fijarTranscripcion(sin) {
+  if (sin === sinTranscripcion) return;
+  sinTranscripcion = sin;
+  try { localStorage.setItem('obsex.transcripcion', sin ? 'simulado' : 'real'); } catch (e) { /* sin almacenamiento */ }
+  // solo se cambia la vista si la persona todavía no empezó nada
+  if (!nuevo.audio && !nuevo.grabando && !nuevo.vozElegida && !$('texto').value.trim()) nuevo.entrada = entradaInicial();
+  pintarCaptura(); pintar();
 }
 
 /* ---------------------------------------------------------------- grabación */
@@ -139,7 +155,8 @@ async function reducirFoto(file) {
 }
 
 /* ---------------------------------------------------------------- captura nueva */
-const nuevo = { entrada: 'voz', audio: null, foto: null, urlAudio: null, urlFoto: null, grabando: false };
+let sinFirma = false;   // con ingreso configurado y "Registrar sin entrar": el registro sale sin nombre ni sesión
+const nuevo = { entrada: entradaInicial(), vozElegida: false, audio: null, foto: null, urlAudio: null, urlFoto: null, grabando: false };
 
 function pintarCaptura() {
   const hayAudio = !!nuevo.audio;
@@ -151,6 +168,9 @@ function pintarCaptura() {
   $('miniatura').hidden = !nuevo.foto;
   $('btn-quitar-foto').hidden = !nuevo.foto;
   $('btn-foto').textContent = nuevo.foto ? 'Cambiar foto' : 'Agregar foto';
+  $('bajada').textContent = sinTranscripcion ? 'Escribí qué viste. Queda guardado aunque no haya señal.' : 'Contalo con la voz. Queda guardado aunque no haya señal.';
+  $('btn-voz').textContent = sinTranscripcion ? 'Grabar con voz igual (no se pasa a texto)' : 'Volver a grabar con voz';
+  $('ayuda').textContent = sinTranscripcion ? 'En modo de prueba la voz no se pasa a texto: queda el audio para que lo escuche el revisor.' : 'Contá qué viste, dónde y si hay gente cerca.';
 }
 
 async function alternarGrabacion() {
@@ -167,6 +187,8 @@ async function alternarGrabacion() {
     }
     nuevo.grabando = true;
     b.classList.add('grabando'); b.setAttribute('aria-label', 'Terminar grabación');
+    // Mientras estilos.css no lo resuelva solo (la regla de reduced-motion queda antes que la del latido), se apaga acá.
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) b.style.animation = 'none';
     $('ayuda').textContent = 'Grabando. Tocá otra vez para terminar.';
     $('txt-grabar').textContent = '0:00';
   } else {
@@ -177,7 +199,7 @@ async function terminarGrabacion() {
   if (!nuevo.grabando) return;
   nuevo.grabando = false;
   const b = $('btn-grabar');
-  b.classList.remove('grabando'); b.setAttribute('aria-label', 'Grabar relato');
+  b.classList.remove('grabando'); b.setAttribute('aria-label', 'Grabar relato'); b.style.animation = '';
   $('txt-grabar').textContent = 'Grabar';
   $('ayuda').textContent = textoAyuda();
   const r = await grabador.detener();
@@ -215,18 +237,18 @@ function quitarFoto() {
 async function guardarYEnviar() {
   const texto = nuevo.entrada === 'texto' ? $('texto').value.trim() : '';
   if (!nuevo.audio && !texto) return;
-  const nombre = $('reportante').value.trim();
-  try { localStorage.setItem('obsex.nombre', nombre); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+  const nombre = sinFirma ? '' : $('reportante').value.trim();
+  if (!sinFirma) { try { localStorage.setItem('obsex.nombre', nombre); } catch (e) { /* sin almacenamiento: no pasa nada */ } }
   const it = {
     uuid: uuid(), tipo: 'registro', creado: new Date().toISOString(), reportante: nombre, texto, equipo: eq.codigo || '',
     audio: nuevo.audio ? nuevo.audio.blob : null, duracion: nuevo.audio ? nuevo.audio.seg : 0, foto: nuevo.foto,
-    estado: 'pendiente', intentos: 0, ultimo_error: '', server: null,
+    estado: 'pendiente', intentos: 0, ultimo_error: '', server: null, sinFirma,
   };
   try { await guardar(it); }
   catch (e) { toast('No se pudo guardar en este navegador.'); $('aviso-mic').textContent = 'No se pudo guardar en el celular: ' + (e && e.message ? e.message : e); $('aviso-mic').hidden = false; return; }
   toast('Guardado en el celular');
   descartarAudio(); quitarFoto(); $('texto').value = '';
-  nuevo.entrada = 'voz';
+  nuevo.entrada = entradaInicial(); nuevo.vozElegida = false;
   pintarCaptura(); pintar();
   sincronizar();
 }
@@ -252,7 +274,8 @@ async function enviarItem(it) {
   const ctl = new AbortController();
   const corte = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(url, { method: 'POST', body: fd, signal: ctl.signal });
+    // Lo registrado sin entrar se manda sin la sesión: si después alguien inicia sesión en el celular, no queda a su nombre.
+    const r = await fetch(url, { method: 'POST', body: fd, signal: ctl.signal, credentials: it.sinFirma ? 'omit' : 'same-origin' });
     redOk = true;
     if (r.ok) return { ok: true, datos: await r.json() };
     let det = 'HTTP ' + r.status;
@@ -303,6 +326,14 @@ async function consultarEstados() {
   for (const it of items) {
     try {
       const r = await fetch('/api/registros/' + it.uuid, { cache: 'no-store' });
+      if (r.status === 404) {
+        // El servidor no lo tiene (por ejemplo, se reinició con otra carpeta de datos). El envío es idempotente:
+        // se vuelve a mandar una vez; si sigue sin aparecer, queda a la vista para que la persona decida.
+        if (!it.reenviado) { it.reenviado = true; it.estado = 'pendiente'; it.server = null; }
+        else { it.estado = 'error'; it.ultimo_error = 'el servidor no tiene este registro'; }
+        await guardar(it);
+        continue;
+      }
       if (!r.ok) continue;
       it.server = await r.json();
       await guardar(it);
@@ -348,6 +379,7 @@ function estadoTexto(it, respuesta) {
   if (it.estado === 'enviando') return 'Enviando…';
   if (it.estado === 'error') return 'No se pudo enviar: ' + it.ultimo_error;
   const s = it.server || {};
+  if (respuesta && respuesta.estado === 'error') return 'La respuesta no se pudo enviar: ' + respuesta.ultimo_error;
   if (respuesta && respuesta.estado !== 'enviado') return 'Respuesta guardada en el celular. Se envía cuando haya conexión.';
   if (!s.estado || s.estado === 'recibido' || s.estado === 'procesando') return 'Recibido. Se está ordenando…';
   if (s.estado === 'a_mano') return 'Recibido. No se pudo ordenar solo: va al revisor para completarlo a mano.';
@@ -357,13 +389,15 @@ function estadoTexto(it, respuesta) {
 
 function tarjeta(it, respuestas) {
   const respuesta = respuestas[it.uuid];
+  const respuestaError = !!respuesta && respuesta.estado === 'error';
+  const atencion = it.estado === 'error' || respuestaError;   // no se reintenta solo: lo tiene que ver la persona
   const s = it.server || {};
   const obs = s.observaciones || [];
   const urgente = obs.some((o) => o.urgente);
   const hijos = [
     el('div', { class: 'linea' }, el('span', {}, hora(it.creado) + (it.equipo ? ' · ' + it.equipo : '') + (it.audio ? ' · voz ' + mmss(it.duracion || 0) : ' · texto') + (it.foto ? ' · con foto' : '')),
       el('span', {}, s.modo === 'simulado' ? el('span', { class: 'chip simulado' }, 'simulado') : null)),
-    el('p', { class: 'estado' }, estadoTexto(it, respuesta)),
+    el('p', { class: 'estado' }, atencion ? el('strong', { class: 'atencion' }, 'Requiere atención. ') : null, estadoTexto(it, respuesta)),
   ];
   if (urgente) {
     const u = obs.find((o) => o.urgente);
@@ -379,20 +413,32 @@ function tarjeta(it, respuestas) {
   if (s.puede_responder && s.preguntas && s.preguntas.length && !respuesta) {
     const grabandoEsta = resp.grabando && resp.para === it.uuid;
     const escribiendoEsta = resp.escribir && resp.para === it.uuid;
-    const area = el('textarea', { rows: '2', placeholder: 'Tu respuesta', oninput: (e) => { resp.texto = e.target.value; } });
-    area.value = resp.texto;
+    const soloTexto = sinTranscripcion && !grabandoEsta;   // sin transcripción, una respuesta con voz no llegaría como texto
+    const area = el('textarea', { rows: '2', placeholder: 'Tu respuesta', 'aria-label': 'Tu respuesta', oninput: (e) => { resp.para = it.uuid; resp.texto = e.target.value; } });
+    area.value = resp.para === it.uuid ? resp.texto : '';
+    const enviarTexto = () => { if (resp.para === it.uuid && resp.texto.trim()) encolarRespuesta(it, null, resp.texto.trim()); };
     hijos.push(el('div', { class: 'pregunta' },
       el('p', {}, 'Falta un dato: ' + s.preguntas[0]),
-      el('div', { class: 'fila' },
+      soloTexto ? null : el('div', { class: 'fila' },
         el('button', { class: 'secundario', type: 'button', onclick: () => responderConVoz(it) }, grabandoEsta ? 'Terminar respuesta' : 'Responder con voz'),
         grabandoEsta ? null : el('button', { class: 'enlace', type: 'button', onclick: () => { resp.para = it.uuid; resp.escribir = !escribiendoEsta; pintar(); } }, 'Escribir')),
-      escribiendoEsta ? [area, el('button', { class: 'secundario', type: 'button', style: 'margin-top:8px', onclick: () => { if (resp.texto.trim()) encolarRespuesta(it, null, resp.texto.trim()); } }, 'Enviar respuesta')] : null));
+      soloTexto || escribiendoEsta ? [area, el('button', { class: 'secundario', type: 'button', style: 'margin-top:8px', onclick: enviarTexto }, 'Enviar respuesta')] : null));
   }
   const botones = [];
   if (it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => { it.estado = 'pendiente'; guardar(it).then(() => sincronizar(true)); } }, 'Reintentar'));
-  if (it.estado === 'enviado' || it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: async () => { await borrar(it.uuid); pintar(); } }, 'Quitar de la lista'));
+  if (respuestaError) botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => { respuesta.estado = 'pendiente'; guardar(respuesta).then(() => sincronizar(true)); } }, 'Reintentar respuesta'));
+  if (it.estado === 'enviado' || it.estado === 'error') botones.push(el('button', { class: 'enlace', type: 'button', onclick: () => quitar(it, respuesta) }, 'Quitar de la lista'));
   if (botones.length) hijos.push(el('div', {}, botones));
   return el('div', { class: 'reg' + (urgente ? ' urgente' : '') }, hijos);
+}
+
+// Quitar solo saca el registro de este celular. Si algo no llegó al servidor, se pierde: se pide confirmación.
+async function quitar(it, respuesta) {
+  const sinEnviar = it.estado !== 'enviado' || (respuesta && respuesta.estado !== 'enviado');
+  if (sinEnviar && !window.confirm('Esto todavía no llegó al servidor. Si lo quitás, se pierde. ¿Quitarlo igual?')) return;
+  await borrar(it.uuid);
+  if (respuesta) await borrar(respuesta.uuid);
+  pintar();
 }
 
 async function pintar() {
@@ -442,7 +488,11 @@ function irATab(t) { eq.tab = t; pintarEquipo(); }
 function pintarEquipo() {
   const e = equipoActual();
   const sel = $('equipo');
-  const ops = [el('option', { value: '' }, 'Sin equipo')].concat(eq.lista.map((x) => el('option', { value: x.codigo }, x.codigo + ' · ' + x.nombre)));
+  const opcion = (x) => el('option', { value: x.codigo }, x.codigo + ' · ' + x.nombre + (x.fuera_servicio ? ' (fuera de servicio)' : ''));
+  const vehiculos = eq.lista.filter((x) => x.clase === 'vehiculo'), equipos = eq.lista.filter((x) => x.clase !== 'vehiculo');
+  const ops = [el('option', { value: '' }, 'Sin equipo ni vehículo')].concat(vehiculos.length
+    ? [el('optgroup', { label: 'Equipos' }, equipos.map(opcion)), el('optgroup', { label: 'Vehículos' }, vehiculos.map(opcion))]
+    : equipos.map(opcion));
   if (e && e.desconocido) ops.push(el('option', { value: e.codigo }, e.codigo + ' (sin datos en este celular)'));
   sel.replaceChildren(...ops); sel.value = eq.codigo;
   $('equipo-cab').hidden = !e;
@@ -450,7 +500,9 @@ function pintarEquipo() {
   if (e) {
     $('eq-codigo').textContent = e.codigo;
     $('eq-nombre').textContent = e.nombre;
-    $('eq-ubic').textContent = e.desconocido ? 'No figura en la lista guardada en este celular. Igual podés registrar.' : (e.ubicacion || '');
+    // fuera de servicio lo decide una persona en la PC; acá solo se avisa (y se puede registrar igual)
+    $('eq-ubic').textContent = e.desconocido ? 'No figura en la lista guardada en este celular. Igual podés registrar.'
+      : [e.fuera_servicio ? 'Fuera de servicio: no usar hasta repararlo' : '', e.ubicacion || ''].filter(Boolean).join(' · ');
   }
   document.querySelectorAll('#eq-tabs button').forEach((b) => b.classList.toggle('act', b.dataset.t === eq.tab));
   $('tab-registrar').hidden = eq.tab !== 'registrar';
@@ -486,19 +538,22 @@ function pintarInforme(inf, guardado, propios) {
   const firma = JSON.stringify([inf && inf.items, inf && inf.totales, guardado, propios, eq.codigo]);
   if (firma === firmaInforme && $('informe').childElementCount) return;
   firmaInforme = firma;
-  const hijos = [el('h2', {}, 'Condiciones registradas en este equipo')];
+  // Informe del QR: lo ve cualquiera que escanee. Solo resumen, prioridad, estado y fecha; ningún nombre de persona,
+  // aunque la API llegara a mandar uno (mismo criterio que app/main.py y tests/prueba_api.py).
+  const deQue = (equipoActual() || {}).clase === 'vehiculo' ? 'este vehículo' : 'este equipo';
+  const hijos = [el('h2', {}, 'Condiciones registradas en ' + deQue)];
   if (propios) hijos.push(el('p', { class: 'pie-reg' }, 'Tenés ' + propios + (propios === 1 ? ' registro' : ' registros') + ' de este equipo en el celular, sin enviar.'));
   if (!inf) {
     hijos.push(el('p', { class: 'suave' }, 'Sin conexión. El informe se ve cuando haya señal.'));
   } else {
     const t = inf.totales || {};
     if (guardado) hijos.push(el('p', { class: 'pie-reg' }, 'Sin conexión: se muestra lo guardado a las ' + hora(inf.guardado_en) + '.'));
-    if (t.urgentes_abiertas) hijos.push(el('div', { class: 'avisar' }, 'Hay una condición de peligro inmediato abierta en este equipo.'));
+    if (t.urgentes_abiertas) hijos.push(el('div', { class: 'avisar' }, 'Hay una condición de peligro inmediato abierta en ' + deQue + '.'));
     hijos.push(el('p', { class: 'totales' },
       el('span', { class: 'chip' }, (t.abiertas || 0) + (t.abiertas === 1 ? ' abierta' : ' abiertas')), ' ',
       el('span', { class: 'chip neutro' }, (t.en_revision || 0) + ' en revisión'), ' ',
       el('span', { class: 'chip neutro' }, (t.resueltas || 0) + (t.resueltas === 1 ? ' resuelta' : ' resueltas'))));
-    if (!inf.items.length) hijos.push(el('p', { class: 'suave' }, 'No hay condiciones registradas en este equipo.'));
+    if (!inf.items.length) hijos.push(el('p', { class: 'suave' }, 'No hay condiciones registradas en ' + deQue + '.'));
     inf.items.forEach((it) => hijos.push(el('div', { class: 'obs' + (it.estado === 'resuelta' ? ' resuelta' : '') },
       el('p', {}, it.urgente && it.estado !== 'resuelta' ? [el('span', { class: 'chip urgente' }, 'AVISAR YA'), ' '] : null,
         el('span', { class: 'chip ' + it.prioridad }, 'Prioridad ' + it.prioridad), ' ', el('span', { class: 'chip neutro' }, ESTADO_INF[it.estado] || it.estado)),
@@ -513,7 +568,7 @@ let holo = null, holoClave = null, pasoSel = 0;
 function pintarInstructivo() {
   const H = window.ObsexHolograma, e = equipoActual();
   if (!H || !e) return;
-  const clave = e.tipo && H.INSTRUCTIVOS[e.tipo] ? e.tipo : 'generico';
+  const clave = e.clase === 'vehiculo' ? 'vehiculo' : (e.tipo && H.INSTRUCTIVOS[e.tipo] ? e.tipo : 'generico');
   const def = H.INSTRUCTIVOS[clave];
   if (holoClave !== clave) { if (holo) holo.detener(); holo = null; holoClave = clave; pasoSel = 0; }
   $('holo-caja').hidden = !def.modelo;
@@ -521,7 +576,7 @@ function pintarInstructivo() {
     if (!holo) holo = H.crear($('holo'), def, (i) => { const k = def.pasos.findIndex((p) => p.punto === i); if (k >= 0) { pasoSel = k; pintarPasos(def); } });
     holo.iniciar();
   }
-  $('nota-inst').textContent = (def.modelo ? '' : 'Este equipo todavía no tiene modelo 3D cargado. ') + H.NOTA;
+  $('nota-inst').textContent = (def.modelo || clave === 'vehiculo' ? '' : 'Este equipo todavía no tiene modelo 3D cargado. ') + H.NOTA;
   pintarPasos(def);
 }
 function pintarPasos(def) {
@@ -529,7 +584,7 @@ function pintarPasos(def) {
     el('span', { class: 'num' }, def.modelo ? (p.punto == null ? 'i' : String(p.punto + 1)) : String(i + 1)), p.titulo)));
   const p = def.pasos[pasoSel];
   $('paso-detalle').replaceChildren(el('h2', {}, p.titulo), el('p', {}, p.texto),
-    el('button', { class: 'secundario', type: 'button', onclick: () => { irATab('registrar'); window.scrollTo(0, 0); } }, 'Registrar una condición de este equipo'));
+    el('button', { class: 'secundario', type: 'button', onclick: () => { irATab('registrar'); window.scrollTo(0, 0); } }, ((equipoActual() || {}).clase === 'vehiculo' ? 'Reportar una falla de este vehículo' : 'Registrar una condición de este equipo')));
   if (holo && def.modelo) holo.seleccionar(p.partes, p.punto);
 }
 
@@ -546,8 +601,11 @@ function latido() {
 
 function iniciar() {
   $('btn-grabar').addEventListener('click', alternarGrabacion);
-  $('btn-escribir').addEventListener('click', () => { nuevo.entrada = 'texto'; pintarCaptura(); $('texto').focus(); });
-  $('btn-voz').addEventListener('click', () => { nuevo.entrada = 'voz'; pintarCaptura(); });
+  $('btn-escribir').addEventListener('click', async () => {
+    if (nuevo.grabando) await terminarGrabacion();   // no dejar el micrófono abierto: lo grabado hasta acá se conserva
+    nuevo.entrada = 'texto'; pintarCaptura(); $('texto').focus();
+  });
+  $('btn-voz').addEventListener('click', () => { nuevo.entrada = 'voz'; nuevo.vozElegida = true; pintarCaptura(); });
   $('texto').addEventListener('input', pintarCaptura);
   $('btn-regrabar').addEventListener('click', descartarAudio);
   $('btn-foto').addEventListener('click', () => $('foto').click());
@@ -558,12 +616,21 @@ function iniciar() {
   try { $('reportante').value = localStorage.getItem('obsex.nombre') || ''; } catch (e) { /* ignorar */ }
   const saludar = () => { const n = $('reportante').value.trim(); $('saludo').textContent = n ? 'Hola, ' + n : 'Hola'; };
   $('reportante').addEventListener('input', saludar); saludar();
-  // inicio de sesión: si está configurado, la pantalla de ingreso aparece antes de usar la aplicación
+  // inicio de sesión: si está configurado, la pantalla de ingreso aparece primero, pero se puede "Registrar sin entrar"
   $('btn-salir').addEventListener('click', async () => { await window.ObsexAcceso.salir(); location.reload(); });
-  if (window.ObsexAcceso) window.ObsexAcceso.exigir({}).then((s) => {
-    if (!s) return;
+  const conSesion = (s) => {
+    sinFirma = false; $('btn-entrar').hidden = true;
     $('reportante').value = s.nombre; $('fila-nombre').hidden = true; $('btn-salir').hidden = false; saludar();
+  };
+  const sinSesion = () => {   // sin entrar el registro no lleva nombre: no se usa el que haya quedado guardado en el celular
+    sinFirma = true; $('reportante').value = ''; $('fila-nombre').hidden = true; $('btn-entrar').hidden = false; saludar();
+  };
+  const pedirIngreso = () => window.ObsexAcceso.exigir({ permitirSinEntrar: true }).then((s) => {
+    if (!s) return;
+    if (s.sinEntrar) sinSesion(); else conSesion(s);
   }).catch(() => {});
+  $('btn-entrar').addEventListener('click', () => { window.ObsexAcceso.olvidarSinEntrar(); pedirIngreso(); });
+  if (window.ObsexAcceso) pedirIngreso();
   pintarCaptura(); pintarRed();
   leerRuta(); cargarEquiposGuardados(); pintarEquipo(); refrescarEquipos();
   $('equipo').addEventListener('change', (e) => elegirEquipo(e.target.value, 'registrar'));

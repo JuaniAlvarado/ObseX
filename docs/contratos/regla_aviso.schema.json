@@ -1,0 +1,170 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "obsex/regla_aviso.v1",
+  "title": "Regla de aviso de un sitio (ADR 0027)",
+  "description": "Tres disparos fijos sobre lo revisado: la ficha crítica sin acción y la CAPA crítica vencida escalan (analista_hse, supervisor_turno, jefe de sitio); la prioridad alta va al resumen por turno. Nunca sobre datos_ia ni sobre lo pendiente (decisiones 1 y 2). Solo avisa: no cambia estados. Silencio, tope y agrupación limitan lo que sale, no lo que se ve. Valores de ejemplo rotulados (decisión 11). Coherencia en comprobar.py (coherencia_regla_aviso).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "sitio",
+    "desfase_min",
+    "disparo",
+    "fuente",
+    "nivel",
+    "escalones",
+    "turnos",
+    "silencio_horas",
+    "tope_por_rol_turno",
+    "agrupar",
+    "activa",
+    "rotulo",
+    "actualizado",
+    "actualizado_por"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "regla_aviso.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "sitio": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "desfase_min": {
+      "type": "integer",
+      "description": "Del sitio (sitios.desfase_min): las horas de los turnos son locales y la base guarda UTC. -180 de ejemplo (UTC-3). Un desfase fijo y no una zona horaria: zoneinfo pide tzdata en Windows (regla 8)."
+    },
+    "disparo": {
+      "type": "string",
+      "enum": [
+        "ficha_critica_sin_accion",
+        "capa_critica_vencida",
+        "resumen_turno"
+      ]
+    },
+    "fuente": {
+      "type": "string",
+      "enum": [
+        "datos_final"
+      ],
+      "description": "Lo que quedó después de la revisión. Nunca datos_ia (regla 2)."
+    },
+    "nivel": {
+      "type": "string",
+      "enum": [
+        "critico",
+        "alto"
+      ]
+    },
+    "escalones": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "escalon",
+          "destinatario",
+          "horas"
+        ],
+        "properties": {
+          "escalon": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "destinatario": {
+            "type": "string",
+            "enum": [
+              "analista_hse",
+              "supervisor_turno",
+              "jefe_sitio"
+            ]
+          },
+          "horas": {
+            "type": "integer",
+            "description": "Desde que empieza el ciclo."
+          }
+        }
+      }
+    },
+    "turnos": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 6,
+      "description": "Solo en el resumen: al terminar cada turno sale uno.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nombre",
+          "desde",
+          "hasta"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "desde": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "hasta": {
+            "type": "string",
+            "maxLength": 5
+          }
+        }
+      }
+    },
+    "silencio_horas": {
+      "type": "integer"
+    },
+    "tope_por_rol_turno": {
+      "type": "integer"
+    },
+    "agrupar": {
+      "type": "boolean",
+      "description": "Un grupo (ADR 0020) cuenta como un aviso."
+    },
+    "activa": {
+      "type": "boolean"
+    },
+    "rotulo": {
+      "type": "string",
+      "enum": [
+        "ejemplo",
+        "operadora"
+      ]
+    },
+    "actualizado": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "actualizado_por": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    }
+  }
+}

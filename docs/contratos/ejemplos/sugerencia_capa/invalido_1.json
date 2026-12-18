@@ -1,0 +1,84 @@
+{
+  "version": "sugerencia_capa.v1",
+  "id": "s-0001",
+  "sitio": "pad-07",
+  "condicion": {
+    "observacion": null,
+    "grupo_id": "g-0001"
+  },
+  "modo": "real",
+  "modelo": "modelo-de-ejemplo",
+  "rotulo": "Sugerencia generada por IA a partir de los casos citados.",
+  "sin_antecedentes": false,
+  "casos": [
+    {
+      "ref": "k1",
+      "accion_id": "a-0090",
+      "ficha": {
+        "id": "3f6c2a9e-5b1d-4c8e-9a7f-1e2d3c4b5a69/4",
+        "sitio": "pad-07",
+        "equipo": "P-101",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-08-02T10:00:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Goteo de aceite por el sello de la bomba",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": "Cambiar el sello mecánico y limpiar la batea",
+      "nivel": "alto",
+      "plazo_cumplido": true,
+      "verificada_en": "2026-08-14T15:00:00Z"
+    },
+    {
+      "ref": "k2",
+      "accion_id": "a-0075",
+      "ficha": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/4",
+        "sitio": "pad-07",
+        "equipo": "P-103",
+        "lugar": "Planta de bombeo norte",
+        "fecha": "2026-06-20T14:00:00-03:00",
+        "fecha_origen": "observacion",
+        "resumen": "Pérdida en la brida de succión",
+        "tipo_condicion": "derrame_o_fuga",
+        "prioridad": "media",
+        "revisada": true,
+        "simulada": false
+      },
+      "accion": "Reajustar la brida con torque controlado y cambiar la junta",
+      "nivel": "alto",
+      "plazo_cumplido": true,
+      "verificada_en": "2026-08-14T15:00:00Z"
+    }
+  ],
+  "contencion": [
+    {
+      "texto": "Poner batea y paños absorbentes bajo la bomba y señalizar el área",
+      "citas": [
+        "k1"
+      ]
+    }
+  ],
+  "causa_raiz": [
+    {
+      "hipotesis": "Desgaste del sello mecánico",
+      "accion_correctiva": "Reemplazar el sello y revisar la alineación",
+      "citas": [
+        "k1"
+      ],
+      "plazo_horas": 72
+    },
+    {
+      "hipotesis": "Junta de brida degradada",
+      "accion_correctiva": "Cambiar la junta y registrar el torque",
+      "citas": [
+        "k2"
+      ]
+    }
+  ],
+  "items_quitados": 0,
+  "avisos": []
+}

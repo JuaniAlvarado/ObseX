@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obsex.copiloto.pregunta.v1",
+  "title": "Pregunta al copiloto (ADR 0021)",
+  "description": "Cuerpo de POST /api/copiloto. No lleva sitio: el servidor lo toma de la sesión (ADR 0016).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "pregunta"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "copiloto.pregunta.v1"
+      ]
+    },
+    "pregunta": {
+      "type": "string",
+      "maxLength": 500
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000001",
+  "momento": "2026-12-10T12:01:00Z",
+  "tipo": "sistema.arranque",
+  "actor": {
+    "tipo": "sistema",
+    "id": null,
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "sistema",
+    "id": null
+  },
+  "sitio": null,
+  "datos": {
+    "version_app": "2.4.1"
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "e01203bd6ee102d232f9d67cf62d56ae3326f06d39d1c487aa0e81df79f1c103",
+  "sello": null
+}

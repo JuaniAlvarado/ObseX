@@ -1,0 +1,28 @@
+{
+  "version": "ronda_lote.v1",
+  "ronda_id": "7c1e9a40-3b2d-4f6e-8a1c-5d9b0e2f4a61",
+  "reportante": "Operario de ejemplo",
+  "version_app": "2.6.0",
+  "items": [
+    {
+      "id": "it-0001",
+      "secuencia": 1,
+      "equipo": "P-101",
+      "como": "qr",
+      "resultado": "sin_novedad",
+      "motivo": null,
+      "creado_cliente": "2026-12-10T09:11:00.000Z",
+      "huella": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    {
+      "id": "it-0002",
+      "secuencia": 2,
+      "equipo": "C-201",
+      "como": "qr",
+      "resultado": "no_accesible",
+      "motivo": "Área con permiso de trabajo en curso",
+      "creado_cliente": "2026-12-10T09:12:00.000Z",
+      "huella": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+  ]
+}

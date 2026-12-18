@@ -1,0 +1,28 @@
+{
+  "version_esquema": "1",
+  "secuencia": 1,
+  "id": "00000000-0000-4000-8000-000000000405",
+  "momento": "2026-12-12T16:00:00Z",
+  "tipo": "equipo.importacion",
+  "actor": {
+    "tipo": "integracion",
+    "id": "obsk_x7Qp2a",
+    "rol": null,
+    "origen": null
+  },
+  "objeto": {
+    "tipo": "importacion",
+    "id": "imp-0003"
+  },
+  "sitio": "pad-07",
+  "datos": {
+    "filas": 120,
+    "creados": 8,
+    "actualizados": 112,
+    "rechazados": 0,
+    "hash_archivo": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sello": null
+}

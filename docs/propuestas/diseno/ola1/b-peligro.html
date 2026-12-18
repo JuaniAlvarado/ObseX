@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es" data-tema="sol">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObseX · Peligro inmediato (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+<script src="tema.js"></script>
+</head>
+<body>
+<svg width="0" height="0" class="oculto-visual" aria-hidden="true" focusable="false">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+<symbol id="i-teclado" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+<symbol id="i-tel" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+<symbol id="i-alerta" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-sinsenal" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.1-1.6M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></symbol>
+<symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-camara" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+<symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/></symbol>
+<symbol id="i-rostro" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M4 21a8 8 0 0 1 16 0"/><rect x="6" y="6" width="12" height="5" rx="1"/></symbol>
+<symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+<symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-atencion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></symbol>
+<symbol id="i-pregunta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+<symbol id="i-cruz" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-flechas" viewBox="0 0 24 24"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></symbol>
+<symbol id="i-tri" viewBox="0 0 14 14"><path d="M7 1 13 13H1z"/></symbol>
+<symbol id="i-rombo" viewBox="0 0 14 14"><path d="M7 1 13 7 7 13 1 7z"/></symbol>
+<symbol id="i-punto" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5"/></symbol>
+<symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" style="fill: var(--marca)"/><path d="M16 7v18M8.2 11.5l15.6 9M8.2 20.5l15.6-9" stroke-width="3" stroke-linecap="round" style="fill: none; stroke: var(--marca-sobre)"/></symbol>
+</svg>
+<div class="cinta"><span><strong>Prototipo Ola 1</strong> · Peligro inmediato · datos ficticios · <span data-tema-actual>Tema sol</span></span><a data-cambiar-tema href="?tema=noche">Ver en tema noche</a></div>
+<main class="celular"><section class="pantalla " aria-label="1 · Siempre visible"><p class="rotulo-pantalla">1 · Siempre visible</p><div class="peligro" role="note"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><span><strong>Peligro inmediato:</strong> avisá ya por radio o teléfono. Esta aplicación no reemplaza ese aviso.</span></div><div class="cab"><span class="marca"><svg aria-hidden="true"><use href="#i-logo"/></svg>ObseX</span><span class="conexion"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Conectado</span></div><div class="cuerpo">
+<h1 style="margin-bottom:8px">Barra fija</h1>
+<p>Amarillo de seguridad con texto negro, ícono de teléfono y filete inferior. Está en todas las pantallas del celular,
+queda pegada arriba al desplazarse, mide 56 px o más y no se puede cerrar.</p>
+<p class="texto-2">Texto fijo, regla 5: la aplicación no reemplaza el aviso por radio o teléfono.</p>
+</div></section><section class="pantalla " aria-label="2 · Palabra o chip de peligro"><p class="rotulo-pantalla">2 · Palabra o chip de peligro</p><div class="peligro" role="note"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><span><strong>Peligro inmediato:</strong> avisá ya por radio o teléfono. Esta aplicación no reemplaza ese aviso.</span></div><div class="cab"><span class="marca"><svg aria-hidden="true"><use href="#i-logo"/></svg>ObseX</span><span class="conexion"><svg class="ico" aria-hidden="true"><use href="#i-sinsenal"/></svg>Sin señal</span></div><div class="cuerpo">
+<span class="etiqueta">Qué viste</span>
+<p class="tarjeta">Hay <strong class="texto-riesgo">olor a gas</strong> fuerte al lado del separador, cerca del pasillo.</p>
+<div class="avisa-ya" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><div><p>Avisá ya por radio o teléfono.</p><p class="sub">Escribiste "olor a gas". ObseX guarda el registro pero no le avisa a nadie por vos.</p></div></div>
+<p></p>
+<a class="boton riesgo ancho" href="#"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg>Llamar a la sala de control</a>
+<p class="nota" style="margin-top:8px">El botón aparece solo si la planta cargó el número. Funciona sin datos: es una llamada común.</p>
+<p class="nota">Las palabras y los chips de peligro solo suman avisos. Nunca aparece un texto de "sin peligro".</p>
+</div></section><section class="pantalla " aria-label="3 · Sobre el ingreso"><p class="rotulo-pantalla">3 · Sobre el ingreso</p><div class="peligro" role="note"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><span><strong>Peligro inmediato:</strong> avisá ya por radio o teléfono. Esta aplicación no reemplaza ese aviso.</span></div><div class="cuerpo">
+<h1 style="margin:8px 0">Entrar</h1>
+<p class="texto-2">La pantalla de ingreso empieza debajo de la barra: nunca la tapa.</p>
+<span class="etiqueta">Correo laboral</span><div class="campo-equipo"><span>martin@obsex.demo</span></div>
+<span class="etiqueta">Contraseña</span><div class="campo-equipo"><span class="texto-2">••••••••</span><button class="boton" type="button">Entrar</button></div>
+<p></p>
+<button class="boton ancho" type="button"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg>Registrar sin entrar</button>
+<p class="nota" style="margin-top:8px">Capturar no depende de la sesión (regla 4, decisión 7).</p>
+</div></section><section class="pantalla " aria-label="4 · Tarjeta urgente"><p class="rotulo-pantalla">4 · Tarjeta urgente</p><div class="peligro" role="note"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><span><strong>Peligro inmediato:</strong> avisá ya por radio o teléfono. Esta aplicación no reemplaza ese aviso.</span></div><div class="cab"><span class="marca"><svg aria-hidden="true"><use href="#i-logo"/></svg>ObseX</span><span class="conexion"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Conectado</span></div><div class="cuerpo">
+<div class="reg alta"><div class="meta"><span class="num">09:47</span> · <span class="codigo">C-201</span> · voz 0:18 · <span class="simulado">Simulado</span></div>
+<p class="resumen">Guarda de la correa suelta con un operario trabajando al lado</p>
+<div class="fila" style="margin-bottom:12px"><span class="sev alta"><svg aria-hidden="true"><use href="#i-tri"/></svg>Alta</span><span class="estado "><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Ficha lista</span></div>
+<div class="avisa-ya"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><div><p>Avisá ya por radio o teléfono.</p><p class="sub">Hay una persona expuesta a una parte en movimiento.</p></div></div>
+</div>
+<p class="nota">Un registro muestra como mucho un rojo: "Alta" y "Avisá ya" son el mismo mensaje. La tarjeta urgente no ofrece "Quitar de la lista".</p>
+</div></section></main>
+</body>
+</html>

@@ -1,0 +1,117 @@
+/* ObseX · integraciones y avisos (propuesta, no se usa en static/). Se carga DESPUÉS de static/estilos.css y de
+   ../ia-proactiva/ia.css. Solo colores con var(--…). */
+.lista { list-style: none; margin: 0 0 var(--e-3); padding: 0; display: grid; gap: var(--e-3); }
+.fila-lista { border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-tarjeta); background: var(--superficie); padding: var(--e-3) var(--e-4); }
+.fila-lista h3, .tarjeta h3 { text-transform: none; letter-spacing: 0; font-size: var(--tx-l); color: var(--texto); margin: var(--e-2) 0; }
+.fila-lista p { margin: var(--e-1) 0; overflow-wrap: anywhere; }
+.url { font-family: var(--mono); font-size: var(--tx-s); }
+
+/* estado de un envío, una regla o un destino: signo + palabra + borde; el color solo refuerza */
+.estado { display: inline-block; padding: 2px var(--e-3); border-radius: var(--r-chip); border: 2px solid var(--borde-control); font-size: var(--tx-xs); font-weight: 800; color: var(--texto); }
+.estado.entregado { border-color: var(--ok); }
+.estado.reintentando { border-color: var(--media); border-style: dashed; }
+.estado.fallado { border-color: var(--riesgo); background: var(--riesgo-suave); }
+.estado.pausa { border-style: dotted; }
+.estado.bloqueado { border-style: double; border-width: 4px; }
+/* la forma se dibuja: la tipografía embebida no trae esos signos */
+.estado::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: var(--e-2); background: currentColor; }
+.estado.entregado::before { border-radius: 50%; }
+.estado.reintentando::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.estado.pausa::before { background: none; border: 2px solid currentColor; border-radius: 50%; width: 5px; height: 5px; }
+.estado.bloqueado::before { height: 3px; vertical-align: middle; }
+.chip.ej { text-transform: uppercase; letter-spacing: .06em; border-style: dashed; }
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--e-3) var(--e-4); align-items: start; }
+.campo-f { min-width: 0; margin-bottom: var(--e-2); }
+.campo-f .etiqueta { margin-bottom: var(--e-1); }
+.campo-f input, .campo-f select { width: 100%; min-height: var(--control-alto); }
+.campo-f input:not([type="file"]) { box-sizing: border-box; padding: var(--e-2) var(--e-3); font: inherit; color: var(--texto); background: var(--superficie); border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-control); }
+.eventos { border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-control); padding: var(--e-2) var(--e-3); margin: var(--e-3) 0 0; }
+.eventos legend { font-weight: 700; padding: 0 var(--e-2); }
+.eventos label { display: flex; gap: var(--e-3); align-items: center; min-height: var(--control-alto); }
+.eventos input { width: 22px; height: 22px; flex: none; min-height: 0; accent-color: var(--marca); }
+
+.grande { font-size: var(--tx-xl); margin: var(--e-2) 0; }
+.grande b { font-size: var(--tx-3xl); font-variant-numeric: tabular-nums; }
+.contador { display: flex; align-items: baseline; gap: var(--e-3); margin: 0 0 var(--e-2); }
+.contador b { font-size: var(--tx-3xl); line-height: 1; }
+.rueda { overflow-x: auto; margin-top: var(--e-3); }
+.rueda .tabla td, .rueda .tabla th { vertical-align: top; overflow-wrap: break-word; }
+.rueda .tabla td:last-child { overflow-wrap: anywhere; }
+.aviso-ia + .aviso-ia { margin-top: 0; }
+.aviso-ia.fuerte { border: var(--borde-control-ancho) solid var(--texto); border-left-width: var(--filete-prioridad); font-size: var(--tx-m); }
+.aviso-ia.pasajera { border: 3px solid var(--riesgo); background: var(--riesgo-suave); font-size: var(--tx-m); }
+.aviso-ia.pasajera strong { font-size: var(--tx-l); }
+
+/* b) cadena y lo que ya se avisó */
+.cadena { list-style: none; margin: 0; padding: 0; }
+.cadena li { display: flex; gap: var(--e-3); padding-bottom: var(--e-4); border-left: 3px solid var(--borde-control); margin-left: 18px; padding-left: var(--e-5); position: relative; }
+.cadena li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.cadena li > div { min-width: 0; flex: 1; max-width: 360px; }
+.cadena h3 { margin-top: var(--e-1); }
+.paso-num { position: absolute; left: -19px; top: 0; display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; background: var(--marca); color: var(--marca-sobre); font-weight: 800; }
+.hitos { list-style: none; margin: var(--e-3) 0; padding: 0; }
+.hitos li { display: grid; grid-template-columns: 11ch 1fr; gap: var(--e-3); padding: var(--e-2) 0; border-top: var(--borde-ancho) solid var(--borde); }
+.hitos .cuando { font-variant-numeric: tabular-nums; color: var(--texto-2); }
+.hitos .falta { border: 2px dashed var(--borde-control); border-radius: var(--r-control); padding: var(--e-2) var(--e-3); }
+
+/* c) y d) */
+.secreto { font-family: var(--mono); font-weight: 700; padding: var(--e-3); border: 2px dashed var(--borde-control); border-radius: var(--r-control); overflow-wrap: anywhere; }
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--e-3); }
+.vista-envio { border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-tarjeta); background: var(--superficie); padding: var(--e-3) var(--e-4); }
+.vista-envio dl, .meta-dl { display: grid; grid-template-columns: auto 1fr; gap: var(--e-1) var(--e-3); margin: var(--e-2) 0; font-size: var(--tx-s); }
+.vista-envio dt, .meta-dl dt { color: var(--texto-2); font-weight: 600; }
+.vista-envio dd, .meta-dl dd { margin: 0; overflow-wrap: anywhere; }
+
+/* e) importación */
+.pasos-imp { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0 0 var(--e-3); padding: 0; font-size: var(--tx-s); }
+.pasos-imp li { padding: var(--e-1) var(--e-3); border: var(--borde-ancho) solid var(--borde-control); border-radius: var(--r-chip); color: var(--texto-2); }
+.pasos-imp li[aria-current="step"] { background: var(--marca); border-color: var(--marca); color: var(--marca-sobre); font-weight: 800; }
+.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-3); margin: var(--e-3) 0; }
+.resumen div { border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-control); padding: var(--e-3); text-align: center; background: var(--superficie); }
+.resumen b { display: block; font-size: var(--tx-3xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.resumen .cero { border-style: dashed; }
+
+/* f) planchas de QR: la hoja es siempre papel blanco con tinta negra, en los dos temas */
+.tams { display: flex; flex-wrap: wrap; gap: var(--e-3); margin-bottom: var(--e-3); }
+.tam { display: flex; align-items: center; min-height: var(--control-alto); padding: var(--e-2) var(--e-3); border: var(--borde-control-ancho) solid var(--borde-control); border-radius: var(--r-control); color: var(--texto); font-weight: 700; text-decoration: none; }
+.tam.act { background: var(--marca-suave); border-color: var(--marca); }
+.rotulo-hoja { font-size: var(--tx-s); color: var(--texto-2); margin: var(--e-5) 0 var(--e-2); }
+.hoja { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: var(--qr-papel); color: var(--qr-tinta); box-shadow: 0 0 0 var(--borde-ancho) var(--borde-control); }
+.grilla { position: absolute; display: grid; }
+.corte { position: absolute; display: block; background: var(--qr-tinta); }
+.corte.v { width: .25mm; height: 4mm; }
+.corte.h { height: .25mm; }
+.etq { display: flex; gap: 3mm; align-items: center; padding: 3mm; overflow: hidden; box-sizing: border-box; min-width: 0; }
+.etq .qr { flex: none; width: 40mm; height: 40mm; }
+.qr-p { fill: var(--qr-papel); }
+.qr-t { fill: var(--qr-tinta); }
+.qr text { font: 800 3.6px "Plus Jakarta Sans", sans-serif; }
+.etq .datos { display: flex; flex-direction: column; gap: 1mm; min-width: 0; line-height: 1.2; }
+.etq .cod { font: 700 8mm/1.1 var(--mono); white-space: nowrap; }
+.etq .nom { font-weight: 700; font-size: 4mm; }
+.etq .ubi, .etq .ayuda { font-size: 3.2mm; color: var(--qr-tinta-2); }
+.etq .dir { font-size: 2.4mm; color: var(--qr-tinta-2); overflow-wrap: anywhere; }
+.etq .prueba { align-self: flex-start; font-size: 2.6mm; font-weight: 800; border: .4mm solid var(--qr-tinta); padding: .3mm 1.2mm; }
+.t3x8 .etq { gap: 2mm; padding: 2mm; }
+.t3x8 .etq .qr { width: 27mm; height: 27mm; }
+.t3x8 .etq .cod { font-size: 5mm; }
+.t3x8 .etq .nom { font-size: 3mm; }
+.t3x8 .etq .prueba { font-size: 2.2mm; }
+
+@media (max-width: 860px) {
+  .marco .hoja { zoom: .44; }
+  .resumen b { font-size: var(--tx-xl); }
+  .hitos li { grid-template-columns: 1fr; gap: 0; }
+  .rueda .tabla th, .rueda .tabla td { padding: var(--e-2); }
+}
+
+@page { size: A4; margin: 0; }
+@media print {
+  body.planchas { margin: 0; padding: 0; background: var(--qr-papel); }
+  body.planchas .peligro, body.planchas .cinta, body.planchas .rev-cab, body.planchas .no-print { display: none !important; }
+  body.planchas .pagina { max-width: none; margin: 0; padding: 0; }
+  .marco .hoja { zoom: 1; box-shadow: none; }
+  .marco { break-after: page; }
+  .marco:last-child { break-after: auto; }
+}
